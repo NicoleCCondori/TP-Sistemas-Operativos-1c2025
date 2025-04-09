@@ -1,0 +1,9 @@
+#include"../include/globals.h"
+
+t_config *config;
+t_log *logger;
+
+void init_globals(){
+    config = levantar_config(getcwd(NULL,0), "memoria");
+    logger = levantar_log(getcwd(NULL,0), "memoria", config_get_string_value(config,"LOG_LEVEL"));
+}

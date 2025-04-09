@@ -1,6 +1,7 @@
-#include <utils/hello.h>
+#include <../include/globals.h>
 
 int main(int argc, char* argv[]) {
-    saludar("memoria");
-    return 0;
+    init_globals();
+
+    log_info(logger, "Listo para funcionar");
 }
