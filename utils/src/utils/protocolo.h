@@ -4,6 +4,11 @@
 #include<commons/log.h>
 #include<sys/socket.h>
 
+#define SIZEOF_UINT64 sizeof(uint64_t)
+#define SIZEOF_UINT32 sizeof(uint32_t)
+#define SIZEOF_UINT16 sizeof(uint16_t)
+#define SIZEOF_UINT8 sizeof(uint8_t)
+
 typedef enum
 {
     KERNEL,
@@ -29,6 +34,11 @@ typedef enum{
     NOOP,
     GOTO
 } op_cpu_memoria;
+
+typedef enum{
+    FINALIZAR_PROC,
+    SUSPENDER_PROC
+} op_kernel_memoria;
 
 
 /**
