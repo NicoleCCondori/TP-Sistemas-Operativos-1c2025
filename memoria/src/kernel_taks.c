@@ -2,9 +2,13 @@
 
 void atenderKernel(void *void_args)
 {
-    int fd = *(int*)void_args;  // Unbox the int
-    free(void_args);            // Free the allocated memory
+    int socket_kernel_mem = *(int *)void_args; // Unbox the int
+    free(void_args);                           // Free the allocated memory
 
+    // Log obligatorio
+    log_info(logger, "## Kernel Conectado - FD del socket: <%d>", *socket_kernel_mem);
 
-    log_info(logger, "Atendiendo kernel por FD: %d", fd);
+    // Se cierra la conexión con el kernel
+    close(*socket_kernel_mem);
+    free(socket_kernel_mem);
 }

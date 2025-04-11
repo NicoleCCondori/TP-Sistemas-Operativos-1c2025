@@ -7,6 +7,7 @@
 #include "utils/protocolo.h"
 #include "utils/server.h"
 #include "kernel_tasks.h"
+#include "cpu_tasks.h"
 
 extern t_log *logger;
 extern t_config *config;
