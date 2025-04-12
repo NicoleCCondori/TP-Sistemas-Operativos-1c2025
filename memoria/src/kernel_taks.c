@@ -1,6 +1,6 @@
 #include "../include/kernel_tasks.h"
 
-void atenderKernel(void *void_args)
+void *atenderKernel(void *void_args)
 {
     int *socket_kernel_mem = (int *)void_args; // Unbox the int
     free(void_args);                           // Free the allocated memory
@@ -45,6 +45,8 @@ void atenderKernel(void *void_args)
     // Se cierra la conexión con el kernel
     close(*socket_kernel_mem);
     free(socket_kernel_mem);
+
+    return NULL;
 }
 
 void process_create(int socket_kernel_mem)
@@ -59,16 +61,18 @@ void process_create(int socket_kernel_mem)
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t size = buffer_read_uint32(paquete->buffer);
     uint32_t str_size;
-    const char *path_file = buffer_read_string(paquete->buffer, &str_size);
+    char *path_file = buffer_read_string(paquete->buffer, &str_size);
     eliminar_paquete(paquete);
     // cargar PCB recibido.
-    t_PCB pcb = process_initiate(pid, size);
+    t_PCB pcb = process_initiate(pid, size, path_file);
     // safe_pcb_add(process_list, pcb, &mutex_process_list);
     // list_add(pcb->TIDs, tcb);
+    list_add(process_list, pcb);
 
     // Demorar tiempo y responder
     retardo_respuesta();
-    log_info(logger, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", pid, size); // log obligatorio
+     // log obligatorio
+    log_info(logger, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", pid, size);
 
     uint8_t res = SUCCESS;
     send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);

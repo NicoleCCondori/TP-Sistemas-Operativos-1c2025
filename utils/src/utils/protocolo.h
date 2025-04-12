@@ -5,6 +5,8 @@
 #include <commons/collections/list.h>
 #include <sys/socket.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #define SIZEOF_UINT64 sizeof(uint64_t)
 #define SIZEOF_UINT32 sizeof(uint32_t)
@@ -58,7 +60,8 @@ typedef enum
     OP_INTERRUPCION
 } op_codigo_t;
 
-typedef enum {
+typedef enum
+{
     NEW,
     READY,
     EXEC,

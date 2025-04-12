@@ -92,7 +92,7 @@ int crear_conexion(char *ip, char *puerto)
     return socket_cliente;
 }
 
-void atender_cliente(int *client_fd, void (*func)(void))
+void atender_cliente(int *client_fd, void *(*func)(void *))
 {
     pthread_t hilo;
 

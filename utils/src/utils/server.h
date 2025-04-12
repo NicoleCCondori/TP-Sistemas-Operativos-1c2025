@@ -16,6 +16,6 @@ int iniciar_servidor(t_log *logger, char *puerto_escucha);
  * @param client_fd puntero al file_descriptor usado para la conexión.
  * @param func función que va a ser ejecutada por el hilo levantado.
  */
-void atender_cliente(int *client_fd, void (*func)(void));
+void atender_cliente(int *client_fd, void *(*func)(void *));
 
 #endif
