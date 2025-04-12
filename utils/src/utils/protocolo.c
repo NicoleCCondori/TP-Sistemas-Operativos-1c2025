@@ -45,3 +45,89 @@ int recv_handshake(t_log *log, int server_fd)
     return true;*/
     
 }
+// -----------          TODO LO QUE SEA BUFFER VA ACÁ           -----------
+void crear_buffer(t_paquete *paquete)
+{
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = 0;
+    paquete->buffer->offset = 0;
+    paquete->buffer->stream = NULL;
+}
+
+// Agrega un stream al buffer en la posición actual y avanza el offset
+void buffer_add(t_buffer *buffer, void *data, uint32_t size)
+{
+    memcpy(buffer->stream + buffer->offset, data, size);
+    buffer->offset += size;
+};
+
+// Agrega un uint32_t al buffer
+void buffer_add_uint32(t_buffer *buffer, uint32_t data)
+{
+    buffer_add(buffer, &data, sizeof(uint32_t));
+}
+
+// Agrega un uint8_t al buffer
+void buffer_add_uint8(t_buffer *buffer, uint8_t data)
+{
+    buffer_add(buffer, &data, sizeof(uint8_t));
+}
+
+// Agrega string al buffer con un uint32_t adelante indicando su longitud
+void buffer_add_string(t_buffer *buffer, char *string)
+{
+    uint32_t str_length = strlen(string) + 1;
+    // Primero se agrega la cantidad de bytes.
+    buffer_add_uint32(buffer, str_length);
+    // Ahora, el string.
+    buffer_add(buffer, string, str_length);
+}
+
+// Guarda size bytes del principio del buffer en la dirección data y avanza el offset
+void buffer_read(t_buffer *buffer, void *data, uint32_t size)
+{
+    memcpy(data, buffer->stream + buffer->offset, size);
+    buffer->offset += size;
+};
+
+// Lee un uint32_t del buffer y avanza el offset
+uint32_t buffer_read_uint32(t_buffer *buffer)
+{
+    uint32_t data;
+    buffer_read(buffer, &data, sizeof(uint32_t));
+    return data;
+}
+
+// Lee un uint8_t del buffer y avanza el offset
+uint8_t buffer_read_uint8(t_buffer *buffer)
+{
+    uint8_t data;
+    buffer_read(buffer, &data, sizeof(uint8_t));
+    return data;
+}
+
+// Lee un string y su longitud del buffer y avanza el offset
+char *buffer_read_string(t_buffer *buffer, uint32_t *length)
+{
+    *length = buffer_read_uint32(buffer);
+    char *string = malloc(*length);
+    buffer_read(buffer, string, *length);
+    return string;
+}
+
+
+void eliminar_paquete(t_paquete *paquete)
+{
+    if (paquete->buffer->stream != NULL)
+    {
+        free(paquete->buffer->stream);
+    }
+    if (paquete->buffer != NULL)
+    {
+        free(paquete->buffer);
+    }
+    if (paquete != NULL)
+    {
+        free(paquete);
+    }
+}

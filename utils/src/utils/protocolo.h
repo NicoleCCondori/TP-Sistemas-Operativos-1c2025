@@ -65,8 +65,7 @@ typedef enum {
     BLOCKED,
     EXIT,
     SUSP_READY,
-    SUSP_BLOCKED,
-    ESTADO_MAX
+    SUSP_BLOCKED
 } estado_proceso_t;
 
 typedef struct
@@ -105,4 +104,15 @@ typedef struct
  */
 bool send_handshake(t_log *logger, int fd, const char *connection_name, int module);
 int recv_handshake(t_log *logger, int server_fd);
+// FUNCIONES PARA BUFFER
+void crear_buffer(t_paquete *paquete);
+void buffer_add(t_buffer *buffer, void *data, uint32_t size);
+void buffer_add_uint32(t_buffer *buffer, uint32_t data);
+void buffer_add_string(t_buffer *buffer, char *string);
+void buffer_read(t_buffer *buffer, void *data, uint32_t size);
+uint32_t buffer_read_uint32(t_buffer *buffer);
+uint8_t buffer_read_uint8(t_buffer *buffer);
+char *buffer_read_string(t_buffer *buffer, uint32_t *length);
+//---------
+void eliminar_paquete(t_paquete *paquete);
 #endif

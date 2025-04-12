@@ -8,6 +8,7 @@
 #include "utils/server.h"
 #include "kernel_tasks.h"
 #include "cpu_tasks.h"
+#include "tools.h"
 
 extern t_log *logger;
 extern t_config *config;

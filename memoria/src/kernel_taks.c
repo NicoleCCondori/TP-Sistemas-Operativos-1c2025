@@ -16,6 +16,7 @@ void atenderKernel(void *void_args)
     case OP_INIT_PROC:
     {
         log_info(logger, "Recibido INIT_PROC ");
+        process_create(*socket_kernel_mem);
         break;
     }
     case OP_FINALIZAR_PROC:
@@ -46,7 +47,7 @@ void atenderKernel(void *void_args)
     free(socket_kernel_mem);
 }
 
-/* void process_create(int socket_kernel_mem)
+void process_create(int socket_kernel_mem)
 {
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
@@ -57,19 +58,18 @@ void atenderKernel(void *void_args)
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t size = buffer_read_uint32(paquete->buffer);
-    uint32_t priority = buffer_read_uint32(paquete->buffer);
     uint32_t str_size;
     const char *path_file = buffer_read_string(paquete->buffer, &str_size);
     eliminar_paquete(paquete);
-    // cargar PCB recibido e inicializarlo con el TCB principal.
+    // cargar PCB recibido.
     t_PCB pcb = process_initiate(pid, size);
     // safe_pcb_add(process_list, pcb, &mutex_process_list);
     // list_add(pcb->TIDs, tcb);
 
     // Demorar tiempo y responder
     retardo_respuesta();
-    log_info(logger, "## Proceso <Creado> -  PID: <%d> - Tamaño: <%d>", pid, size); // log obligatorio
+    log_info(logger, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", pid, size); // log obligatorio
 
     uint8_t res = SUCCESS;
     send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
-} */
+}
