@@ -2,36 +2,35 @@
 
 void atenderKernel(void *void_args)
 {
-    int socket_kernel_mem = *(int *)void_args; // Unbox the int
+    int *socket_kernel_mem = (int *)void_args; // Unbox the int
     free(void_args);                           // Free the allocated memory
 
     // Log obligatorio
     log_info(logger, "## Kernel Conectado - FD del socket: <%d>", *socket_kernel_mem);
 
     int cod_op;
-    recv(socket_kernel_mem, &cod_op, SIZEOF_UINT8, 0);
+    recv(*socket_kernel_mem, &cod_op, SIZEOF_UINT8, 0);
 
     switch (cod_op)
     {
-    case INIT_PROC:
+    case OP_INIT_PROC:
     {
-
         log_info(logger, "Recibido INIT_PROC ");
         break;
     }
-    case FINALIZAR_PROC:
+    case OP_FINALIZAR_PROC:
     {
         log_info(logger, "Recibido FINALIZAR_PROC ");
         break;
     }
 
-    case SUSPENDER_PROC:
+    case OP_SUSPENDER_PROC:
     {
         log_info(logger, "Recibido SUSPENDER_PROC ");
         break;
     }
 
-    case DUMP_MEMORY:
+    case OP_DUMP_MEMORY:
     {
         log_info(logger, "Recibido DUMP_MEMORY ");
         break;
@@ -45,4 +44,32 @@ void atenderKernel(void *void_args)
     // Se cierra la conexión con el kernel
     close(*socket_kernel_mem);
     free(socket_kernel_mem);
+}
+
+void process_create(int socket_kernel_mem)
+{
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    uint32_t size = buffer_read_uint32(paquete->buffer);
+    uint32_t priority = buffer_read_uint32(paquete->buffer);
+    uint32_t str_size;
+    const char *path_file = buffer_read_string(paquete->buffer, &str_size);
+    eliminar_paquete(paquete);
+    // cargar PCB recibido e inicializarlo con el TCB principal.
+    t_PCB pcb = process_initiate(pid, size);
+    // safe_pcb_add(process_list, pcb, &mutex_process_list);
+    // list_add(pcb->TIDs, tcb);
+
+    // Demorar tiempo y responder
+    retardo_respuesta();
+    log_info(logger, "## Proceso <Creado> -  PID: <%d> - Tamaño: <%d>", pid, size); // log obligatorio
+
+    uint8_t res = SUCCESS;
+    send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
 }
