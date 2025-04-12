@@ -2,12 +2,15 @@
 #define UTILS_PROTOCOLO_H_
 
 #include <commons/log.h>
+#include <commons/collections/list.h>
 #include <sys/socket.h>
+#include <stdint.h>
 
 #define SIZEOF_UINT64 sizeof(uint64_t)
 #define SIZEOF_UINT32 sizeof(uint32_t)
 #define SIZEOF_UINT16 sizeof(uint16_t)
 #define SIZEOF_UINT8 sizeof(uint8_t)
+#define CANT_ESTADOS 7
 
 typedef enum
 {
@@ -55,14 +58,28 @@ typedef enum
     OP_INTERRUPCION
 } op_codigo_t;
 
+typedef enum {
+    NEW,
+    READY,
+    EXEC,
+    BLOCKED,
+    EXIT,
+    SUSP_READY,
+    SUSP_BLOCKED,
+    ESTADO_MAX
+} estado_proceso_t;
+
 typedef struct
 {
+    // Sobre el proceso en sí.
     uint32_t PID;
     uint32_t size;
-    t_list *TIDs;
-    t_list *mutex; // Lo dejo comentado para cuando lo necesitemos.
+    uint32_t PC;
+    // Sobre las instrucciones.
     t_list *instructions;
     char *file_path;
+    // Sobre sus estados.
+    int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
 } *t_PCB;
 
 typedef struct

@@ -46,7 +46,7 @@ void atenderKernel(void *void_args)
     free(socket_kernel_mem);
 }
 
-void process_create(int socket_kernel_mem)
+/* void process_create(int socket_kernel_mem)
 {
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
@@ -72,4 +72,4 @@ void process_create(int socket_kernel_mem)
 
     uint8_t res = SUCCESS;
     send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
-}
+} */

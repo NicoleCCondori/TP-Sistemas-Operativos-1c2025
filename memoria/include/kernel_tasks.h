@@ -4,5 +4,6 @@
 #include "globals.h"
 
 void atenderKernel(void *);
+void process_create(int);
 
 #endif
