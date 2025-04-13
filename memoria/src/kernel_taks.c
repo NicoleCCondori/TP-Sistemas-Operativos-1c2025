@@ -1,0 +1,79 @@
+#include "../include/kernel_tasks.h"
+
+void *atenderKernel(void *void_args)
+{
+    int *socket_kernel_mem = (int *)void_args; // Unbox the int
+    free(void_args);                           // Free the allocated memory
+
+    // Log obligatorio
+    log_info(logger, "## Kernel Conectado - FD del socket: <%d>", *socket_kernel_mem);
+
+    int cod_op;
+    recv(*socket_kernel_mem, &cod_op, SIZEOF_UINT8, 0);
+
+    switch (cod_op)
+    {
+    case OP_INIT_PROC:
+    {
+        log_info(logger, "Recibido INIT_PROC ");
+        process_create(*socket_kernel_mem);
+        break;
+    }
+    case OP_FINALIZAR_PROC:
+    {
+        log_info(logger, "Recibido FINALIZAR_PROC ");
+        break;
+    }
+
+    case OP_SUSPENDER_PROC:
+    {
+        log_info(logger, "Recibido SUSPENDER_PROC ");
+        break;
+    }
+
+    case OP_DUMP_MEMORY:
+    {
+        log_info(logger, "Recibido DUMP_MEMORY ");
+        break;
+    }
+
+    default:
+        log_warning(logger, "Código de operación desconocido: %d", cod_op);
+        break;
+    }
+
+    // Se cierra la conexión con el kernel
+    close(*socket_kernel_mem);
+    free(socket_kernel_mem);
+
+    return NULL;
+}
+
+void process_create(int socket_kernel_mem)
+{
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    uint32_t size = buffer_read_uint32(paquete->buffer);
+    uint32_t str_size;
+    char *path_file = buffer_read_string(paquete->buffer, &str_size);
+    eliminar_paquete(paquete);
+    // cargar PCB recibido.
+    t_PCB pcb = process_initiate(pid, size, path_file);
+    // safe_pcb_add(process_list, pcb, &mutex_process_list);
+    // list_add(pcb->TIDs, tcb);
+    list_add(process_list, pcb);
+
+    // Demorar tiempo y responder
+    retardo_respuesta();
+     // log obligatorio
+    log_info(logger, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", pid, size);
+
+    uint8_t res = SUCCESS;
+    send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
+}

@@ -1,5 +1,4 @@
-#include<utils/server.h>
-
+#include <utils/server.h>
 
 int iniciar_servidor(t_log *logger, char *puerto_escucha)
 {
@@ -91,4 +90,12 @@ int crear_conexion(char *ip, char *puerto)
     freeaddrinfo(server_info);
 
     return socket_cliente;
+}
+
+void atender_cliente(int *client_fd, void *(*func)(void *))
+{
+    pthread_t hilo;
+
+    pthread_create(&hilo, NULL, func, client_fd);
+    pthread_detach(hilo);
 }

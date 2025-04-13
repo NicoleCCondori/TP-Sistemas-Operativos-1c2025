@@ -1,8 +1,24 @@
 #ifndef UTILS_PROTOCOLO_H_
 #define UTILS_PROTOCOLO_H_
 
-#include<commons/log.h>
-#include<sys/socket.h>
+#include <commons/log.h>
+#include <commons/collections/list.h>
+#include <sys/socket.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define SIZEOF_UINT64 sizeof(uint64_t)
+#define SIZEOF_UINT32 sizeof(uint32_t)
+#define SIZEOF_UINT16 sizeof(uint16_t)
+#define SIZEOF_UINT8 sizeof(uint8_t)
+#define CANT_ESTADOS 7
+
+typedef enum
+{
+    SUCCESS,
+    FAILURE
+} result;
 
 typedef enum
 {
@@ -14,22 +30,72 @@ typedef enum
 
 typedef enum
 {
-    DUMP_MEMORY,
-    INIT_PROC,
-    IO,
-    EXIT
-} op_syscall;
+    // ──────────────── CPU → Kernel ────────────────
+    OP_DUMP_MEMORY = 0,
+    OP_INIT_PROC,
+    OP_IO,
+    OP_EXIT,
 
-typedef enum{
-    GET_EXECUTION_CONTEXT,
-    UPDATE_CONTEXT,
-    GET_INSTRUCTION,
-    READ_MEM,
-    WRITE_MEM,
-    NOOP,
-    GOTO
-} op_cpu_memoria;
+    // ──────────────── CPU ↔ Memoria ────────────────
+    OP_GET_INSTRUCTION,
+    OP_READ_MEM,
+    OP_WRITE_MEM,
+    OP_NOOP,
+    OP_GOTO,
+    OP_GET_EXECUTION_CONTEXT,
+    OP_UPDATE_CONTEXT,
 
+    // ──────────────── Kernel → Memoria ────────────────
+    OP_FINALIZAR_PROC,
+    OP_SUSPENDER_PROC,
+
+    // ──────────────── IO → Kernel ────────────────
+    OP_IO_COMPLETADA,
+
+    // ──────────────── CPU → Kernel ────────────────
+    OP_DEVOLVER_PROCESO,
+
+    // ──────────────── Kernel → CPU ────────────────
+    OP_ENVIAR_PROCESO,
+    OP_INTERRUPCION
+} op_codigo_t;
+
+typedef enum
+{
+    NEW,
+    READY,
+    EXEC,
+    BLOCKED,
+    EXIT,
+    SUSP_READY,
+    SUSP_BLOCKED
+} estado_proceso_t;
+
+typedef struct
+{
+    // Sobre el proceso en sí.
+    uint32_t PID;
+    uint32_t size;
+    uint32_t PC;
+    // Sobre las instrucciones.
+    t_list *instructions;
+    char *file_path;
+    // Sobre sus estados.
+    int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
+} *t_PCB;
+
+typedef struct
+{
+    uint32_t size;   // Tamaño del payload
+    uint32_t offset; // Desplazamiento dentro del payload
+    void *stream;    // Payload
+} t_buffer;
+
+typedef struct
+{
+    uint8_t op_code;
+    t_buffer *buffer;
+} t_paquete;
 
 /**
  * @brief Intenta entrar en contacto con un servidor.
@@ -41,4 +107,15 @@ typedef enum{
  */
 bool send_handshake(t_log *logger, int fd, const char *connection_name, int module);
 int recv_handshake(t_log *logger, int server_fd);
+// FUNCIONES PARA BUFFER
+void crear_buffer(t_paquete *paquete);
+void buffer_add(t_buffer *buffer, void *data, uint32_t size);
+void buffer_add_uint32(t_buffer *buffer, uint32_t data);
+void buffer_add_string(t_buffer *buffer, char *string);
+void buffer_read(t_buffer *buffer, void *data, uint32_t size);
+uint32_t buffer_read_uint32(t_buffer *buffer);
+uint8_t buffer_read_uint8(t_buffer *buffer);
+char *buffer_read_string(t_buffer *buffer, uint32_t *length);
+//---------
+void eliminar_paquete(t_paquete *paquete);
 #endif
