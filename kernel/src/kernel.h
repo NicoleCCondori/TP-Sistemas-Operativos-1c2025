@@ -1,0 +1,37 @@
+#ifndef KERNEL_MAIN_H_
+#define KERNEL_MAIN_H_
+
+
+#include "kernel_utils.h"
+#include "iniciar_kernel.h"
+#include "servidores_kernel.h"
+
+
+// NOTA!!!! CADA VARIABLE QUE NECESITE DECLARAR DEBO HACERLO TAMBIEN EN
+//  kernel_globals.h DECLARANDOLA PREVIAMENTE COMO extern
+
+//VAR GLOBALES
+t_log* kernel_logger;
+t_config* kernel_config;
+
+int fd_kernel_io;
+int fd_kernel_dispatch;
+int fd_kernel_interrupt;
+
+int fd_memoria;
+int fd_cpu_dispatch;
+int fd_cpu_interrupt;
+int fd_io;
+
+char* IP_MEMORIA;
+char* PUERTO_MEMORIA;
+char* PUERTO_ESCUCHA_DISPATCH;
+char* PUERTO_ESCUCHA_INTERRUPT;
+char* PUERTO_ESCUCHA_IO;
+char* ALGORITMO_PLANIFICACION;
+char* ALGORITMO_COLA_NEW;
+double ALFA;
+int TIEMPO_SUSPENSION;
+char* LOG_LEVEL;
+
+#endif

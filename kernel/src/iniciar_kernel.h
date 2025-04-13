@@ -1,0 +1,12 @@
+#ifndef INICIAR_KERNEL_H_
+#define INICIAR_KERNEL_H_
+
+#include "kernel_utils.h"
+
+void iniciar_kernel();
+void iniciar_logger();
+void iniciar_configs();
+void mostrar_configs();
+
+
+#endif
