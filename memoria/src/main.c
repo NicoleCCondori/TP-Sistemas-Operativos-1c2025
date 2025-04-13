@@ -22,6 +22,7 @@ int main(int argc, char* argv[]) {
         case CPU:
             //atender_cliente(log, client_connection, atenderCpu);
             log_info(logger, "Se conectó CPU");
+            atender_cliente(client_connection, atenderCpu);
             break;
         case -1:
             log_info(logger, "Alguien no deseado quizo entrar");
