@@ -85,7 +85,7 @@ void conectar_kernel_interrupt(){
 void conectar_memoria(){
     //Cliente CPU a memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> MEMORIA", CPU);
+    send_handshake(cpu_logger, fd_memoria,"CPU -> MEMORIA", CPU);
 
     //hilo para conectarse con Memoria / atender
     pthread_t hilo_memoria;

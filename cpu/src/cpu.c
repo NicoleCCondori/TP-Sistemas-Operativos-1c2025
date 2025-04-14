@@ -5,6 +5,10 @@ int main(int argc, char* argv[]) {
 
     iniciar_cpu();
     //saludar("cpu");
-    //send_handshake(log,fd_memoria,"CPU/MEMORIA", CPU);
+
+    conectar_kernel_dispatch();
+    conectar_kernel_interrupt();
+    conectar_memoria();
+    
     return 0;
 }
