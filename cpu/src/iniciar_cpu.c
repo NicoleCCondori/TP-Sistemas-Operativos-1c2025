@@ -59,3 +59,36 @@ void mostrar_configs(){
  
 
 }
+
+void conectar_kernel_dispatch(){
+    //Cliente CPU a kernel_dispatch
+    fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
+    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> KERNEL_DISPATCH", CPU);
+
+    //hilo para conectarse con Kernel Dispatch / atender
+    pthread_t hilo_kernel_dispatch;  
+    pthread_create(&hilo_kernel_dispatch, NULL, (void*)cpu_escucha_kernel_dispatch,NULL);
+    pthread_detach(hilo_kernel_dispatch);  
+}
+
+void conectar_kernel_interrupt(){
+    //Cliente CPU a kernel_interrupt
+    fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
+    send_handshake(cpu_logger, fd_kernel_interrupt,"CPU -> KERNEL_INTERRUPT", CPU);
+    
+    //hilo para conectarse con Kernel Interrupt / atender
+    pthread_t hilo_kernel_interrupt;
+    pthread_create(&hilo_kernel_interrupt, NULL, (void*)cpu_escucha_kernel_interrupt,NULL);
+    pthread_detach(hilo_kernel_interrupt);
+}
+
+void conectar_memoria(){
+    //Cliente CPU a memoria
+    fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> MEMORIA", CPU);
+
+    //hilo para conectarse con Memoria / atender
+    pthread_t hilo_memoria;
+    pthread_create(&hilo_memoria, NULL, (void*)cpu_escucha_memoria,NULL);
+    pthread_detach(hilo_memoria);
+}

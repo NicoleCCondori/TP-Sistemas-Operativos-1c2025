@@ -1,0 +1,14 @@
+{
+    "files.associations": {
+        "cpu.h": "c",
+        "iniciar_cpu.h": "c",
+        "globals.h": "c",
+        "kernel_tasks.h": "c",
+        "server.h": "c",
+        "cpu_globals.h": "c",
+        "hello.h": "c",
+        "cpu_escucha_memoria.h": "c",
+        "cpu_escucha_k_dispatch.h": "c",
+        "cpu_utils.h": "c"
+    }
+}

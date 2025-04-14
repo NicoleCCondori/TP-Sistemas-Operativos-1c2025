@@ -4,6 +4,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <utils/hello.h>     //por makefile se buscan .h a partir de /src
+#include "utils/protocolo.h"
+#include "utils/server.h"
+
 #include <commons/log.h>
 #include <commons/config.h>
 #include <pthread.h>
@@ -33,5 +36,8 @@ extern char* REEMPLAZO_CACHE;
 extern int RETARDO_CACHE;
 extern char* LOG_LEVEL;
 
+extern pthread_t hilo_kernel_dispatch;
+extern pthread_t hilo_kernel_interrupt;
+extern pthread_t hilo_memoria;
 
 #endif
