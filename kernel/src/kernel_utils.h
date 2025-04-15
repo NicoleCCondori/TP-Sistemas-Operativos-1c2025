@@ -3,7 +3,10 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <utils/shared.h> //por makefile se buscan .h a partir de /src
+//#include <utils/shared.h> //por makefile se buscan .h a partir de /src
+#include <utils/protocolo.h>
+#include <utils/server.h>
+#include <utils/hello.h>
 #include <commons/log.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
@@ -39,8 +42,6 @@ extern t_list *io_list;
 // Estructuras
 typedef struct
 {
-    int socket_dispatch;
-    int socket_interrupt;
     int fd_connection;
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
 
@@ -49,7 +50,13 @@ typedef struct
 typedef struct
 {
     char* name;
-    int fd_connection;
+    int* fd_connection;
 } t_IO;
+
+// funciones
+void* recibir_cpu();
+void* atender_cpu(void* arg);
+
+
 
 #endif

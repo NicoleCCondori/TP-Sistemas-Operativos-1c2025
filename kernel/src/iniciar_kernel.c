@@ -1,5 +1,8 @@
 #include "iniciar_kernel.h"
 
+t_list* io_list;
+t_list* cpu_list;
+
 
 void iniciar_kernel(){
     iniciar_logger();
