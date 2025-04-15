@@ -3,13 +3,14 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <utils/shared.h>     //por makefile se buscan .h a partir de /src
+#include <utils/shared.h> //por makefile se buscan .h a partir de /src
 #include <commons/log.h>
 #include <commons/config.h>
+#include <commons/collections/list.h>
 #include <pthread.h>
 
-extern t_log* kernel_logger;
-extern t_config* kernel_config;
+extern t_log *kernel_logger;
+extern t_config *kernel_config;
 
 extern int fd_kernel_io;
 extern int fd_kernel_dispatch;
@@ -20,16 +21,35 @@ extern int fd_cpu_dispatch;
 extern int fd_cpu_interrupt;
 extern int fd_io;
 
-extern char* IP_MEMORIA;
-extern char* PUERTO_MEMORIA;
-extern char* PUERTO_ESCUCHA_DISPATCH;
-extern char* PUERTO_ESCUCHA_INTERRUPT;
-extern char* PUERTO_ESCUCHA_IO;
-extern char* ALGORITMO_PLANIFICACION;
-extern char* ALGORITMO_COLA_NEW;
+extern char *IP_MEMORIA;
+extern char *PUERTO_MEMORIA;
+extern char *PUERTO_ESCUCHA_DISPATCH;
+extern char *PUERTO_ESCUCHA_INTERRUPT;
+extern char *PUERTO_ESCUCHA_IO;
+extern char *ALGORITMO_PLANIFICACION;
+extern char *ALGORITMO_COLA_NEW;
 extern double ALFA;
 extern int TIEMPO_SUSPENSION;
-extern char* LOG_LEVEL;
+extern char *LOG_LEVEL;
 
+// Listas
+extern t_list *cpu_list;
+extern t_list *io_list;
+
+// Estructuras
+typedef struct
+{
+    int socket_dispatch;
+    int socket_interrupt;
+    int fd_connection;
+    int pid_actual; // Si está ejecutando un proceso o está libre (-1)
+
+} t_CPU;
+
+typedef struct
+{
+    char* name;
+    int fd_connection;
+} t_IO;
 
 #endif
