@@ -131,3 +131,54 @@ void eliminar_paquete(t_paquete *paquete)
         free(paquete);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+////////////////////SERIALIZACION///////////////////////////////
+
+void enviar_mensaje_string(char* mensaje, int socket_cliente)
+{
+	int tamanio = strlen(mensaje)+1;
+	void* a_enviar = malloc(tamanio + sizeof(int)); 
+	memcpy(a_enviar, &tamanio, sizeof(int));  
+	memcpy(a_enviar + sizeof(int), mensaje, tamanio); 
+	send(socket_cliente, a_enviar, tamanio + sizeof(int), 0);
+	free(a_enviar);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+////////////////////DESERIALIZACION////////////////////////////
+
+
+char* recibir_mensaje_string(int socket_cliente)
+{	
+	int tamanio;
+	recv(socket_cliente, &tamanio, sizeof(int), MSG_WAITALL);  
+	char* mensaje = malloc(tamanio);
+	recv(socket_cliente, mensaje, tamanio, MSG_WAITALL);
+
+	return mensaje;
+}

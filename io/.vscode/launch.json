@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["Impresora"],  //borrar "Impresora" para los test
+      "args": [],  //borrar "Impresora" para los test
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

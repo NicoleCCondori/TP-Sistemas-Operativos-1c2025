@@ -1,6 +1,7 @@
 #include <kernel.h>
 
 
+
 int main(int argc, char* argv[]) {
     //descomentar para entrega
 
@@ -10,19 +11,28 @@ int main(int argc, char* argv[]) {
     //}
 
 
+
     //CARGO INFO DEL .CONFIG
     iniciar_kernel();
 
+
+    //crear listas(se poodria meter todo en una funcion, incluso dentro de iniciar_kernel)
+    dispositivos_ios_conectados = list_create();    //inicializo lista de ios
+
+
+
+
+    printf("Ingrese cantidad de dispositivos de entrada-salida a conectar:");
+    scanf("%d", &cant_io);
+    printf("Ingrese la cantidad de CPUs disponibles:");
+    scanf("%d", &cant_cpu);
+    printf("Se conectarán %d dispositivos de E/S y hay %d CPUs disponibles.\n", cant_io, cant_cpu);
+
     
+    conexiones_io();
 
-    //creo tres hilos para estar atento a las conexiones de io y cpu
-
-    pthread_t hilo_io_t; //, hilo_dispatch_t, hilo_interrupt_t;
-
-    pthread_create(&hilo_io_t, NULL, conexiones_io, NULL);
-
-    //pthread_create(&hilo_dispatch_t, NULL, conexiones_cpu_dispatch, NULL);
-    //pthread_create(&hilo_interrupt_t, NULL, conexiones_cpu_interrupt, NULL);
+    //conexiones_cpu_dispatch;
+    //conexiones_cpu_interrupt;
 
     
     while(1){
@@ -30,9 +40,7 @@ int main(int argc, char* argv[]) {
     }
 
     //los join deberian ir al finalizar todas los procesos o instrucciones
-    pthread_join(hilo_io_t, NULL);
-    //pthread_join(hilo_dispatch_t, NULL);
-    //pthread_join(hilo_interrupt_t, NULL);
+
 
 
     //t_log *log;
