@@ -3,7 +3,6 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-<<<<<<< HEAD
 // #include <utils/shared.h> //por makefile se buscan .h a partir de /src
 #include <utils/protocolo.h>
 #include <utils/server.h>
@@ -14,23 +13,16 @@
 #include <commons/collections/queue.h>
 #include <commons/collections/dictionary.h>
 #include <time.h>
-=======
-#include <commons/log.h>
-#include <commons/config.h>
-#include <commons/collections/queue.h>
-#include <commons/collections/list.h>
-#include <commons/collections/dictionary.h>
-#include <time.h>
->>>>>>> main
+
 #include <pthread.h>
 #include <utils/server.h>
 #include <utils/protocolo.h>
 #include <unistd.h>  // Para usar la función sleep()
 
-<<<<<<< HEAD
+
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
-=======
+
 
 
 typedef struct
@@ -65,7 +57,7 @@ extern int cant_io;
 extern int cant_cpu;
 extern t_log* kernel_logger;
 extern t_config* kernel_config;
->>>>>>> main
+
 
 extern int fd_kernel_io;
 extern int fd_kernel_dispatch;

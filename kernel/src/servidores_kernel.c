@@ -1,11 +1,8 @@
 #include "servidores_kernel.h"
 
 void conexiones_io(){
-<<<<<<< HEAD
-    fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
-=======
-    fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
->>>>>>> main
+
+    //fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
     
     for (int i = 0; i < cant_io; i++){
