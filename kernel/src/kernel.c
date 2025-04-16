@@ -32,6 +32,6 @@ int main(int argc, char* argv[]) {
     iniciar_servidores_kernel();
 
     readline("> "); // SE QUEDA ESPERANDO UN ENTER
-
+    // SEMÁFORO PARA QUE ARRANQUE EL PLANIFICADOR DE LARGO PLAZO
     return 0;
 }

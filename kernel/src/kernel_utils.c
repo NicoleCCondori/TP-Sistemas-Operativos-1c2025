@@ -42,6 +42,8 @@ void *recibir_conexiones_cpu_dispatch()
         // AGREGAR MUTEX!!!!!!
         list_add(cpu_list, new_cpu);
 
+        // AGREGAR SEMÁFORO INDICANDO QUE HAY CPUS DISPONIBLES
+
         // Abriendo hilo para atender la CPU entrante
         pthread_t hilo_cpu;
         pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
