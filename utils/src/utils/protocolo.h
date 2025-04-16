@@ -52,9 +52,6 @@ typedef enum
     // ──────────────── IO → Kernel ────────────────
     OP_IO_COMPLETADA,
 
-    // ──────────────── CPU → Kernel ────────────────
-    OP_DEVOLVER_PROCESO,
-
     // ──────────────── Kernel → CPU ────────────────
     OP_ENVIAR_PROCESO,
     OP_INTERRUPCION

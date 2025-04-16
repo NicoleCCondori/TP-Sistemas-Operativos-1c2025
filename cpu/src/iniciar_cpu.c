@@ -5,6 +5,7 @@ void iniciar_cpu(){
     iniciar_logger();
     iniciar_configs();
     mostrar_configs();
+    dict_protocol();
 }
 
 
@@ -60,14 +61,21 @@ void mostrar_configs(){
 
 }
 
-void conectar_kernel_dispatch(){
+void conectar_kernel_dispatch(int id){
     //Cliente CPU a kernel_dispatch
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
-    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> KERNEL_DISPATCH", CPU);
+    uint8_t cpu_id = (uint8_t)id;
+    send(fd_kernel_dispatch, &cpu_id, SIZEOF_UINT8, 0);
+    uint8_t response;
+    recv(fd_kernel_dispatch, &response, SIZEOF_UINT8, MSG_WAITALL);
 
+    if(response == -1){
+        log_error(cpu_logger, "No se pudo conectar al kernel");
+        abort();
+    }
     //hilo para conectarse con Kernel Dispatch / atender
     pthread_t hilo_kernel_dispatch;  
-    pthread_create(&hilo_kernel_dispatch, NULL, (void*)cpu_escucha_kernel_dispatch,NULL);
+    pthread_create(&hilo_kernel_dispatch, NULL, (void*)cpu_escucha_kernel_dispatch, &fd_kernel_dispatch);
     pthread_detach(hilo_kernel_dispatch);  
 }
 
@@ -91,4 +99,19 @@ void conectar_memoria(){
     pthread_t hilo_memoria;
     pthread_create(&hilo_memoria, NULL, (void*)cpu_escucha_memoria,NULL);
     pthread_detach(hilo_memoria);
+}
+
+void dict_protocol()
+{
+    t_dictionary *dict = dictionary_create();
+
+    // Peticiones de ejecución
+    dictionary_put(dict, "OP_NOOP", OP_NOOP);
+    dictionary_put(dict, "OP_GOTO", OP_GOTO);
+    dictionary_put(dict, "OP_WRITE_MEM", OP_WRITE_MEM);
+    dictionary_put(dict, "OP_READ_MEM", OP_READ_MEM);
+    dictionary_put(dict, "OP_IO", OP_IO);
+    dictionary_put(dict, "OP_DUMP_MEMORY", OP_DUMP_MEMORY);
+    dictionary_put(dict, "OP_EXIT", OP_EXIT);
+    dictionary_put(dict, "OP_INIT_PROC",OP_INIT_PROC );
 }

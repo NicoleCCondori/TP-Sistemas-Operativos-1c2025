@@ -11,6 +11,8 @@
 
 //VAR GLOBALES
 
+t_dictionary *dict;
+
 t_log* cpu_logger;
 t_config* cpu_config;
 
@@ -31,6 +33,8 @@ int ENTRADAS_CACHE;
 char* REEMPLAZO_CACHE;
 int RETARDO_CACHE;
 char* LOG_LEVEL;
+
+bool interrupt;
 
 
 #endif

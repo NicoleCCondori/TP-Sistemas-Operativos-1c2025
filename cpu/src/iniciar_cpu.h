@@ -12,7 +12,7 @@ void iniciar_logger();
 void iniciar_configs();
 void mostrar_configs();
 
-void conectar_kernel_dispatch();
+void conectar_kernel_dispatch(int id);
 void conectar_kernel_interrupt();
 void conectar_memoria();
 

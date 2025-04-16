@@ -40,4 +40,6 @@ extern pthread_t hilo_kernel_dispatch;
 extern pthread_t hilo_kernel_interrupt;
 extern pthread_t hilo_memoria;
 
+extern bool interrupt;
+
 #endif

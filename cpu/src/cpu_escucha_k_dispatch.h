@@ -3,6 +3,7 @@
 
 #include "cpu_utils.h"
 
-void *cpu_escucha_kernel_dispatch(void*);
-
+void *cpu_escucha_kernel_dispatch(void *);
+char *fetch(int fd_, int pid, int pc);
+char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC);
 #endif
