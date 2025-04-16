@@ -43,7 +43,8 @@ extern t_list *io_list;
 typedef struct
 {
     int ID;
-    int *fd_connection;
+    int *dispatch_fd;
+    int *interrupt_fd;
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
 } t_CPU;
 
@@ -57,7 +58,12 @@ typedef struct
 /**
  * @brief Espera a la conexión de CPUs para atender cada una en hilos.
  * */
-void *recibir_conexiones_cpu();
+void *recibir_conexiones_cpu_dispatch();
+void *recibir_conexiones_cpu_interrupt();
 void *atender_cpu(void *arg);
+/**
+ * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
+ * */
+t_CPU *get_cpu(int PID);
 
 #endif
