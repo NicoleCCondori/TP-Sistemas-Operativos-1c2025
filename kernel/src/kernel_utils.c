@@ -1,0 +1,77 @@
+#include "kernel_utils.h"
+
+void *recibir_conexiones_cpu_interrupt()
+{
+    int server_fd = 0;
+    int client_fd = 0;
+
+    // Memoria como sv
+    server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_INTERRUPT);
+    while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
+    {
+        uint8_t id;
+        int *client_connection = malloc(sizeof(client_fd));
+        // Recibir identificador de CPU
+        recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
+        // Buscar la CPU en la lista
+        t_CPU *cpu_aux;
+        cpu_aux->interrupt_fd = client_connection;
+
+        // Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
+    }
+}
+
+void *recibir_conexiones_cpu_dispatch()
+{
+    int server_fd = 0;
+    int client_fd = 0;
+
+    // Memoria como sv
+    server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_DISPATCH);
+    while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
+    {
+        // Recibir identificador de CPU
+        uint8_t id;
+        int *client_connection = malloc(sizeof(client_fd));
+        *client_connection = client_fd;
+        recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
+        t_CPU *new_cpu = malloc(sizeof(t_CPU));
+        new_cpu->ID = id;
+        new_cpu->dispatch_fd = client_connection;
+        new_cpu->pid_actual = -1; // La CPU se marca como disponible.
+        // agregar cpu a la lista de cpus disponibles
+        list_add(cpu_list, new_cpu);
+
+        atender_cpu(client_connection);
+    }
+}
+
+void *atender_cpu(void *arg)
+{
+    int *socket_connection = (int *)arg;
+    free(arg);
+    uint8_t op_code;
+    while (1)
+    {
+        recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
+                                                                         // Lo que la CPU devuelva
+        // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
+    }
+
+    return NULL;
+}
+
+t_CPU *get_cpu(int PID)
+{
+    bool cpu_contains(void *ptr)
+    {
+        t_CPU *aux_cpu = (t_CPU *)ptr;
+        return (aux_cpu->ID == PID);
+    }
+
+    // pthread_mutex_lock(&mutex_process_list);
+    t_CPU *aux_cpu = list_find(cpu_list, cpu_contains);
+    // pthread_mutex_unlock(&mutex_process_list);
+
+    return aux_cpu;
+}

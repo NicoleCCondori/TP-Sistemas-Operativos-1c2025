@@ -1,10 +1,19 @@
 #include "iniciar_kernel.h"
 
+t_list* io_list;
+t_list* cpu_list;
+
 
 void iniciar_kernel(){
     iniciar_logger();
     iniciar_configs();
     mostrar_configs();
+    iniciar_lists();
+}
+
+void iniciar_lists(){
+    cpu_list = list_create();
+    io_list = list_create();
 }
 
 void iniciar_logger(){

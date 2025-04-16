@@ -7,6 +7,7 @@ void iniciar_kernel();
 void iniciar_logger();
 void iniciar_configs();
 void mostrar_configs();
+void iniciar_lists();
 
 
 #endif
