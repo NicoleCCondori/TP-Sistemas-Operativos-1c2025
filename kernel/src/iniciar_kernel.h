@@ -9,5 +9,7 @@ void iniciar_configs();
 void mostrar_configs();
 void iniciar_lists();
 
+void planificar();
+
 
 #endif

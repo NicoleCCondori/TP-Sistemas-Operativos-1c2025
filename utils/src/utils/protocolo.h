@@ -85,7 +85,7 @@ typedef struct
     char *file_path;
     // Sobre sus estados.
     int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
-} *t_PCB;
+} t_PCB;
 
 typedef struct
 {

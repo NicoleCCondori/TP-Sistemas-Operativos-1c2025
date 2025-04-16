@@ -5,6 +5,7 @@
 #include "kernel_utils.h"
 #include "iniciar_kernel.h"
 #include "servidores_kernel.h"
+#include <readline/readline.h>
 
 
 // NOTA!!!! CADA VARIABLE QUE NECESITE DECLARAR DEBO HACERLO TAMBIEN EN

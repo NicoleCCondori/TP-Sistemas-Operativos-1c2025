@@ -1,32 +1,45 @@
 #include "servidores_kernel.h"
 
-void conexiones_io(){
+void iniciar_servidores_kernel()
+{
+    pthread_t cpu_dispatch;
+    pthread_t cpu_interrupt;
+    pthread_t io;
 
-    //fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
+    pthread_create(&cpu_dispatch, NULL, recibir_conexiones_cpu_dispatch, NULL);
+    pthread_create(&cpu_interrupt, NULL, recibir_conexiones_cpu_interrupt, NULL);
+    pthread_create(&io, NULL, conexiones_io, NULL);
+
+    pthread_detach(cpu_dispatch);
+    pthread_detach(cpu_interrupt);
+    pthread_detach(io);
+
+    log_trace(kernel_logger, "Los tres servidores fueron montados...");
+}
+
+void *conexiones_io()
+{
+
+    // fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
-    
-    for (int i = 0; i < cant_io; i++){
+
+    while (1)
+    {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
-        
-        char* nombre_io = recibir_mensaje_string(fd_io);
+
+        char *nombre_io = recibir_mensaje_string(fd_io);
         log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
 
-        dispositivo_io_t* nueva_io = malloc(sizeof(dispositivo_io_t));
+        dispositivo_io_t *nueva_io = malloc(sizeof(dispositivo_io_t));
         nueva_io->nombre = nombre_io;
         nueva_io->socket_fd = fd_io;
         nueva_io->cola_bloqueados = queue_create();
         nueva_io->esta_libre = true;
 
+        // AGREGAR MUTEX!!!!!!!!!!!
         list_add(dispositivos_ios_conectados, nueva_io);
     }
-
-    log_info(kernel_logger, "Se conectaron todas las IOs esperadas.");
-        
 }
 
-
-
-
-
-//void conexiones_cpu_dispatch();
-//void conexiones_cpu_interrupt();
+// void conexiones_cpu_dispatch();
+// void conexiones_cpu_interrupt();

@@ -1,6 +1,5 @@
 #include "iniciar_kernel.h"
 
-t_list* io_list;
 t_list* cpu_list;
 
 
@@ -13,7 +12,7 @@ void iniciar_kernel(){
 
 void iniciar_lists(){
     cpu_list = list_create();
-    io_list = list_create();
+    dispositivos_ios_conectados = list_create();
 }
 
 void iniciar_logger(){
@@ -58,4 +57,11 @@ void mostrar_configs(){
     log_info(kernel_logger, "LOG_LEVEL: %s",LOG_LEVEL);
 }
 
+void planificar()
+{
+    planificar_largo_plazo();
+    log_trace(kernel_logger, "Se inició la planificacion de largo plazo");
+    planificar_corto_plazo();
+    log_trace(kernel_logger, "Se inició la planificacion de corto plazo");
+}
 

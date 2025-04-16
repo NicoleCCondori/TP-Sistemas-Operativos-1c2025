@@ -14,10 +14,9 @@ void *recibir_conexiones_cpu_interrupt()
         // Recibir identificador de CPU
         recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
         // Buscar la CPU en la lista
-        t_CPU *cpu_aux;
-        cpu_aux->interrupt_fd = client_connection;
-
+        t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
         // Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
+        cpu_aux->interrupt_fd = client_connection;
     }
 }
 
@@ -34,15 +33,19 @@ void *recibir_conexiones_cpu_dispatch()
         uint8_t id;
         int *client_connection = malloc(sizeof(client_fd));
         *client_connection = client_fd;
-        recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
+        recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
         t_CPU *new_cpu = malloc(sizeof(t_CPU));
         new_cpu->ID = id;
         new_cpu->dispatch_fd = client_connection;
         new_cpu->pid_actual = -1; // La CPU se marca como disponible.
         // agregar cpu a la lista de cpus disponibles
+        // AGREGAR MUTEX!!!!!!
         list_add(cpu_list, new_cpu);
 
-        atender_cpu(client_connection);
+        // Abriendo hilo para atender la CPU entrante
+        pthread_t hilo_cpu;
+        pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
+        pthread_detach(hilo_cpu);
     }
 }
 

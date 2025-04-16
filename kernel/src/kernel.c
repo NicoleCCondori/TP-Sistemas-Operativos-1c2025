@@ -10,42 +10,28 @@ int main(int argc, char* argv[]) {
     //    return EXIT_FAILURE;
     //}
 
+    char* path = "/home/utnso/Desktop/tp-2025-1c-Ya-fue-compila/kernel/test.txt";
+    int size = 256;
 
+    t_PCB *primer_proceso = malloc(sizeof(t_PCB));
+    primer_proceso->file_path = path;
+    primer_proceso->size = size;
+    primer_proceso->PID = 0;
 
-    //CARGO INFO DEL .CONFIG
+    // CARGARLO EN LA COLA DE NEW!!!!!
+
+    // Arrancar los planificadores
+    planificar();
+
+    //CARGO INFO DEL .CONFIG, LOG Y VARIABLES
     iniciar_kernel();
 
+    // INICIAR PROCESO 0 ---> LO VA A HACER NAHUEL
 
-    //crear listas(se poodria meter todo en una funcion, incluso dentro de iniciar_kernel)
-    dispositivos_ios_conectados = list_create();    //inicializo lista de ios
+    // INICIALIZAR HILOS PARA QUE SE CONECTEN TODOS
+    iniciar_servidores_kernel();
 
+    readline("> "); // SE QUEDA ESPERANDO UN ENTER
 
-
-
-    printf("Ingrese cantidad de dispositivos de entrada-salida a conectar:");
-    scanf("%d", &cant_io);
-    printf("Ingrese la cantidad de CPUs disponibles:");
-    scanf("%d", &cant_cpu);
-    printf("Se conectarán %d dispositivos de E/S y hay %d CPUs disponibles.\n", cant_io, cant_cpu);
-
-    
-    conexiones_io();
-
-    //conexiones_cpu_dispatch;
-    //conexiones_cpu_interrupt;
-
-    
-    while(1){
-        sleep(2);
-    }
-
-    //los join deberian ir al finalizar todas los procesos o instrucciones
-
-
-
-    //t_log *log;
-    //int fd_memoria = crear_conexion("r","p");
-    
-    //send_handshake(log,fd_memoria,"KERNEL/MEMORIA",KERNEL);
     return 0;
 }
