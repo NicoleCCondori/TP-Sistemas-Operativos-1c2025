@@ -3,7 +3,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-//#include <utils/shared.h> //por makefile se buscan .h a partir de /src
+// #include <utils/shared.h> //por makefile se buscan .h a partir de /src
 #include <utils/protocolo.h>
 #include <utils/server.h>
 #include <utils/hello.h>
@@ -42,21 +42,22 @@ extern t_list *io_list;
 // Estructuras
 typedef struct
 {
-    int fd_connection;
+    int ID;
+    int *fd_connection;
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
-
 } t_CPU;
 
 typedef struct
 {
-    char* name;
-    int* fd_connection;
+    char *name;
+    int *fd_connection;
 } t_IO;
 
 // funciones
-void* recibir_cpu();
-void* atender_cpu(void* arg);
-
-
+/**
+ * @brief Espera a la conexión de CPUs para atender cada una en hilos.
+ * */
+void *recibir_conexiones_cpu();
+void *atender_cpu(void *arg);
 
 #endif
