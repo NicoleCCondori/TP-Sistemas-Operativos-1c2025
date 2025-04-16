@@ -2,11 +2,14 @@
 #define UTILS_PROTOCOLO_H_
 
 #include <commons/log.h>
+#include <commons/error.h>
 #include <commons/collections/list.h>
 #include <sys/socket.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h> //para error del close
+
 
 #define SIZEOF_UINT64 sizeof(uint64_t)
 #define SIZEOF_UINT32 sizeof(uint32_t)
@@ -118,4 +121,17 @@ uint8_t buffer_read_uint8(t_buffer *buffer);
 char *buffer_read_string(t_buffer *buffer, uint32_t *length);
 //---------
 void eliminar_paquete(t_paquete *paquete);
+
+
+
+
+
+//serializacion
+void enviar_mensaje_string(char* mensaje, int socket_cliente);
+//deserializacion
+char* recibir_mensaje_string(int socket_cliente);
+
+
+
+
 #endif

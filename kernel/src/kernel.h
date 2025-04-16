@@ -11,6 +11,11 @@
 //  kernel_globals.h DECLARANDOLA PREVIAMENTE COMO extern
 
 //VAR GLOBALES
+int cant_io;
+int cant_cpu;
+t_list* dispositivos_ios_conectados = NULL;
+
+
 t_log* kernel_logger;
 t_config* kernel_config;
 

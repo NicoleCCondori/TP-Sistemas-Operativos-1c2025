@@ -23,7 +23,7 @@ void iniciar_configs(){
         exit(EXIT_FAILURE);
     }
 
-    IP_KERNEL = config_get_string_value(io_config, "PUERTO_ESCUCHA");
+    IP_KERNEL = config_get_string_value(io_config, "IP_KERNEL");
     PUERTO_KERNEL = config_get_string_value(io_config, "PUERTO_KERNEL");
     LOG_LEVEL = config_get_string_value(io_config, "LOG_LEVEL");
 }
