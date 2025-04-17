@@ -6,10 +6,12 @@
 #include "utils/server.h"
 #include <commons/config.h> // commons
 #include <commons/log.h>
+#include <commons/string.h>
 #include "kernel_tasks.h"
 #include "cpu_tasks.h"
 #include "tools.h"
 #include <semaphore.h>
+#include <string.h>
 
 extern t_log *logger;
 extern t_config *config;

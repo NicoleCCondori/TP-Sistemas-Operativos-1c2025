@@ -54,6 +54,38 @@ void crear_buffer(t_paquete *paquete)
     paquete->buffer->stream = NULL;
 }
 
+t_buffer *buffer_create(uint32_t size)
+{
+    t_buffer *buffer = malloc(sizeof(t_buffer));
+    buffer->size = size;
+    buffer->offset = 0;
+    buffer->stream = malloc(size);
+    return buffer;
+};
+
+void enviar_buffer(t_buffer *buffer, int socket_cliente)
+{
+    // serializar buffer:::
+    void *magic = malloc(sizeof(uint32_t) * 2 + buffer->size);
+    int desplazamiento = 0;
+
+    memcpy(magic + desplazamiento, &buffer->size, SIZEOF_UINT32);
+    desplazamiento += SIZEOF_UINT32;
+    memcpy(magic + desplazamiento, &(buffer->offset), SIZEOF_UINT32);
+    desplazamiento += SIZEOF_UINT32;
+    memcpy(magic + desplazamiento, buffer->stream, buffer->size);
+
+    send(socket_cliente, magic, buffer->size + sizeof(uint32_t) * 2, 0);
+
+    free(magic);
+}
+
+void buffer_destroy(t_buffer *buffer)
+{
+    free(buffer->stream);
+    free(buffer);
+}
+
 // Agrega un stream al buffer en la posición actual y avanza el offset
 void buffer_add(t_buffer *buffer, void *data, uint32_t size)
 {

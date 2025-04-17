@@ -111,7 +111,20 @@ typedef struct
 bool send_handshake(t_log *logger, int fd, const char *connection_name, int module);
 int recv_handshake(t_log *logger, int server_fd);
 // FUNCIONES PARA BUFFER
+/**
+ * @brief Crea el buffer del paquete.
+ * @param paquete puntero a paquete a crear.
+ * @return devuelve el paquete inicializado.
+ */
 void crear_buffer(t_paquete *paquete);
+/**
+ * @brief Crea un baffer de tamaño /zise/.
+ * @param size Tamaño del buffer a crear.
+ * @return devuelve el buffer inicializado.
+ */
+t_buffer *buffer_create(uint32_t size);
+void buffer_destroy(t_buffer *buffer);
+void enviar_buffer(t_buffer *buffer, int socket_cliente);
 void buffer_add(t_buffer *buffer, void *data, uint32_t size);
 void buffer_add_uint32(t_buffer *buffer, uint32_t data);
 void buffer_add_string(t_buffer *buffer, char *string);

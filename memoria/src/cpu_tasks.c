@@ -14,7 +14,7 @@ void atenderCpu(void *void_args)
     {
     case OP_GET_INSTRUCTION:
         log_info(logger, "Recibido GET_INSTRUCTION desde CPU");
-        // recibir PID + PC, buscar pseudocódigo y responder
+        get_instruction(*socket_cpu_mem);
         break;
 
     case OP_READ_MEM:
@@ -35,4 +35,36 @@ void atenderCpu(void *void_args)
     // Se cierra la conexión con el cpu
     close(*socket_cpu_mem);
     free(socket_cpu_mem);
+}
+
+void get_instruction(int socket)
+{
+    // // CPU NOS MANDA, PID, PC.
+    t_paquete *paquete_recv = malloc(sizeof(t_paquete));
+    crear_buffer(paquete_recv);
+    recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
+    recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+
+    uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
+    uint32_t PC = buffer_read_uint32(paquete_recv->buffer);
+
+    eliminar_paquete(paquete_recv);
+
+    t_PCB *pcb_aux = get_PCB(PID);
+    char *instruction = list_get(pcb_aux->instructions, PC);
+    //                                        Tamaño PL + tamaño del string  + "\0"
+    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 + strlen(instruction) + 1);
+
+    buffer_add_string(buffer_send, instruction);
+    buffer_send->offset = 0;
+
+    retardo_respuesta();
+
+    enviar_buffer(buffer_send, socket);
+
+    buffer_destroy(buffer_send);
+    char **args = string_n_split(instruction, 2, " ");
+    log_info(logger, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s> <%s>", PID, PC, args[0], args[1]); // log obligatorio
+    // Preguntar si este log está bien, creo que voy a tener que "decodificarlo" primero :[
 }

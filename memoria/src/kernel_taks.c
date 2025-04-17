@@ -91,5 +91,8 @@ void finalizar_proceso(int socket_kernel_mem)
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     eliminar_paquete(paquete);
-    safe_pcb_remove(process_list, pid, &mutex_process_list);
+    t_PCB *pcb_to_remove = safe_pcb_remove(process_list, pid, &mutex_process_list);
+
+    list_destroy_and_destroy_elements(pcb_to_remove->instructions, free_instructions);
+    free(pcb_to_remove);
 }

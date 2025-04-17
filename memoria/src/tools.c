@@ -53,7 +53,7 @@ void safe_pcb_add(t_list *list, t_PCB *pcb, pthread_mutex_t *mutex)
     pthread_mutex_unlock(mutex);
 }
 
-void safe_pcb_remove(t_list *list, int pid, pthread_mutex_t *mutex)
+t_PCB *safe_pcb_remove(t_list *list, int pid, pthread_mutex_t *mutex)
 {
     t_PCB *pcb_to_remove;
     pthread_mutex_lock(mutex);
@@ -61,6 +61,8 @@ void safe_pcb_remove(t_list *list, int pid, pthread_mutex_t *mutex)
     list_remove_element(process_list, pcb_to_remove);
     log_debug(logger, "Proceso eliminado de la lista de procesos de memoria");
     pthread_mutex_unlock(mutex);
+
+    return pcb_to_remove;
 }
 
 t_PCB *get_PCB(int PID)
@@ -74,4 +76,11 @@ t_PCB *get_PCB(int PID)
     t_PCB *aux_pcb = list_find(process_list, pcb_is_in);
 
     return aux_pcb;
+}
+
+void free_instructions(void *ptr)
+{
+    t_PCB *pcb_aux = (t_PCB *)ptr;
+    free(pcb_aux->instructions);
+    free(pcb_aux);
 }
