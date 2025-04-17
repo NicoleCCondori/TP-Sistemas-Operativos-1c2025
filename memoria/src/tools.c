@@ -1,8 +1,8 @@
 #include "../include/tools.h"
 
-t_PCB process_initiate(int PID, int size, char *file_path)
+t_PCB *process_initiate(int PID, int size, char *file_path)
 {
-    t_PCB pcb = malloc(sizeof(*pcb));
+    t_PCB *pcb = malloc(sizeof(*pcb));
     pcb->PID = PID;
     pcb->size = size;
     pcb->instructions = list_create();
@@ -43,4 +43,44 @@ void load_list_instructions(t_list *list_instructions, const char *path)
     }
 
     fclose(pseudocodigo);
+}
+
+void safe_pcb_add(t_list *list, t_PCB *pcb, pthread_mutex_t *mutex)
+{
+    pthread_mutex_lock(mutex);
+    list_add(list, pcb);
+    log_debug(logger, "Proceso agregado a la lista de procesos de memoria");
+    pthread_mutex_unlock(mutex);
+}
+
+t_PCB *safe_pcb_remove(t_list *list, int pid, pthread_mutex_t *mutex)
+{
+    t_PCB *pcb_to_remove;
+    pthread_mutex_lock(mutex);
+    pcb_to_remove = get_PCB(pid);
+    list_remove_element(process_list, pcb_to_remove);
+    log_debug(logger, "Proceso eliminado de la lista de procesos de memoria");
+    pthread_mutex_unlock(mutex);
+
+    return pcb_to_remove;
+}
+
+t_PCB *get_PCB(int PID)
+{
+    bool pcb_is_in(void *ptr)
+    {
+        t_PCB *aux_pcb = (t_PCB *)ptr;
+        return (aux_pcb->PID == PID);
+    }
+
+    t_PCB *aux_pcb = list_find(process_list, pcb_is_in);
+
+    return aux_pcb;
+}
+
+void free_instructions(void *ptr)
+{
+    t_PCB *pcb_aux = (t_PCB *)ptr;
+    free(pcb_aux->instructions);
+    free(pcb_aux);
 }
