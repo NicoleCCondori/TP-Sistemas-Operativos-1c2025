@@ -9,10 +9,13 @@
 #include "kernel_tasks.h"
 #include "cpu_tasks.h"
 #include "tools.h"
+#include <semaphore.h>
 
 extern t_log *logger;
 extern t_config *config;
 extern t_list *process_list;
+extern pthread_mutex_t mutex_process_list;
+
 
 void init_globals();
 
