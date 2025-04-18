@@ -1,5 +1,5 @@
-#ifndef INICIAR_IO_H_
-#define INICIAR_IO_H_
+#ifndef ATENDER_KERNEL_H_
+#define ATENDER_KERNEL_H_
 
 #include "io_utils.h"
 

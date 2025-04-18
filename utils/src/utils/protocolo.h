@@ -123,6 +123,7 @@ void crear_buffer(t_paquete *paquete);
  * @return devuelve el buffer inicializado.
  */
 t_buffer *buffer_create(uint32_t size);
+t_buffer *recibir_buffer(int unSocket);
 void buffer_destroy(t_buffer *buffer);
 void enviar_buffer(t_buffer *buffer, int socket_cliente);
 void buffer_add(t_buffer *buffer, void *data, uint32_t size);

@@ -100,7 +100,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
         pthread_mutex_unlock(&mutex_planificador);
 
         pthread_mutex_lock(&mutex_new_list);
-        t_PCB *pcb = list_get(new_list, 0);
+        t_PCB *pcb = list_remove(new_list, 0);
         pthread_mutex_unlock(&mutex_new_list);
 
         init_pcb_memory(pcb);

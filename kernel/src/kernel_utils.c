@@ -134,7 +134,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     {
         // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
         //safe_pcb_add(new_queue, new_process, &mutex_cola_block);
-        list_add(new_list, new_pcb);
+        list_add_in_index(new_list, 0);
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
         sem_post(&signal_new);
     }

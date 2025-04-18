@@ -22,14 +22,14 @@ bool send_handshake(t_log *logger, int fd_connection, const char *connection_nam
 
 int recv_handshake(t_log *log, int server_fd)
 {
-    size_t module;
+    int32_t module;
     size_t response;
 
     int32_t handshake;
     int32_t resultOk = 1;
     int32_t resultError = -1;
 
-    module = recv(server_fd, &handshake, sizeof(int32_t), MSG_WAITALL);
+    recv(server_fd, &module, sizeof(int32_t), MSG_WAITALL);
     response = send(server_fd, &resultOk, sizeof(int32_t), 0);
     return module;
     /*if (handshake == 1)
@@ -77,6 +77,36 @@ void enviar_buffer(t_buffer *buffer, int socket_cliente)
     send(socket_cliente, magic, buffer->size + sizeof(uint32_t) * 2, 0);
 
     free(magic);
+}
+
+t_buffer *recibir_buffer(int unSocket) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    if (buffer == NULL) {
+        perror("Error al asignar memoria para t_buffer");
+        return NULL;
+    }
+
+    if (recv(unSocket, &(buffer->size), sizeof(int), MSG_WAITALL) <= 0) {
+        perror("Error al recibir el tamaño del buffer");
+        free(buffer);
+        return NULL;
+    }
+
+    buffer->stream = malloc(buffer->size);
+    if (buffer->stream == NULL) {
+        perror("Error al asignar memoria para el stream del buffer");
+        free(buffer);
+        return NULL;
+    }
+
+    if (recv(unSocket, buffer->stream, buffer->size, MSG_WAITALL) <= 0) {
+        perror("Error al recibir el stream del buffer");
+        free(buffer->stream);
+        free(buffer);
+        return NULL;
+    }
+
+    return buffer;
 }
 
 void buffer_destroy(t_buffer *buffer)

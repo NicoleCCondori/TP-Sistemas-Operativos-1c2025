@@ -12,21 +12,15 @@ int main(int argc, char* argv[]) {
 
     printf("Nombre IO recibido: %s\n", nombre_io);
 
-
-
     //CARGO INFO DEL .CONFIG
     iniciar_io();
     
-
-
-
     conexion_io_kernel();
 
     antender_kernel();
 
     //dejo este while para que no termine de ejecutar: a futuro io permanece conextado\
     //esperando instrucciones de kernel(basicamente sera dormir procesos)
-    
 
     //saludar("io");
 

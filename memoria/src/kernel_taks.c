@@ -8,7 +8,7 @@ void *atenderKernel(void *void_args)
     // Log obligatorio
     log_info(logger, "## Kernel Conectado - FD del socket: <%d>", *socket_kernel_mem);
 
-    int cod_op;
+    uint8_t cod_op;
     recv(*socket_kernel_mem, &cod_op, SIZEOF_UINT8, 0);
 
     switch (cod_op)

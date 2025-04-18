@@ -20,6 +20,8 @@
 #include <utils/protocolo.h>
 #include <unistd.h>  // Para usar la función sleep()
 
+#include "servidores_kernel.h"
+
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;

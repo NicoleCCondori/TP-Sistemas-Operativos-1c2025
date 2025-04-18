@@ -21,15 +21,11 @@ int main(int argc, char *argv[])
     // Arrancar los planificadores
     planificar();
 
-    // CARGO INFO DEL .CONFIG, LOG Y VARIABLES
-
-    // INICIAR PROCESO 0 ---> LO VA A HACER NAHUEL
-
     // INICIALIZAR HILOS PARA QUE SE CONECTEN TODOS
     iniciar_servidores_kernel();
     readline("> "); // SE QUEDA ESPERANDO UN ENTER
-    pthread_mutex_t mutex_planificador = PTHREAD_MUTEX_INITIALIZER;
-    pthread_cond_t comenzar_planificador = PTHREAD_COND_INITIALIZER;
+/*     pthread_mutex_t mutex_planificador = PTHREAD_MUTEX_INITIALIZER;
+    pthread_cond_t comenzar_planificador = PTHREAD_COND_INITIALIZER; */
     pthread_mutex_lock(&mutex_planificador);
     pthread_cond_signal(&comenzar_planificador);
     pthread_mutex_unlock(&mutex_planificador);
