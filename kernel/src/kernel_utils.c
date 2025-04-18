@@ -66,6 +66,20 @@ void *atender_cpu(void *arg)
     return NULL;
 }
 
+t_PCB *init_process(char *path, int size)
+{
+    t_PCB *new_pcb = malloc(sizeof(t_PCB));
+    new_pcb->file_path = path;
+    new_pcb->size = size;
+    new_pcb->PID = 0;
+    for (int i = 0; i < CANT_ESTADOS; i++)
+    {
+        new_pcb->ME[i] = 0;
+    }
+
+    return new_pcb;
+}
+
 t_CPU *get_cpu(int PID)
 {
     bool cpu_contains(void *ptr)
