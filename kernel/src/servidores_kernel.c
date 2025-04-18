@@ -49,3 +49,18 @@ void *conexiones_io()
 
 // void conexiones_cpu_dispatch();
 // void conexiones_cpu_interrupt();
+
+int connect_to_memory()
+{
+    // Creando conexión con memoria
+    int socket_mem = crear_conexion(config_get_string_value(kernel_config, "IP_MEMORIA"), config_get_string_value(kernel_config, "PUERTO_MEMORIA"));
+    if (send_handshake(kernel_logger, socket_mem, "KERNEL/MEMORIA", KERNEL))
+    {
+        return socket_mem;
+    }
+    else
+    {
+        log_error(kernel_logger, "Error al mandar el handshake en thread_create");
+        return -1;
+    }
+}

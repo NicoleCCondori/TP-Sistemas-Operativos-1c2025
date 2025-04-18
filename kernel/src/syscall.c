@@ -1,3 +1,4 @@
+/*
 #include "syscall.h"
 
 //////////////////////////////////////IO///////////////////////////////////////////////////////////
@@ -50,3 +51,6 @@ void enviar_solicitud_io_al_dispositivo(dispositivo_io_t *io, int pid, int tiemp
     //Al momento de recibir, revisar que sean valores validos en caso contrario puede que se haya desconectado, en ese caso manejar situacion(enviar procesos a exit)
     return;
 }
+
+
+*/

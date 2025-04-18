@@ -71,7 +71,8 @@ t_PCB *init_process(char *path, int size)
     t_PCB *new_pcb = malloc(sizeof(t_PCB));
     new_pcb->file_path = path;
     new_pcb->size = size;
-    new_pcb->PID = 0;
+    // Debería fijarse cuántos procesos hay actualmente y +1
+    //new_pcb->PID = 0;
     for (int i = 0; i < CANT_ESTADOS; i++)
     {
         new_pcb->ME[i] = 0;
@@ -93,4 +94,49 @@ t_CPU *get_cpu(int PID)
     // pthread_mutex_unlock(&mutex_process_list);
 
     return aux_cpu;
+}
+
+void init_pcb_memory(t_PCB *new_pcb)
+{
+    int socket_cliente = 0;
+    if ((socket_cliente = connect_to_memory()) < -1)
+    {
+        log_error(kernel_logger, "Fallo al conectar el kernel con memoria al crear proceso");
+        abort();
+    }
+    char *file_path = new_pcb->file_path;
+
+    t_paquete *paquete_send = crear_paquete(OP_INIT_PROC);
+    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * 3 + strlen(file_path) + 1);
+    buffer_add_uint32(buffer_send, (uint32_t)new_pcb->PID);
+    buffer_add_uint32(buffer_send, (uint32_t)new_pcb->size);
+    buffer_add_string(buffer_send, file_path);
+    buffer_send->offset = 0;
+
+    paquete_send->buffer = buffer_send;
+    enviar_paquete(paquete_send, socket_cliente);
+    eliminar_paquete(paquete_send);
+
+    // Se espera la respuesta positiva de memoria para poder mandarlo a la cola de READY.
+    int res = 0;
+    recv(socket_cliente, &res, SIZEOF_UINT32, MSG_WAITALL);
+
+    // Acá va a haber que usar MUTEX para las COLAS.
+    if (res == SUCCESS)
+    {
+        // Enviar el proceso a la cola READY.
+        //safe_tcb_add(ready_list, main_thread, &mutex_cola_ready);
+        list_add(ready, new_pcb);
+        log_trace(kernel_logger, "Proceso creado exitosamente y enviado a la cola READY!");
+        sem_post(&signal_ready);
+    }
+    else
+    {
+        // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
+        //safe_pcb_add(new_queue, new_process, &mutex_cola_block);
+        list_add(new_list, new_pcb);
+        log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
+        sem_post(&signal_new);
+    }
+    close(socket_cliente);
 }

@@ -1,4 +1,4 @@
-#include"utils/protocolo.h"
+#include "utils/protocolo.h"
 
 bool send_handshake(t_log *logger, int fd_connection, const char *connection_name, int module)
 {
@@ -28,10 +28,10 @@ int recv_handshake(t_log *log, int server_fd)
     int32_t handshake;
     int32_t resultOk = 1;
     int32_t resultError = -1;
-    
+
     module = recv(server_fd, &handshake, sizeof(int32_t), MSG_WAITALL);
     response = send(server_fd, &resultOk, sizeof(int32_t), 0);
-    return module; 
+    return module;
     /*if (handshake == 1)
     {
         bytes = send(server_fd, &resultOk, sizeof(int32_t), 0);
@@ -43,7 +43,6 @@ int recv_handshake(t_log *log, int server_fd)
         log_trace(log, "Che, se quiso meter un desconocido.");
     }
     return true;*/
-    
 }
 // -----------          TODO LO QUE SEA BUFFER VA ACÁ           -----------
 void crear_buffer(t_paquete *paquete)
@@ -129,14 +128,13 @@ uint32_t buffer_read_uint32(t_buffer *buffer)
     buffer_read(buffer, &data, sizeof(uint32_t));
     return data;
 }
- uint8_t data;
-    buffer_read(buffer, &data, sizeof(uint8_t));
-    return data;
-}
 // Lee un uint8_t del buffer y avanza el offset
 uint8_t buffer_read_uint8(t_buffer *buffer)
 {
-   
+    uint8_t data;
+    buffer_read(buffer, &data, sizeof(uint8_t));
+    return data;
+}
 
 // Lee un string y su longitud del buffer y avanza el offset
 char *buffer_read_string(t_buffer *buffer, uint32_t *length)
@@ -146,7 +144,6 @@ char *buffer_read_string(t_buffer *buffer, uint32_t *length)
     buffer_read(buffer, string, *length);
     return string;
 }
-
 
 void eliminar_paquete(t_paquete *paquete)
 {
@@ -164,53 +161,27 @@ void eliminar_paquete(t_paquete *paquete)
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 ////////////////////SERIALIZACION///////////////////////////////
 
-void enviar_mensaje_string(char* mensaje, int socket_cliente)
+void enviar_mensaje_string(char *mensaje, int socket_cliente)
 {
-	int tamanio = strlen(mensaje)+1;
-	void* a_enviar = malloc(tamanio + sizeof(int)); 
-	memcpy(a_enviar, &tamanio, sizeof(int));  
-	memcpy(a_enviar + sizeof(int), mensaje, tamanio); 
-	send(socket_cliente, a_enviar, tamanio + sizeof(int), 0);
-	free(a_enviar);
+    int tamanio = strlen(mensaje) + 1;
+    void *a_enviar = malloc(tamanio + sizeof(int));
+    memcpy(a_enviar, &tamanio, sizeof(int));
+    memcpy(a_enviar + sizeof(int), mensaje, tamanio);
+    send(socket_cliente, a_enviar, tamanio + sizeof(int), 0);
+    free(a_enviar);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ////////////////////DESERIALIZACION////////////////////////////
 
+char *recibir_mensaje_string(int socket_cliente)
+{
+    int tamanio;
+    recv(socket_cliente, &tamanio, sizeof(int), MSG_WAITALL);
+    char *mensaje = malloc(tamanio);
+    recv(socket_cliente, mensaje, tamanio, MSG_WAITALL);
 
-char* recibir_mensaje_string(int socket_cliente)
-{	
-	int tamanio;
-	recv(socket_cliente, &tamanio, sizeof(int), MSG_WAITALL);  
-	char* mensaje = malloc(tamanio);
-	recv(socket_cliente, mensaje, tamanio, MSG_WAITALL);
-
-	return mensaje;
+    return mensaje;
 }
+

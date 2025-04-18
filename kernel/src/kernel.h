@@ -47,5 +47,12 @@ char *LOG_LEVEL;
 
 //MUTEX
 pthread_mutex_t mutex_lista_ios;
+pthread_mutex_t mutex_new_list;
+pthread_mutex_t mutex_planificador;
+pthread_cond_t comenzar_planificador;
+
+
+sem_t signal_ready;
+sem_t signal_new;
 
 #endif

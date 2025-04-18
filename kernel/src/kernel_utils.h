@@ -15,6 +15,7 @@
 #include <time.h>
 
 #include <pthread.h>
+#include <semaphore.h>
 #include <utils/server.h>
 #include <utils/protocolo.h>
 #include <unistd.h>  // Para usar la función sleep()
@@ -25,6 +26,7 @@ extern t_config *kernel_config;
 extern t_list *new_list;
 extern t_list *ready;
 extern t_list *exec_list;
+extern t_list *procesos_cargados;
 
 
 typedef struct
@@ -53,8 +55,6 @@ typedef struct{
 
 extern int cant_io;
 extern int cant_cpu;
-extern t_list* dispositivos_ios_conectados;
-
 
 
 extern int cant_io;
@@ -84,6 +84,7 @@ extern int TIEMPO_SUSPENSION;
 extern char *LOG_LEVEL;
 
 // Listas
+extern t_list* dispositivos_ios_conectados;
 extern t_list *cpu_list;
 extern t_list *io_list;
 
@@ -109,6 +110,7 @@ typedef struct
 void *recibir_conexiones_cpu_dispatch();
 void *recibir_conexiones_cpu_interrupt();
 void *atender_cpu(void *arg);
+void init_pcb_memory(t_PCB *new_pcb);
 t_PCB *init_process(char *path, int size);
 /**
  * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
@@ -122,5 +124,11 @@ t_CPU *get_cpu(int PID);
 
 //mutex
 extern pthread_mutex_t mutex_lista_ios;
+extern pthread_mutex_t mutex_new_list;
+extern pthread_mutex_t mutex_planificador;
+extern pthread_cond_t comenzar_planificador;
+
+extern sem_t signal_ready;
+extern sem_t signal_new;
 
 #endif

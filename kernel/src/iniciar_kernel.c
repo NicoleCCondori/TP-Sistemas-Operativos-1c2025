@@ -4,43 +4,32 @@ t_list *cpu_list;
 
 void iniciar_kernel()
 {
-    iniciar_logger();
     iniciar_configs();
+    iniciar_logger();
     mostrar_configs();
     iniciar_lists();
     iniciar_semaforos();
-    //SE PODRIA INICIAR LAS ESTRUCTURAS DE LAS LISTAS DE CADA ESTADO
+    // SE PODRIA INICIAR LAS ESTRUCTURAS DE LAS LISTAS DE CADA ESTADO
 }
 
 void iniciar_lists()
 {
     cpu_list = list_create();
+    procesos_cargados = list_create();
     dispositivos_ios_conectados = list_create();
     new_list = list_create();
     ready = list_create();
-    exec_list = list_create() :
+    exec_list = list_create();
 }
 
 void iniciar_logger()
 {
-    kernel_logger = log_create("cliente.log", "LOGGER_KERNEL", true, LOG_LEVEL_INFO);
-    if (kernel_logger == NULL)
-    {
-        perror("ERROR: No se pudo crear o encontrar el archivo.");
-        exit(EXIT_FAILURE);
-    }
+    kernel_logger = levantar_log(getcwd(NULL, 0), "kernel", config_get_string_value(kernel_config, "LOG_LEVEL"));
 }
 
 void iniciar_configs()
 {
-    kernel_config = config_create("/home/utnso/tp-2025-1c-Ya-fue-compila/kernel/kernel.config");
-
-    if (kernel_config == NULL)
-    {
-        // No se pudo crear el config, terminemos el programa
-        perror("Error al intentar cargar el config.");
-        exit(EXIT_FAILURE);
-    }
+    kernel_config = levantar_config(getcwd(NULL, 0), "kernel");
 
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
@@ -68,9 +57,14 @@ void mostrar_configs()
     log_info(kernel_logger, "LOG_LEVEL: %s", LOG_LEVEL);
 }
 
-
-void iniciar_semaforos(){
+void iniciar_semaforos()
+{
     pthread_mutex_init(&mutex_lista_ios, NULL);
+    pthread_mutex_init(&mutex_planificador, NULL);
+    pthread_mutex_init(&mutex_new_list, NULL);
+    pthread_cond_init(&comenzar_planificador, NULL);
+    sem_init(&signal_ready, 0, 0);
+    sem_init(&signal_new, 0, 0);
 }
 
 void planificar()
@@ -99,11 +93,17 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 {
     while (1)
     {
+        sem_wait(&signal_new);
+
         pthread_mutex_lock(&mutex_planificador);
-        pthread_cond_wait(&comenzar_planificador, &mutex_planificador);
+        pthread_cond_wait(&comenzar_planificador, &mutex_planificador); // Se espera la señal de enter
         pthread_mutex_unlock(&mutex_planificador);
-        // INTENTA CREAR EL PROCESO QUE ENCUENTRE EN LA COLA
-        t_PCB 
+
+        pthread_mutex_lock(&mutex_new_list);
+        t_PCB *pcb = list_get(new_list, 0);
+        pthread_mutex_unlock(&mutex_new_list);
+
+        init_pcb_memory(pcb);
     }
 }
 

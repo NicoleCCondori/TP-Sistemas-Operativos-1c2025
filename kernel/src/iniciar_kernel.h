@@ -15,4 +15,6 @@ void planificar_largo_plazo();
 void planificar_corto_plazo();
 void to_ready(void);
 
+void exec_pcb();
+
 #endif

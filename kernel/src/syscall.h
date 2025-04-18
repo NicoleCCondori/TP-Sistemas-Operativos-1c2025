@@ -1,3 +1,5 @@
+/*
+
 #ifndef SYSCALL_H_
 #define SYSCALL_H_
 
@@ -24,3 +26,5 @@ dispositivo_io_t *buscar_dispositivo_io(char *nombre_io);
 void enviar_solicitud_io_al_dispositivo(dispositivo_io_t *io, int pid, int tiempo);
 
 #endif
+
+*/
