@@ -1,5 +1,14 @@
 #include <cpu_escucha_memoria.h>
 
+void *cpu_escucha_memoria(void* args){ 
+    log_info(cpu_logger, "Ingresamos a memoria");
+    int *fd_ = (int *)args;
+    free(args);
+    
+    while(1){
+
+    }
+}
 
 char* fetch(int fd_,int pid, int pc){
     return recv_instruction(fd_, pid, pc);

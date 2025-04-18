@@ -1,16 +1,17 @@
 #include "iniciar_cpu.h"
 
 
-void iniciar_cpu(){
-    iniciar_logger();
+void iniciar_cpu(uint32_t id){
+    iniciar_logger(id);
     iniciar_configs();
     mostrar_configs();
     dict_protocol();
 }
 
-
-void iniciar_logger(){
-    cpu_logger = log_create("cliente.log", "LOGGER_CPU", true, LOG_LEVEL_INFO);
+void iniciar_logger(uint32_t id){
+    char arch_cpu_con_id[64];
+    sprintf(arch_cpu_con_id, "cpu_%d.log", id);
+    cpu_logger = log_create(arch_cpu_con_id, "LOGGER_CPU", true, LOG_LEVEL_INFO);
 	if( cpu_logger == NULL){
 		perror ("Algo raro paso con el log, nose pudo crear o encontrar el archivo");
 		exit(EXIT_FAILURE);
@@ -37,12 +38,7 @@ void iniciar_configs(){
     REEMPLAZO_CACHE=config_get_string_value(cpu_config, "REEMPLAZO_CACHE");
     RETARDO_CACHE=config_get_int_value(cpu_config, "RETARDO_CACHE");
     LOG_LEVEL=config_get_string_value(cpu_config, "LOG_LEVEL");
-
-
-
 }
-
-
 
 void mostrar_configs(){
 
@@ -57,14 +53,15 @@ void mostrar_configs(){
     log_info(cpu_logger, "REEMPLAZO_CACHE: %s",REEMPLAZO_CACHE);
     log_info(cpu_logger, "RETARDO_CACHE: %i",RETARDO_CACHE);
     log_info(cpu_logger, "LOG_LEVEL: %s",LOG_LEVEL);
- 
-
 }
 
-void conectar_kernel_dispatch(int id){
+void conectar_kernel_dispatch(uint32_t id){
     //Cliente CPU a kernel_dispatch
+    log_info(cpu_logger,"Intento de conexion con kernel_dispatch...");
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
-    uint8_t cpu_id = (uint8_t)id;
+    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> KERNEL_DISPATCH", CPU);
+
+    /*uint8_t cpu_id = (uint8_t)id;
     send(fd_kernel_dispatch, &cpu_id, SIZEOF_UINT8, 0);
     uint8_t response;
     recv(fd_kernel_dispatch, &response, SIZEOF_UINT8, MSG_WAITALL);
@@ -72,18 +69,39 @@ void conectar_kernel_dispatch(int id){
     if(response == -1){
         log_error(cpu_logger, "No se pudo conectar al kernel");
         abort();
-    }
+    }*/
+    log_info(cpu_logger, "Voy a enviar el id a kernel_dispatch...");
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete); // Inicializa el buffer interno
+    buffer_add_uint32(paquete->buffer, id);
+
+    send(fd_kernel_dispatch, &(paquete->buffer->size), sizeof(uint32_t), 0);
+    send(fd_kernel_dispatch, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    eliminar_paquete(paquete);
+
     //hilo para conectarse con Kernel Dispatch / atender
     pthread_t hilo_kernel_dispatch;  
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)cpu_escucha_kernel_dispatch, &fd_kernel_dispatch);
     pthread_detach(hilo_kernel_dispatch);  
 }
 
-void conectar_kernel_interrupt(){
+void conectar_kernel_interrupt(uint32_t id){
     //Cliente CPU a kernel_interrupt
+    log_info(cpu_logger,"Intento de conexion con kernel_interrupt...");
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
     send_handshake(cpu_logger, fd_kernel_interrupt,"CPU -> KERNEL_INTERRUPT", CPU);
     
+    log_info(cpu_logger, "Voy a enviar el id a kernel_Interrupt...");
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete); // Inicializa el buffer interno
+    buffer_add_uint32(paquete->buffer, id);
+
+    send(fd_kernel_interrupt, &(paquete->buffer->size), sizeof(uint32_t), 0);
+    send(fd_kernel_interrupt, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    eliminar_paquete(paquete);
+
     //hilo para conectarse con Kernel Interrupt / atender
     pthread_t hilo_kernel_interrupt;
     pthread_create(&hilo_kernel_interrupt, NULL, (void*)cpu_escucha_kernel_interrupt,NULL);
@@ -92,6 +110,7 @@ void conectar_kernel_interrupt(){
 
 void conectar_memoria(){
     //Cliente CPU a memoria
+    log_info(cpu_logger,"Intento de conexion con memoria...");
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     send_handshake(cpu_logger, fd_memoria,"CPU -> MEMORIA", CPU);
 

@@ -9,12 +9,21 @@ int main(int argc, char *argv[])
     //     return EXIT_FAILURE;
     // }
     // IDENTIFICADOR HARDCOADEADO::::
-    int id = 5;
-    iniciar_cpu();
-    // saludar("cpu");
+    
+    if (argc != 2) {
+        fprintf(stderr, "Uso correcto: %s <ID_CPU>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    uint32_t id = atoi(argv[1]);
+    //id = 5;
+  
+    iniciar_cpu(id);
+
+    log_info(cpu_logger, "Es la CPU con id: %d", id);
 
     conectar_kernel_dispatch(id);
-    conectar_kernel_interrupt();
+    conectar_kernel_interrupt(id);
     conectar_memoria();
 
     return 0;

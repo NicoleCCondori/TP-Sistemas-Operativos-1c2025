@@ -3,4 +3,6 @@
 
 #include "cpu_utils.h"
 
+void *cpu_escucha_memoria(void* args);
+
 #endif

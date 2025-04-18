@@ -1,8 +1,8 @@
 #include <cpu_escucha_k_dispatch.h>
 
-void *cpu_escucha_kernel_dispatch(void *args)
-{ // consultar estructura a utilizar
-    int *fd_ = (void *)args;
+void *cpu_escucha_kernel_dispatch(void *args){ 
+    log_info(cpu_logger, "Ingresamos a cpu escucha kernel dispatch");
+    int *fd_ = (int *)args;
     free(args);
     while (1)
     {
@@ -10,6 +10,7 @@ void *cpu_escucha_kernel_dispatch(void *args)
         t_paquete *paquete_recv = malloc(sizeof(t_paquete));
         crear_buffer(paquete_recv);
         recv(*fd_, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+
         paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
         recv(*fd_, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
         // PID - TID - REGISTROS
@@ -18,7 +19,7 @@ void *cpu_escucha_kernel_dispatch(void *args)
         eliminar_paquete(paquete_recv);
 
         // Conectarse a memoria
-
+        /*
         int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
         send_handshake(cpu_logger, memoria_fd, "CPU/MEMORIA", CPU);
         char *instruccion;
@@ -29,5 +30,7 @@ void *cpu_escucha_kernel_dispatch(void *args)
             instruccion = fetch(memoria_fd, PID, PC);
             decode_execute(instruccion, &registro, pid, PC, client_dispatch_fd);
             update_context(memoria_fd, registro, pid, PC);
-        }
+        }*/
     }
+    return NULL;
+}
