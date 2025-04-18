@@ -22,7 +22,9 @@
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
-
+extern t_list *new_list;
+extern t_list *ready;
+extern t_list *exec_list;
 
 
 typedef struct
@@ -51,6 +53,7 @@ typedef struct{
 extern int cant_io;
 extern int cant_cpu;
 extern t_list* dispositivos_ios_conectados;
+
 
 
 extern int cant_io;
@@ -105,6 +108,7 @@ typedef struct
 void *recibir_conexiones_cpu_dispatch();
 void *recibir_conexiones_cpu_interrupt();
 void *atender_cpu(void *arg);
+t_PCB *init_process(char *path, int size);
 /**
  * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
  * */

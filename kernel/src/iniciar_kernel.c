@@ -14,6 +14,9 @@ void iniciar_lists()
 {
     cpu_list = list_create();
     dispositivos_ios_conectados = list_create();
+    new_list = list_create();
+    ready = list_create();
+    exec_list = list_create() :
 }
 
 void iniciar_logger()
@@ -89,24 +92,27 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 {
     while (1)
     {
-        // SEMÁFORO ESPERANDO EL ENTER
-
+        pthread_mutex_lock(&mutex_planificador);
+        pthread_cond_wait(&comenzar_planificador, &mutex_planificador);
+        pthread_mutex_unlock(&mutex_planificador);
         // INTENTA CREAR EL PROCESO QUE ENCUENTRE EN LA COLA
+        t_PCB 
     }
 }
 
 void exec_pcb()
 {
-    while(1){
+    while (1)
+    {
 
-    // CONTADOR INDICANDO QUE HAYA UN PROCESO EN LA COLA DE READY
+        // CONTADOR INDICANDO QUE HAYA UN PROCESO EN LA COLA DE READY
 
-    // CONTADOR INDICANDO QUE HAYA UNA CPU LIBRE
+        // CONTADOR INDICANDO QUE HAYA UNA CPU LIBRE
 
-    // SELECCIONAR ALGUNA CPU LIBRE
+        // SELECCIONAR ALGUNA CPU LIBRE
 
-    // MANDAR A ESA CPU ELEGIDA A EJECUTAR EL PROCESO POR DISPATCH
+        // MANDAR A ESA CPU ELEGIDA A EJECUTAR EL PROCESO POR DISPATCH
 
-    // SE AGREGA EL PROCESO A UNA LISTA DE EXEC
+        // SE AGREGA EL PROCESO A UNA LISTA DE EXEC
     }
 }
