@@ -8,6 +8,8 @@ void iniciar_kernel()
     iniciar_configs();
     mostrar_configs();
     iniciar_lists();
+    iniciar_semaforos();
+    //SE PODRIA INICIAR LAS ESTRUCTURAS DE LAS LISTAS DE CADA ESTADO
 }
 
 void iniciar_lists()
@@ -61,6 +63,11 @@ void mostrar_configs()
     log_info(kernel_logger, "ALFA: %f", ALFA);
     log_info(kernel_logger, "TIEMPO_SUSPENSION: %i", TIEMPO_SUSPENSION);
     log_info(kernel_logger, "LOG_LEVEL: %s", LOG_LEVEL);
+}
+
+
+void iniciar_semaforos(){
+    pthread_mutex_init(&mutex_lista_ios, NULL);
 }
 
 void planificar()

@@ -5,6 +5,7 @@
 #include "io_utils.h"  //mejor llamarla utils o globals
 #include "iniciar_io.h"
 #include "crear_conexion.h"
+#include "atender_kernel.h"
 
 
 char* obtener_nombre_io(char* argumento);

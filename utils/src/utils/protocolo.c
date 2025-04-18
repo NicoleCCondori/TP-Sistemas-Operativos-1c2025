@@ -129,14 +129,14 @@ uint32_t buffer_read_uint32(t_buffer *buffer)
     buffer_read(buffer, &data, sizeof(uint32_t));
     return data;
 }
-
-// Lee un uint8_t del buffer y avanza el offset
-uint8_t buffer_read_uint8(t_buffer *buffer)
-{
-    uint8_t data;
+ uint8_t data;
     buffer_read(buffer, &data, sizeof(uint8_t));
     return data;
 }
+// Lee un uint8_t del buffer y avanza el offset
+uint8_t buffer_read_uint8(t_buffer *buffer)
+{
+   
 
 // Lee un string y su longitud del buffer y avanza el offset
 char *buffer_read_string(t_buffer *buffer, uint32_t *length)

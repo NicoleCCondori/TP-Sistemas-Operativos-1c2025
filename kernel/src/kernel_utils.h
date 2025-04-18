@@ -31,6 +31,7 @@ typedef struct
     int socket_fd;
     t_queue* cola_bloqueados;  // procesos bloqueados esperando esta IO
     bool esta_libre;  //tambien se podria verificar si la cola esta vacia????
+    pthread_mutex_t mutex;
 }dispositivo_io_t;
 
 typedef struct {
@@ -109,5 +110,13 @@ void *atender_cpu(void *arg);
  * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
  * */
 t_CPU *get_cpu(int PID);
+
+
+
+
+
+
+//mutex
+extern pthread_mutex_t mutex_lista_ios;
 
 #endif

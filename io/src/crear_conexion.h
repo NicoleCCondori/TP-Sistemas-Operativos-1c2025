@@ -5,6 +5,6 @@
 
 
 void conexion_io_kernel();
- 
+void gestionar_handshake_io();
 
 #endif 

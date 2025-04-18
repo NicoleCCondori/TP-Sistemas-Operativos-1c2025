@@ -40,4 +40,9 @@ double ALFA;
 int TIEMPO_SUSPENSION;
 char* LOG_LEVEL;
 
+
+
+//MUTEX
+pthread_mutex_t mutex_lista_ios;
+
 #endif

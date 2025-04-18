@@ -10,6 +10,12 @@
 #include <utils/server.h>
 
 
+//Struct para los mensajes recibidos
+typedef struct {
+    int pid;
+    int tiempo;
+} t_instruccion_io;
+
 extern  char* nombre_io;
 
 

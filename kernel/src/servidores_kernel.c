@@ -20,7 +20,7 @@ void iniciar_servidores_kernel()
 void *conexiones_io()
 {
 
-    // fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
+    fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
 
     while (1)
@@ -35,9 +35,15 @@ void *conexiones_io()
         nueva_io->socket_fd = fd_io;
         nueva_io->cola_bloqueados = queue_create();
         nueva_io->esta_libre = true;
+        pthread_mutex_init(&nueva_io->mutex, NULL); //este mutex es para acceder a la cola de este io
 
-        // AGREGAR MUTEX!!!!!!!!!!!
+        int respuesta = 0; // 0 = handshake OK
+        send(fd_io, &respuesta, sizeof(int), 0);
+
+
+        pthread_mutex_lock(&mutex_lista_ios);   //inicializar mutex
         list_add(dispositivos_ios_conectados, nueva_io);
+        pthread_mutex_unlock(&mutex_lista_ios);
     }
 }
 

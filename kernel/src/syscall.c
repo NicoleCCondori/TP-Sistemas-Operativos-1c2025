@@ -47,5 +47,6 @@ dispositivo_io_t *buscar_dispositivo_io(char *nombre_io)
 void enviar_solicitud_io_al_dispositivo(dispositivo_io_t *io, int pid, int tiempo)
 {
     // desarrollar con envio de paquete(cuando lo envia deberia usar el esperar_cliente para escuchar la respuesta)
+    //Al momento de recibir, revisar que sean valores validos en caso contrario puede que se haya desconectado, en ese caso manejar situacion(enviar procesos a exit)
     return;
 }
