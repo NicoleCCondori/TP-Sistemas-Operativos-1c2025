@@ -4,10 +4,17 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <utils/hello.h>     //(mejor cambiar nombre)por makefile se buscan .h a partir de /src
+#include <utils/protocolo.h>
 #include <commons/log.h>
 #include <commons/config.h>
 #include <utils/server.h>
 
+
+//Struct para los mensajes recibidos
+typedef struct {
+    int pid;
+    int tiempo;
+} t_instruccion_io;
 
 extern  char* nombre_io;
 

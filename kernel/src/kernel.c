@@ -1,43 +1,35 @@
 #include <kernel.h>
 
+int main(int argc, char *argv[])
+{
+    // descomentar para entrega
 
-int main(int argc, char* argv[]) {
-    //descomentar para entrega
-
-    //if (argc!=3){
-    //    fprintf(stderr, "Error: faltan argumentos.");
-    //    return EXIT_FAILURE;
-    //}
-
-
-    //CARGO INFO DEL .CONFIG
+    // if (argc!=3){
+    //     fprintf(stderr, "Error: faltan argumentos.");
+    //     return EXIT_FAILURE;
+    // }
     iniciar_kernel();
 
+    char *path = "/home/utnso/Desktop/tp-2025-1c-Ya-fue-compila/kernel/test.txt";
+    int size = 256;
+    t_PCB *new_pcb = init_process(path, size);
+    new_pcb->PID = 0;
+    list_add(procesos_cargados, new_pcb);
+    list_add(new_list, new_pcb);
+    sem_post(&signal_new);
     
+    // Arrancar los planificadores
+    planificar();
 
-    //creo tres hilos para estar atento a las conexiones de io y cpu
+    // INICIALIZAR HILOS PARA QUE SE CONECTEN TODOS
+    iniciar_servidores_kernel();
+    readline("> "); // SE QUEDA ESPERANDO UN ENTER
+/*     pthread_mutex_t mutex_planificador = PTHREAD_MUTEX_INITIALIZER;
+    pthread_cond_t comenzar_planificador = PTHREAD_COND_INITIALIZER; */
+    pthread_mutex_lock(&mutex_planificador);
+    pthread_cond_signal(&comenzar_planificador);
+    pthread_mutex_unlock(&mutex_planificador);
 
-    pthread_t hilo_io_t; //, hilo_dispatch_t, hilo_interrupt_t;
-
-    pthread_create(&hilo_io_t, NULL, conexiones_io, NULL);
-
-    //pthread_create(&hilo_dispatch_t, NULL, conexiones_cpu_dispatch, NULL);
-    //pthread_create(&hilo_interrupt_t, NULL, conexiones_cpu_interrupt, NULL);
-
-    
-    while(1){
-        sleep(2);
-    }
-
-    //los join deberian ir al finalizar todas los procesos o instrucciones
-    pthread_join(hilo_io_t, NULL);
-    //pthread_join(hilo_dispatch_t, NULL);
-    //pthread_join(hilo_interrupt_t, NULL);
-
-
-    //t_log *log;
-    //int fd_memoria = crear_conexion("r","p");
-    
-    //send_handshake(log,fd_memoria,"KERNEL/MEMORIA",KERNEL);
+    readline("> "); // Readline para que no se termine el programa
     return 0;
 }

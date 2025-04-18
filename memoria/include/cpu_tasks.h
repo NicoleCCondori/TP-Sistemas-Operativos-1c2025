@@ -4,5 +4,6 @@
 #include "globals.h"
 
 void atenderCpu(void *);
+void get_instruction(int);
 
 #endif

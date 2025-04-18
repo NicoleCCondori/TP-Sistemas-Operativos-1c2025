@@ -5,5 +5,10 @@
 
 void *atenderKernel(void *);
 void process_create(int);
+/**
+ * @brief Finaliza el proceso, pero le falta correcta implementación de memoria.
+ * 
+ */
+void finalizar_proceso(int);
 
 #endif
