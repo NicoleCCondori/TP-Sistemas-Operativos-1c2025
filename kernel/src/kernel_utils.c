@@ -76,7 +76,6 @@ void *recibir_conexiones_cpu_dispatch()
 void *atender_cpu(void *arg)
 {
     int *socket_connection = (int *)arg;
-    free(arg);
     uint8_t op_code;
     while (1)
     {
@@ -85,6 +84,8 @@ void *atender_cpu(void *arg)
         // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
     }
 
+    // Puede que haya que cerrar la conexion y liberar la memoria
+    // Dependiendo de la naturaleza de la respuesta.
     return NULL;
 }
 
@@ -94,7 +95,7 @@ t_PCB *init_process(char *path, int size)
     new_pcb->file_path = path;
     new_pcb->size = size;
     // Debería fijarse cuántos procesos hay actualmente y +1
-    //new_pcb->PID = 0;
+    // new_pcb->PID = 0;
     for (int i = 0; i < CANT_ESTADOS; i++)
     {
         new_pcb->ME[i] = 0;
@@ -127,7 +128,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         abort();
     }
     char *file_path = new_pcb->file_path;
-
+    log_debug(kernel_logger, "EL SOCKET CON MEMORIA ES: <%d>", socket_cliente);
     t_paquete *paquete_send = crear_paquete(OP_INIT_PROC);
     t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * 3 + strlen(file_path) + 1);
     buffer_add_uint32(buffer_send, (uint32_t)new_pcb->PID);
@@ -147,7 +148,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     if (res == SUCCESS)
     {
         // Enviar el proceso a la cola READY.
-        //safe_tcb_add(ready_list, main_thread, &mutex_cola_ready);
+        // safe_tcb_add(ready_list, main_thread, &mutex_cola_ready);
         list_add(ready, new_pcb);
         log_trace(kernel_logger, "Proceso creado exitosamente y enviado a la cola READY!");
         sem_post(&signal_ready);
@@ -155,8 +156,8 @@ void init_pcb_memory(t_PCB *new_pcb)
     else
     {
         // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
-        //safe_pcb_add(new_queue, new_process, &mutex_cola_block);
-        list_add_in_index(new_list, 0,new_pcb);
+        // safe_pcb_add(new_queue, new_process, &mutex_cola_block);
+        list_add_in_index(new_list, 0, new_pcb);
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
         sem_post(&signal_new);
     }
