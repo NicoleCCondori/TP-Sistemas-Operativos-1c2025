@@ -2,14 +2,13 @@
 
 void *atenderKernel(void *void_args)
 {
-    int *socket_kernel_mem = (int *)void_args; // Unbox the int
-    free(void_args);                           // Free the allocated memory
+    int *socket_kernel_mem = (int *)void_args;
 
     // Log obligatorio
     log_info(logger, "## Kernel Conectado - FD del socket: <%d>", *socket_kernel_mem);
 
     uint8_t cod_op;
-    recv(*socket_kernel_mem, &cod_op, SIZEOF_UINT8, 0);
+    recv(*socket_kernel_mem, &cod_op, SIZEOF_UINT8, MSG_WAITALL);
 
     switch (cod_op)
     {
@@ -45,7 +44,7 @@ void *atenderKernel(void *void_args)
 
     // Se cierra la conexión con el kernel
     close(*socket_kernel_mem);
-    free(socket_kernel_mem);
+    free(void_args);
 
     return NULL;
 }

@@ -77,8 +77,8 @@ int crear_conexion(char *ip, char *puerto)
 
     // Ahora vamos a crear el socket.
     int socket_cliente = socket(server_info->ai_family,
-                            server_info->ai_socktype,
-                            server_info->ai_protocol);
+                                server_info->ai_socktype,
+                                server_info->ai_protocol);
 
     // Ahora que tenemos el socket, vamos a conectarlo
     if (connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen))
@@ -95,7 +95,7 @@ void atender_cliente(int *client_fd, void *(*func)(void *))
 {
     pthread_t hilo;
 
-    pthread_create(&hilo, NULL, func, client_fd);
+    pthread_create(&hilo, NULL, func, (void *)client_fd);
     pthread_detach(hilo);
 }
 

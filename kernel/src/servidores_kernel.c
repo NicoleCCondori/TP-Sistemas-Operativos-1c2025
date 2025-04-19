@@ -35,13 +35,12 @@ void *conexiones_io()
         nueva_io->socket_fd = fd_io;
         nueva_io->cola_bloqueados = queue_create();
         nueva_io->esta_libre = true;
-        pthread_mutex_init(&nueva_io->mutex, NULL); //este mutex es para acceder a la cola de este io
+        pthread_mutex_init(&nueva_io->mutex, NULL); // este mutex es para acceder a la cola de este io
 
         int respuesta = 0; // 0 = handshake OK
         send(fd_io, &respuesta, sizeof(int), 0);
 
-
-        pthread_mutex_lock(&mutex_lista_ios);   //inicializar mutex
+        pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
         list_add(dispositivos_ios_conectados, nueva_io);
         pthread_mutex_unlock(&mutex_lista_ios);
     }
@@ -54,7 +53,7 @@ int connect_to_memory()
 {
     // Creando conexión con memoria
     int socket_mem = crear_conexion(config_get_string_value(kernel_config, "IP_MEMORIA"), config_get_string_value(kernel_config, "PUERTO_MEMORIA"));
-    log_debug(kernel_logger, "Conectado a memoria por FD: <%s>",socket_mem);
+    log_debug(kernel_logger, "Conectado a memoria por FD: <%d>", socket_mem);
     if (send_handshake(kernel_logger, socket_mem, "KERNEL/MEMORIA", KERNEL))
     {
         return socket_mem;
