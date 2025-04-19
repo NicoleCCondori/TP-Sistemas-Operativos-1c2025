@@ -27,7 +27,20 @@ void *conexiones_io()
     {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
 
-        char *nombre_io = recibir_mensaje_string(fd_io);
+        t_paquete *paquete = recibir_paquete(fd_io);
+
+        if (paquete->op_code != HANDSHAKE) {
+            log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
+        continue;  //vuelve al inicio del while 
+        }
+        
+        char *nombre_io = leer_string_del_buffer(paquete->buffer);
+        int modulo = leer_int_del_buffer(paquete->buffer);
+        if (modulo != IO_MODULO) {
+            log_error(kernel_logger, "El módulo no corresponde a un IO.");
+        continue;
+        }   
+        
         log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
 
         dispositivo_io_t *nueva_io = malloc(sizeof(dispositivo_io_t));
@@ -43,6 +56,8 @@ void *conexiones_io()
         pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
         list_add(dispositivos_ios_conectados, nueva_io);
         pthread_mutex_unlock(&mutex_lista_ios);
+
+        eliminar_paquete(paquete);
     }
 }
 

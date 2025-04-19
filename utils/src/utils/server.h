@@ -18,7 +18,7 @@ int iniciar_servidor(t_log *logger, char *puerto_escucha);
  * @param func función que va a ser ejecutada por el hilo levantado.
  */
 void atender_cliente(int *client_fd, void *(*func)(void *));
-void enviar_paquete(t_paquete *paquete, int socket_cliente);
-t_paquete *crear_paquete(int codigo);
+
+
 
 #endif
