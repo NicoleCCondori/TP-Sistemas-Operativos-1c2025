@@ -18,7 +18,7 @@ void *recibir_conexiones_cpu_interrupt()
             log_trace(kernel_logger, "Se conectó una cpu-INTERRUPT");
 
             // Recibir identificador de CPU
-            uint8_t id;
+            uint32_t id;
             //recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
             // Buscar la CPU en la lista
             //t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
@@ -47,14 +47,13 @@ void *recibir_conexiones_cpu_dispatch()
             case CPU:
             log_trace(kernel_logger, "Se conectó una cpu-dispatch");
 
-            // Recibir identificador de CPU
-            log_info(kernel_logger,"AHora a esperar la id");
             uint32_t id;
             recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
             t_CPU *new_cpu = malloc(sizeof(t_CPU));
             new_cpu->ID = id;
             new_cpu->dispatch_fd = client_connection;
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
+            log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
             // agregar cpu a la lista de cpus disponibles
             // AGREGAR MUTEX!!!!!!
             list_add(cpu_list, new_cpu);

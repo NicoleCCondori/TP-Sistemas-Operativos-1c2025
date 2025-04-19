@@ -19,12 +19,12 @@ int main(int argc, char *argv[])
     uint32_t id = 5;
   
     iniciar_cpu(id);
-
+    
     log_info(cpu_logger, "Es la CPU con id: %d", id);
 
     conectar_kernel_dispatch(id);
     conectar_kernel_interrupt(id);
-    conectar_memoria();
 
+    readline("> ");
     return 0;
 }

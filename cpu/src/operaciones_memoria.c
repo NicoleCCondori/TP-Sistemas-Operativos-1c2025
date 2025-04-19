@@ -1,14 +1,12 @@
-/*#include "../include/operaciones_memoria.h"
+#include "operaciones_memoria.h"
 
 // Recive el pedido de instrucción hecho anteriormente.
-char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t TID, uint32_t PC)
+char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
 {
-    log_info(log, "## TID: <%d> - FETCH - Program Counter: <%d>", TID, PC); // Log obligatorio
     // Mando(serializar) TID, PID y PC
-    t_paquete *paquete_send_inst = crear_paquete(GET_INSTRUCTION);
-    t_buffer *buffer_send_inst = buffer_create(SIZEOF_UINT32 * 3);
+    t_paquete *paquete_send_inst = crear_paquete(OP_GET_INSTRUCTION);
+    t_buffer *buffer_send_inst = buffer_create(SIZEOF_UINT32 * 2);
     buffer_add_uint32(buffer_send_inst, PID);
-    buffer_add_uint32(buffer_send_inst, TID);
     buffer_add_uint32(buffer_send_inst, PC);
     buffer_send_inst->offset = 0;
     paquete_send_inst->buffer = buffer_send_inst;
@@ -26,15 +24,15 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t TID, uint32_t 
     return inst;
 }
 
-char *fetch(int socket_cliente, t_register *registro, uint32_t PID, uint32_t TID)
-{
-
-    get_context(PID, TID, registro, socket_cliente);
-
-    return recv_instruction(socket_cliente, PID, TID, registro->PC);
+char* fetch(int fd_,int pid, int pc){
+    // log obligatorio
+    log_info(cpu_logger, "## PID: <%d> - FETCH - Program Counter: <%d>", pid, pc);
+    return recv_instruction(fd_, pid, pc);
 }
 
-void decode_execute(char *instruction, t_register *registro, uint32_t PID, uint32_t TID, int client_dispatch_fd)
+
+
+/* void decode_execute(char *instruction, t_register *registro, uint32_t PID, uint32_t TID, int client_dispatch_fd)
 {
 
     char **array = string_split(instruction, " ");
@@ -158,4 +156,4 @@ void update_context(int fd, t_register registro, uint32_t pid, uint32_t tid)
         abort();
     }
 }
-*/
+ */

@@ -79,6 +79,17 @@ void enviar_buffer(t_buffer *buffer, int socket_cliente)
     free(magic);
 }
 
+void buffer_recv(int socket_connection, t_buffer *buffer_recv)
+{
+    buffer_recv->size = 0;
+    buffer_recv->offset = 0;
+    buffer_recv->stream = NULL;
+    recv(socket_connection, &buffer_recv->size, SIZEOF_UINT32, 0);
+    recv(socket_connection, &buffer_recv->offset, SIZEOF_UINT32, 0);
+    buffer_recv->stream = malloc(buffer_recv->size);
+    recv(socket_connection, buffer_recv->stream, buffer_recv->size, 0);
+}
+
 t_buffer *recibir_buffer(int unSocket) {
     t_buffer* buffer = malloc(sizeof(t_buffer));
     if (buffer == NULL) {

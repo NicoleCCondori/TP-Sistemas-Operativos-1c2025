@@ -3,6 +3,6 @@
 
 #include "cpu_utils.h"
 
-void *cpu_escucha_kernel_interrupt(void*);
+void cpu_escucha_kernel_interrupt(void*);
 
 #endif

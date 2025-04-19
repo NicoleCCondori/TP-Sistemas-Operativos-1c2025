@@ -5,15 +5,44 @@
 
 #include <cpu_escucha_k_dispatch.h>
 #include <cpu_escucha_k_interrupt.h>
-#include <cpu_escucha_memoria.h>
+#include "operaciones_kernel.h"
+#include "operaciones_memoria.h"
+
+extern t_log* cpu_logger;
+extern t_config* cpu_config;
+
+extern int fd_cpu_dispatch;
+extern int fd_cpu_interrupt;
+extern int fd_kernel_dispatch;
+extern int fd_kernel_interrupt;
+extern int fd_memoria;
+
+extern char* IP_MEMORIA;
+extern char* PUERTO_MEMORIA;
+extern char* IP_KERNEL;
+extern char* PUERTO_KERNEL_DISPATCH;
+extern char* PUERTO_KERNEL_INTERRUPT;
+extern int ENTRADAS_TLB;
+extern char* REEMPLAZO_TLB;
+extern int ENTRADAS_CACHE;
+extern char* REEMPLAZO_CACHE;
+extern int RETARDO_CACHE;
+extern char* LOG_LEVEL;
+
+extern pthread_t hilo_kernel_dispatch;
+extern pthread_t hilo_kernel_interrupt;
+extern pthread_t hilo_memoria;
+
+extern bool interrupt;
+
+extern pthread_mutex_t mutex_cpu;
 
 void iniciar_cpu(uint32_t id);
 void iniciar_logger();
 void iniciar_configs();
 void mostrar_configs();
 
-void conectar_kernel_dispatch(uint32_t id);
-void conectar_kernel_interrupt(uint32_t id);
-void conectar_memoria();
+void conectar_kernel_dispatch(uint8_t id);
+void conectar_kernel_interrupt(uint8_t id);
 
 #endif
