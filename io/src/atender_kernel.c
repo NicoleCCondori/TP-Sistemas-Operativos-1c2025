@@ -3,24 +3,35 @@
 
 void antender_kernel(){
     while(1){
-        uint32_t pid;
-        uint32_t tiempo;
+        t_paquete *paquete = recibir_paquete(fd_kernel);
+        
+        if (paquete == NULL) {
+            log_error(io_logger, "Error al recibir paquete o conexión cerrada.");
+            break;
+        }
+        
+        switch (paquete->op_code) {
+            case OP_PETICION_IO: {
+                uint32_t pid = leer_uint_32_del_buffer(paquete->buffer);
+                uint32_t tiempo = leer_uint_32_del_buffer(paquete->buffer);
 
-        t_buffer* buffer = recibir_buffer(fd_kernel);
-        if (!buffer){
-            log_error (io_logger, "Fallo al recibir el buffer");
-            return;
+                log_info(io_logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo);
+                usleep(tiempo * 1000);
+
+                t_paquete *respuesta = crear_paquete(OP_IO_COMPLETADA);
+                agregar_int_a_paquete(respuesta, pid);
+                enviar_paquete(respuesta, fd_kernel);
+                eliminar_paquete(respuesta);
+                break;
+            }
+
+            default:
+                log_warning(io_logger, "Código de operación desconocido: %d", paquete->op_code);
+                break;
         }
 
-        pid = buffer_read_uint32(buffer);
-        tiempo = buffer_read_uint32(buffer);
-        log_info(io_logger, "## PID: <PID> - Inicio de IO - Tiempo: <TIEMPO_IO>", pid, tiempo);
-        usleep(tiempo *1000);
-        log_info(io_logger, ## PID: <PID> - Fin de IO,pid);
-
-        uint32_t confirmacion = 0;
-        send(fd_kernel, &confirmacion, sizeof(uint32_t),0);
-        free(buffer->stream);
-        free(buffer);
+        eliminar_paquete(paquete);
     }
+    
+    return NULL;
 }

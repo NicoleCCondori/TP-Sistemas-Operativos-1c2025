@@ -15,13 +15,7 @@ void iniciar_logger(){
 }
 
 void iniciar_configs(){
-    io_config = config_create("/home/utnso/tp-2025-1c-Ya-fue-compila/io/io.config");
-
-    if (io_config == NULL) {
-        // No se pudo crear el config, terminemos el programa
-		perror("Error al intentar cargar el config.");
-        exit(EXIT_FAILURE);
-    }
+    io_config levantar_config(getcwd(NULL,0), "io");
 
     IP_KERNEL = config_get_string_value(io_config, "IP_KERNEL");
     PUERTO_KERNEL = config_get_string_value(io_config, "PUERTO_KERNEL");

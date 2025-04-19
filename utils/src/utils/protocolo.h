@@ -54,13 +54,18 @@ typedef enum
 
     // ──────────────── IO → Kernel ────────────────
     OP_IO_COMPLETADA,
-
+    // ──────────────── KERNEL → IO ────────────────
+    OP_PETICION_IO,
     // ──────────────── CPU → Kernel ────────────────
     OP_DEVOLVER_PROCESO,
 
     // ──────────────── Kernel → CPU ────────────────
     OP_ENVIAR_PROCESO,
-    OP_INTERRUPCION
+    OP_INTERRUPCION,
+    // ──────────────── OTROS ────────────────
+	HANDSHAKE,
+    MENSAJE,
+	PAQUETE
 } op_codigo_t;
 
 typedef enum
@@ -122,8 +127,12 @@ void crear_buffer(t_paquete *paquete);
  * @param size Tamaño del buffer a crear.
  * @return devuelve el buffer inicializado.
  */
+
+//---------BUFFER
 t_buffer *buffer_create(uint32_t size);
-t_buffer *recibir_buffer(int unSocket);
+void crear_buffer(t_paquete *paquete);
+void buffer_recv(int socket_connection, t_buffer *buffer_recv);
+void eliminar_buffer(t_buffer *buffer);
 void buffer_destroy(t_buffer *buffer);
 void enviar_buffer(t_buffer *buffer, int socket_cliente);
 void buffer_add(t_buffer *buffer, void *data, uint32_t size);
@@ -133,9 +142,23 @@ void buffer_read(t_buffer *buffer, void *data, uint32_t size);
 uint32_t buffer_read_uint32(t_buffer *buffer);
 uint8_t buffer_read_uint8(t_buffer *buffer);
 char *buffer_read_string(t_buffer *buffer, uint32_t *length);
-//---------
-void eliminar_paquete(t_paquete *paquete);
 
+void enviar_mensaje(void* mensaje, int socket_cliente);
+void enviar_bool_mensaje(bool mensaje, int socket_cliente);
+void enviar_int_mensaje(int mensaje, int socket_cliente);
+void enviar_mensaje_string(char* mensaje, int socket_cliente);
+void enviar_opcode(op_codigo_t op_code_a_enviar, int socket_cliente);
+
+//---------PAQUETES
+t_paquete *crear_paquete(int codigo);
+void *serializar_paquete(t_paquete* paquete, int bytes);
+void enviar_paquete(t_paquete *paquete, int socket_cliente);
+void eliminar_paquete(t_paquete *paquete);
+void agregar_int_a_paquete(t_paquete* paquete, int valor);
+void agregar_uint8_a_paquete(t_paquete* paquete, uint8_t valor);
+void agregar_uint32_a_paquete(t_paquete* paquete, uint32_t valor);
+void agregar_string_a_paquete(t_paquete* paquete, char* valor);
+void agregar_void_a_paquete(t_paquete* paquete, void* bytes_agregar,int cant_bytes);
 
 
 
@@ -143,7 +166,18 @@ void eliminar_paquete(t_paquete *paquete);
 //serializacion
 void enviar_mensaje_string(char* mensaje, int socket_cliente);
 //deserializacion
+void* recibir_mensaje(int socket_cliente);
+bool recibir_bool_mensaje(int socket_cliente);
+int recibir_int_mensaje(int socket_cliente);
 char* recibir_mensaje_string(int socket_cliente);
+op_codigo_t recibir_operacion(int);
+t_buffer* recibir_buffer(int unSocket);
+t_paquete* recibir_paquete(int unSocket);
+int leer_int_del_buffer(t_buffer* buffer);
+uint8_t leer_uint_8_del_buffer(t_buffer* buffer);
+uint32_t leer_uint_32_del_buffer(t_buffer* buffer);
+char* leer_string_del_buffer(t_buffer* buffer);
+void* leer_void_del_buffer(t_buffer* buffer,int tamanio);
 
 
 

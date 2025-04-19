@@ -99,35 +99,3 @@ void atender_cliente(int *client_fd, void *(*func)(void *))
     pthread_detach(hilo);
 }
 
-void *serializar_paquete(t_paquete *paquete, int bytes)
-{
-    void *magic = malloc(bytes);
-    int desplazamiento = 0;
-
-    memcpy(magic + desplazamiento, &(paquete->op_code), sizeof(uint8_t));
-    desplazamiento += sizeof(uint8_t);
-    memcpy(magic + desplazamiento, &(paquete->buffer->size), sizeof(uint32_t));
-    desplazamiento += sizeof(uint32_t);
-    memcpy(magic + desplazamiento, paquete->buffer->stream, paquete->buffer->size);
-    desplazamiento += paquete->buffer->size;
-
-    return magic;
-}
-
-void enviar_paquete(t_paquete *paquete, int socket_cliente)
-{
-    int bytes = paquete->buffer->size + 2 * sizeof(int);
-    void *a_enviar = serializar_paquete(paquete, bytes);
-
-    send(socket_cliente, a_enviar, bytes, 0);
-
-    free(a_enviar);
-}
-
-t_paquete *crear_paquete(int codigo) // CREA BUFFER
-{
-    t_paquete *paquete = malloc(sizeof(t_paquete));
-    paquete->op_code = (uint8_t)codigo;
-    crear_buffer(paquete); // Le inyecta un buffer
-    return paquete;
-}
