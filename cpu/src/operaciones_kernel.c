@@ -1,4 +1,4 @@
-#include "operaciones_kernel.h"
+/*#include "operaciones_kernel.h"
 
 void atenderKernel()
 {
@@ -142,3 +142,4 @@ void send_syscall(const char *instruction, int param_count, int client_dispatch_
     enviar_buffer(buffer, client_dispatch_fd);
     readline("> pausa para ver qué pasa en kernel");
 }
+*/

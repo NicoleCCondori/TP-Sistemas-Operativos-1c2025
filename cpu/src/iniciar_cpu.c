@@ -5,7 +5,7 @@ void iniciar_cpu(uint32_t id){
     iniciar_logger(id);
     iniciar_configs();
     mostrar_configs();
-    dict_protocol();
+    //dict_protocol();
 }
 
 void iniciar_logger(uint32_t id){
@@ -58,9 +58,10 @@ void mostrar_configs(){
 void conectar_kernel_dispatch(uint32_t id){
     //Cliente CPU a kernel_dispatch
     log_info(cpu_logger,"Intento de conexion con kernel_dispatch...");
+    
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
     send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> KERNEL_DISPATCH", CPU);
-
+    
     /*uint8_t cpu_id = (uint8_t)id;
     send(fd_kernel_dispatch, &cpu_id, SIZEOF_UINT8, 0);
     uint8_t response;
@@ -71,15 +72,15 @@ void conectar_kernel_dispatch(uint32_t id){
         abort();
     }*/
     log_info(cpu_logger, "Voy a enviar el id a kernel_dispatch...");
-    t_paquete *paquete = malloc(sizeof(t_paquete));
+    /*t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete); // Inicializa el buffer interno
     buffer_add_uint32(paquete->buffer, id);
 
     send(fd_kernel_dispatch, &(paquete->buffer->size), sizeof(uint32_t), 0);
     send(fd_kernel_dispatch, paquete->buffer->stream, paquete->buffer->size, 0);
 
-    eliminar_paquete(paquete);
-
+    eliminar_paquete(paquete);*/
+    
     //hilo para conectarse con Kernel Dispatch / atender
     pthread_t hilo_kernel_dispatch;  
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)cpu_escucha_kernel_dispatch, &fd_kernel_dispatch);
@@ -93,7 +94,7 @@ void conectar_kernel_interrupt(uint32_t id){
     send_handshake(cpu_logger, fd_kernel_interrupt,"CPU -> KERNEL_INTERRUPT", CPU);
     
     log_info(cpu_logger, "Voy a enviar el id a kernel_Interrupt...");
-    t_paquete *paquete = malloc(sizeof(t_paquete));
+    /*t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete); // Inicializa el buffer interno
     buffer_add_uint32(paquete->buffer, id);
 
@@ -101,7 +102,7 @@ void conectar_kernel_interrupt(uint32_t id){
     send(fd_kernel_interrupt, paquete->buffer->stream, paquete->buffer->size, 0);
 
     eliminar_paquete(paquete);
-
+*/
     //hilo para conectarse con Kernel Interrupt / atender
     pthread_t hilo_kernel_interrupt;
     pthread_create(&hilo_kernel_interrupt, NULL, (void*)cpu_escucha_kernel_interrupt,NULL);
@@ -120,7 +121,7 @@ void conectar_memoria(){
     pthread_detach(hilo_memoria);
 }
 
-void dict_protocol()
+/*void dict_protocol()
 {
     t_dictionary *dict = dictionary_create();
 
@@ -133,4 +134,4 @@ void dict_protocol()
     dictionary_put(dict, "OP_DUMP_MEMORY", OP_DUMP_MEMORY);
     dictionary_put(dict, "OP_EXIT", OP_EXIT);
     dictionary_put(dict, "OP_INIT_PROC",OP_INIT_PROC );
-}
+}*/

@@ -1,4 +1,4 @@
-#include "../include/operaciones_memoria.h"
+/*#include "../include/operaciones_memoria.h"
 
 // Recive el pedido de instrucción hecho anteriormente.
 char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t TID, uint32_t PC)
@@ -158,3 +158,4 @@ void update_context(int fd, t_register registro, uint32_t pid, uint32_t tid)
         abort();
     }
 }
+*/

@@ -10,13 +10,13 @@ int main(int argc, char *argv[])
     // }
     // IDENTIFICADOR HARDCOADEADO::::
     
-    if (argc != 2) {
+    /*if (argc != 2) {
         fprintf(stderr, "Uso correcto: %s <ID_CPU>\n", argv[0]);
         return EXIT_FAILURE;
-    }
+    }*/
 
-    uint32_t id = atoi(argv[1]);
-    //id = 5;
+    //uint32_t id = atoi(argv[1]);
+    uint32_t id = 5;
   
     iniciar_cpu(id);
 

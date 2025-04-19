@@ -9,14 +9,25 @@ void *recibir_conexiones_cpu_interrupt()
     server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_INTERRUPT);
     while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
     {
-        uint8_t id;
+        
         int *client_connection = malloc(sizeof(client_fd));
-        // Recibir identificador de CPU
-        recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
-        // Buscar la CPU en la lista
-        t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
-        // Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
-        cpu_aux->interrupt_fd = client_connection;
+        *client_connection = client_fd;
+
+        switch (recv_handshake(kernel_logger, *client_connection)){
+            case CPU:
+            log_trace(kernel_logger, "Se conectó una cpu-INTERRUPT");
+
+            // Recibir identificador de CPU
+            uint8_t id;
+            //recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
+            // Buscar la CPU en la lista
+            //t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
+            // Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
+            //cpu_aux->interrupt_fd = client_connection;
+
+        }
+        
+        
     }
 }
 
@@ -29,26 +40,37 @@ void *recibir_conexiones_cpu_dispatch()
     server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_DISPATCH);
     while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
     {
-        // Recibir identificador de CPU
-        uint8_t id;
         int *client_connection = malloc(sizeof(client_fd));
         *client_connection = client_fd;
-        recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
-        t_CPU *new_cpu = malloc(sizeof(t_CPU));
-        new_cpu->ID = id;
-        new_cpu->dispatch_fd = client_connection;
-        new_cpu->pid_actual = -1; // La CPU se marca como disponible.
-        // agregar cpu a la lista de cpus disponibles
-        // AGREGAR MUTEX!!!!!!
-        list_add(cpu_list, new_cpu);
 
-        // AGREGAR SEMÁFORO INDICANDO QUE HAY CPUS DISPONIBLES
+        switch (recv_handshake(kernel_logger, *client_connection)){
+            case CPU:
+            log_trace(kernel_logger, "Se conectó una cpu-dispatch");
 
-        // Abriendo hilo para atender la CPU entrante
-        pthread_t hilo_cpu;
-        pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
-        pthread_detach(hilo_cpu);
-    }
+            // Recibir identificador de CPU
+            log_info(kernel_logger,"AHora a esperar la id");
+            uint32_t id;
+            recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
+            t_CPU *new_cpu = malloc(sizeof(t_CPU));
+            new_cpu->ID = id;
+            new_cpu->dispatch_fd = client_connection;
+            new_cpu->pid_actual = -1; // La CPU se marca como disponible.
+            // agregar cpu a la lista de cpus disponibles
+            // AGREGAR MUTEX!!!!!!
+            list_add(cpu_list, new_cpu);
+
+            // AGREGAR SEMÁFORO INDICANDO QUE HAY CPUS DISPONIBLES
+
+            // Abriendo hilo para atender la CPU entrante
+            pthread_t hilo_cpu;
+            pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
+            pthread_detach(hilo_cpu);
+        }
+        }
+
+        
+
+        
 }
 
 void *atender_cpu(void *arg)
@@ -134,7 +156,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     {
         // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
         //safe_pcb_add(new_queue, new_process, &mutex_cola_block);
-        list_add_in_index(new_list, 0);
+        list_add_in_index(new_list, 0,new_pcb);
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
         sem_post(&signal_new);
     }

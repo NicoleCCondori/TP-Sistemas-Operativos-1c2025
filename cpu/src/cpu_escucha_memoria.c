@@ -10,12 +10,12 @@ void *cpu_escucha_memoria(void* args){
     }
 }
 
-char* fetch(int fd_,int pid, int pc){
+/*char* fetch(int fd_,int pid, int pc){
     return recv_instruction(fd_, pid, pc);
-}
+}*/
 
 
-char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
+/*char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
 {
     // Mando(serializar) TID, PID y PC
     t_paquete *paquete_send_inst = crear_paquete(OP_GET_INSTRUCTION);
@@ -36,4 +36,4 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
 
     buffer_destroy(buffer_r);
     return inst;
-}
+}*/
