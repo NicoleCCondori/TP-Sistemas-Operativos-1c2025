@@ -15,7 +15,7 @@ void iniciar_logger(){
 }
 
 void iniciar_configs(){
-    io_config levantar_config(getcwd(NULL,0), "io");
+    io_config = levantar_config(getcwd(NULL,0), "io");
 
     IP_KERNEL = config_get_string_value(io_config, "IP_KERNEL");
     PUERTO_KERNEL = config_get_string_value(io_config, "PUERTO_KERNEL");
