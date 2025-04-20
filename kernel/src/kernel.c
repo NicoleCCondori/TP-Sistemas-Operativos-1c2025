@@ -14,6 +14,7 @@ int main(int argc, char *argv[])
     int size = 256;
     t_PCB *new_pcb = init_process(path, size);
     new_pcb->PID = 0;
+
     list_add(procesos_cargados, new_pcb);
     list_add(new_list, new_pcb);
     sem_post(&signal_new);

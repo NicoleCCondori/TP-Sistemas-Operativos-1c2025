@@ -111,7 +111,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 
         t_PCB *pcb = elegir_new_pcb_segun_algoritmo();
         init_pcb_memory(pcb);
-        
+
         pthread_mutex_unlock(&mutex_new_list);
     }
 }
@@ -153,6 +153,7 @@ t_PCB *elegir_new_pcb_segun_algoritmo()
     case PMCP:
         new_list = list_sorted(new_list, _lesser_size);
         pcb = list_remove(new_list, 0);
+        break;
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo a elegir");
         abort();
