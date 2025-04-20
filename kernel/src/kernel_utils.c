@@ -9,25 +9,23 @@ void *recibir_conexiones_cpu_interrupt()
     server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_INTERRUPT);
     while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
     {
-        
+
         int *client_connection = malloc(sizeof(client_fd));
         *client_connection = client_fd;
 
-        switch (recv_handshake(kernel_logger, *client_connection)){
-            case CPU:
+        switch (recv_handshake(kernel_logger, *client_connection))
+        {
+        case CPU:
             log_trace(kernel_logger, "Se conectó una cpu-INTERRUPT");
 
             // Recibir identificador de CPU
             uint32_t id;
-            //recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
-            // Buscar la CPU en la lista
-            //t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
-            // Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
-            //cpu_aux->interrupt_fd = client_connection;
-
+            // recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
+            //  Buscar la CPU en la lista
+            // t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
+            //  Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
+            // cpu_aux->interrupt_fd = client_connection;
         }
-        
-        
     }
 }
 
@@ -43,8 +41,9 @@ void *recibir_conexiones_cpu_dispatch()
         int *client_connection = malloc(sizeof(client_fd));
         *client_connection = client_fd;
 
-        switch (recv_handshake(kernel_logger, *client_connection)){
-            case CPU:
+        switch (recv_handshake(kernel_logger, *client_connection))
+        {
+        case CPU:
             log_trace(kernel_logger, "Se conectó una cpu-dispatch");
 
             uint32_t id;
@@ -65,11 +64,7 @@ void *recibir_conexiones_cpu_dispatch()
             pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
             pthread_detach(hilo_cpu);
         }
-        }
-
-        
-
-        
+    }
 }
 
 void *atender_cpu(void *arg)
@@ -147,18 +142,18 @@ void init_pcb_memory(t_PCB *new_pcb)
     if (res == SUCCESS)
     {
         // Enviar el proceso a la cola READY.
-        // safe_tcb_add(ready_list, main_thread, &mutex_cola_ready);
+        pthread_mutex_lock(&mutex_ready_list);
         list_add(ready, new_pcb);
-        log_trace(kernel_logger, "Proceso creado exitosamente y enviado a la cola READY!");
+        pthread_mutex_unlock(&mutex_ready_list);
+        log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
         sem_post(&signal_ready);
     }
     else
     {
         // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
-        // safe_pcb_add(new_queue, new_process, &mutex_cola_block);
+        // No pongo mutex porque el algoritmo de largo plazo ya los hizo.
         list_add_in_index(new_list, 0, new_pcb);
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
-        sem_post(&signal_new);
     }
     close(socket_cliente);
 }

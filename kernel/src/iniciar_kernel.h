@@ -9,11 +9,14 @@ void iniciar_configs();
 void mostrar_configs();
 void iniciar_semaforos();
 void iniciar_lists();
+void iniciar_dicts();
 
 void planificar();
 void planificar_largo_plazo();
 void planificar_corto_plazo();
 void to_ready(void);
+
+t_PCB *elegir_new_pcb_segun_algoritmo();
 
 void exec_pcb();
 

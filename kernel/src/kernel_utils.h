@@ -120,17 +120,17 @@ t_PCB *init_process(char *path, int size);
 t_CPU *get_cpu(int PID);
 
 
-
-
-
-
 //mutex
 extern pthread_mutex_t mutex_lista_ios;
 extern pthread_mutex_t mutex_new_list;
+extern pthread_mutex_t mutex_ready_list;
 extern pthread_mutex_t mutex_planificador;
 extern pthread_cond_t comenzar_planificador;
 
 extern sem_t signal_ready;
 extern sem_t signal_new;
+
+// dicst
+extern t_dictionary *long_term_algorythm;
 
 #endif

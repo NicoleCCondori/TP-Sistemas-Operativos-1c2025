@@ -6,10 +6,19 @@ void iniciar_kernel()
 {
     iniciar_configs();
     iniciar_logger();
-    mostrar_configs();
+    // mostrar_configs();
     iniciar_lists();
     iniciar_semaforos();
+    iniciar_dicts();
     // SE PODRIA INICIAR LAS ESTRUCTURAS DE LAS LISTAS DE CADA ESTADO
+}
+
+void iniciar_dicts()
+{
+    long_term_algorythm = dictionary_create();
+
+    dictionary_put(long_term_algorythm, "PMCP", PMCP);
+    dictionary_put(long_term_algorythm, "FIFO", FIFO);
 }
 
 void iniciar_lists()
@@ -62,6 +71,7 @@ void iniciar_semaforos()
     pthread_mutex_init(&mutex_lista_ios, NULL);
     pthread_mutex_init(&mutex_planificador, NULL);
     pthread_mutex_init(&mutex_new_list, NULL);
+    pthread_mutex_init(&mutex_ready_list, NULL);
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 0);
@@ -91,19 +101,18 @@ void planificar_corto_plazo()
 
 void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 {
+    pthread_mutex_lock(&mutex_planificador);
+    pthread_cond_wait(&comenzar_planificador, &mutex_planificador); // Se espera la señal de enter
+    pthread_mutex_unlock(&mutex_planificador);
     while (1)
     {
         sem_wait(&signal_new);
-
-        pthread_mutex_lock(&mutex_planificador);
-        pthread_cond_wait(&comenzar_planificador, &mutex_planificador); // Se espera la señal de enter
-        pthread_mutex_unlock(&mutex_planificador);
-
         pthread_mutex_lock(&mutex_new_list);
-        t_PCB *pcb = list_remove(new_list, 0);
-        pthread_mutex_unlock(&mutex_new_list);
 
+        t_PCB *pcb = elegir_new_pcb_segun_algoritmo();
         init_pcb_memory(pcb);
+        
+        pthread_mutex_unlock(&mutex_new_list);
     }
 }
 
@@ -115,11 +124,40 @@ void exec_pcb()
         // CONTADOR INDICANDO QUE HAYA UN PROCESO EN LA COLA DE READY
 
         // CONTADOR INDICANDO QUE HAYA UNA CPU LIBRE
-        
+
         // SELECCIONAR ALGUNA CPU LIBRE
 
         // MANDAR A ESA CPU ELEGIDA A EJECUTAR EL PROCESO POR DISPATCH
 
         // SE AGREGA EL PROCESO A UNA LISTA DE EXEC
     }
+}
+
+bool _lesser_size(void *a, void *b)
+{
+    t_PCB *pcb_a = (t_PCB *)a;
+    t_PCB *pcb_b = (t_PCB *)b;
+
+    return pcb_a->size < pcb_b->size;
+}
+
+t_PCB *elegir_new_pcb_segun_algoritmo()
+{
+    int algorythm = (int)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
+    t_PCB *pcb = NULL;
+    switch (algorythm)
+    {
+    case FIFO:
+        pcb = list_remove(new_list, 0);
+        break;
+    case PMCP:
+        new_list = list_sorted(new_list, _lesser_size);
+        pcb = list_remove(new_list, 0);
+    default:
+        log_error(kernel_logger, "Cargó mal el algoritmo a elegir");
+        abort();
+        break;
+    }
+
+    return pcb;
 }
