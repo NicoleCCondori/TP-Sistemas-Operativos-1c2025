@@ -13,15 +13,14 @@
 #include <commons/collections/queue.h>
 #include <commons/collections/dictionary.h>
 #include <time.h>
-
+#include <readline/readline.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <utils/server.h>
 #include <utils/protocolo.h>
-#include <unistd.h>  // Para usar la función sleep()
+#include <unistd.h> // Para usar la función sleep()
 
 #include "servidores_kernel.h"
-
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
@@ -30,40 +29,39 @@ extern t_list *ready_list;
 extern t_list *exec_list;
 extern t_list *procesos_cargados;
 
+typedef struct
+{
+    char *nombre;
+    int socket_fd;
+    t_queue *cola_bloqueados; // procesos bloqueados esperando esta IO
+    bool esta_libre;          // tambien se podria verificar si la cola esta vacia????
+    pthread_mutex_t mutex;
+} dispositivo_io_t;
 
 typedef struct
 {
-    char* nombre;
-    int socket_fd;
-    t_queue* cola_bloqueados;  // procesos bloqueados esperando esta IO
-    bool esta_libre;  //tambien se podria verificar si la cola esta vacia????
-    pthread_mutex_t mutex;
-}dispositivo_io_t;
-
-typedef struct {
     int pid;
     int tiempo_bloqueo;
-    //pcb_t* pcb;       //solo dice que se manda el pid y el tiempo(no lo veo necesario)
+    // pcb_t* pcb;       //solo dice que se manda el pid y el tiempo(no lo veo necesario)
 } proceso_io_t;
 
-typedef struct{
+typedef struct
+{
     int pid;
-    int pc; // Program Counter
-    t_dictionary* metricas_estado;       // ej: {"READY": 3, "EXEC": 2}
-    t_dictionary* metricas_tiempo;       // ej: {"READY": 1500ms, "EXEC": 4200ms}
+    int pc;                               // Program Counter
+    t_dictionary *metricas_estado;        // ej: {"READY": 3, "EXEC": 2}
+    t_dictionary *metricas_tiempo;        // ej: {"READY": 1500ms, "EXEC": 4200ms}
     struct timespec tiempo_inicio_estado; // marca el momento de entrada al estado actual
-    char* estado_actual;
-}pcb_t;
+    char *estado_actual;
+} pcb_t;
 
 extern int cant_io;
 extern int cant_cpu;
 
-
 extern int cant_io;
 extern int cant_cpu;
-extern t_log* kernel_logger;
-extern t_config* kernel_config;
-
+extern t_log *kernel_logger;
+extern t_config *kernel_config;
 
 extern int fd_kernel_io;
 extern int fd_kernel_dispatch;
@@ -86,7 +84,7 @@ extern int TIEMPO_SUSPENSION;
 extern char *LOG_LEVEL;
 
 // Listas
-extern t_list* dispositivos_ios_conectados;
+extern t_list *dispositivos_ios_conectados;
 extern t_list *cpu_list;
 extern t_list *io_list;
 
@@ -119,8 +117,7 @@ t_PCB *init_process(char *path, int size);
  * */
 t_CPU *get_cpu(int PID);
 
-
-//mutex
+// mutex
 extern pthread_mutex_t mutex_lista_ios;
 extern pthread_mutex_t mutex_new_list;
 extern pthread_mutex_t mutex_ready_list;

@@ -3,6 +3,7 @@
 
 #include <commons/log.h>
 #include <commons/error.h>
+#include <commons/temporal.h>
 #include <commons/collections/list.h>
 #include <sys/socket.h>
 #include <stdint.h>
@@ -66,11 +67,14 @@ typedef enum
 	HANDSHAKE,
     MENSAJE,
 	PAQUETE,
+} op_codigo_t;
+
+typedef enum{
     PMCP,
     FIFO,
     SJF,
     SRT
-} op_codigo_t;
+} op_algorythm;
 
 typedef enum
 {
@@ -94,7 +98,7 @@ typedef struct
     char *file_path;
     // Sobre sus estados.
     int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
-
+    t_temporal *MT[CANT_ESTADOS];
     // Para estimar
     uint32_t prior_estimation;
     uint32_t last_exec_time;

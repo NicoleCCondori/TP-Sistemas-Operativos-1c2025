@@ -89,11 +89,13 @@ t_PCB *init_process(char *path, int size)
     t_PCB *new_pcb = malloc(sizeof(t_PCB));
     new_pcb->file_path = path;
     new_pcb->size = size;
-    // Debería fijarse cuántos procesos hay actualmente y +1
-    // new_pcb->PID = 0;
+    new_pcb->PID = rand();
+
     for (int i = 0; i < CANT_ESTADOS; i++)
     {
         new_pcb->ME[i] = 0;
+        new_pcb->MT[i] = temporal_create();
+        temporal_stop(new_pcb->MT[i]);
     }
 
     return new_pcb;
@@ -142,11 +144,14 @@ void init_pcb_memory(t_PCB *new_pcb)
     // Acá va a haber que usar MUTEX para las COLAS.
     if (res == SUCCESS)
     {
+        temporal_stop(new_pcb->MT[NEW]);
         // Enviar el proceso a la cola READY.
         pthread_mutex_lock(&mutex_ready_list);
         list_add(ready_list, new_pcb);
+        temporal_resume(new_pcb->MT[READY]);
         pthread_mutex_unlock(&mutex_ready_list);
-        log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
+        // Log obligatorio
+        log_info(kernel_logger, "## (<%d>) Pasa del estado <NEW> al estado <READY>", new_pcb->PID);
         sem_post(&signal_ready);
     }
     else

@@ -117,14 +117,13 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 
         t_PCB *pcb = elegir_new_pcb_segun_algoritmo();
         init_pcb_memory(pcb);
-
         pthread_mutex_unlock(&mutex_new_list);
     }
 }
 
 void exec_pcb()
 {
-    op_codigo_t algorythm = (op_codigo_t)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
+    op_algorythm algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
     while (1)
     {
         sem_wait(&signal_cpu_available); // Lo pongo acá por ahora para que no rompa
@@ -169,7 +168,7 @@ bool _shortest_job(void *a, void *b)
 
 t_PCB *elegir_new_pcb_segun_algoritmo()
 {
-    op_codigo_t algorythm = (op_codigo_t)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
+    op_algorythm algorythm = (op_algorythm)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
     t_PCB *pcb = NULL;
     switch (algorythm)
     {
@@ -191,7 +190,7 @@ t_PCB *elegir_new_pcb_segun_algoritmo()
 
 t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
 {
-    op_codigo_t algorythm = (op_codigo_t)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
+    op_algorythm algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
     t_PCB *pcb = NULL;
     switch (algorythm)
     {
