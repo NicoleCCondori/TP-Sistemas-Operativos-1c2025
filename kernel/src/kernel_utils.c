@@ -54,8 +54,9 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
             // agregar cpu a la lista de cpus disponibles
-            // AGREGAR MUTEX!!!!!!
+            // AGREGAR MUTEX!!!!!! ¿¿Hace falta??
             list_add(cpu_list, new_cpu);
+            sem_post(&signal_cpu_available);
 
             // AGREGAR SEMÁFORO INDICANDO QUE HAY CPUS DISPONIBLES
 
@@ -78,8 +79,8 @@ void *atender_cpu(void *arg)
         // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
     }
 
-    // Puede que haya que cerrar la conexion y liberar la memoria
-    // Dependiendo de la naturaleza de la respuesta.
+    close(*socket_connection);
+    free(socket_connection);
     return NULL;
 }
 

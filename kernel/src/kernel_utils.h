@@ -129,6 +129,7 @@ extern pthread_cond_t comenzar_planificador;
 
 extern sem_t signal_ready;
 extern sem_t signal_new;
+extern sem_t signal_cpu_available;
 
 // dicst
 extern t_dictionary *long_term_algorythm;

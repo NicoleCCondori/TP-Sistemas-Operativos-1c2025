@@ -55,6 +55,7 @@ pthread_cond_t comenzar_planificador;
 
 sem_t signal_ready;
 sem_t signal_new;
+sem_t signal_cpu_available;
 
 // dicts
 t_dictionary *long_term_algorythm;

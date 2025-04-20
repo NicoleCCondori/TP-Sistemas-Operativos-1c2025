@@ -80,6 +80,7 @@ void iniciar_semaforos()
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 0);
+    sem_init(&signal_cpu_available, 0, 0);
 }
 
 void planificar()
