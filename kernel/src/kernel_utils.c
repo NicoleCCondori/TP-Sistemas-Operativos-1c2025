@@ -144,7 +144,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     {
         // Enviar el proceso a la cola READY.
         pthread_mutex_lock(&mutex_ready_list);
-        list_add(ready, new_pcb);
+        list_add(ready_list, new_pcb);
         pthread_mutex_unlock(&mutex_ready_list);
         log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
         sem_post(&signal_ready);

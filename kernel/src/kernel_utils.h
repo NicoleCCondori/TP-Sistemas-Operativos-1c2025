@@ -26,7 +26,7 @@
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
 extern t_list *new_list;
-extern t_list *ready;
+extern t_list *ready_list;
 extern t_list *exec_list;
 extern t_list *procesos_cargados;
 

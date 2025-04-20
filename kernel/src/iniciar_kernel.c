@@ -32,7 +32,7 @@ void iniciar_lists()
     procesos_cargados = list_create();
     dispositivos_ios_conectados = list_create();
     new_list = list_create();
-    ready = list_create();
+    ready_list = list_create();
     exec_list = list_create();
 }
 
@@ -124,18 +124,24 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 
 void exec_pcb()
 {
+    op_codigo_t algorythm = (op_codigo_t)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
     while (1)
     {
-
-        // CONTADOR INDICANDO QUE HAYA UN PROCESO EN LA COLA DE READY
-
-        // CONTADOR INDICANDO QUE HAYA UNA CPU LIBRE
-
-        // SELECCIONAR ALGUNA CPU LIBRE
-
-        // MANDAR A ESA CPU ELEGIDA A EJECUTAR EL PROCESO POR DISPATCH
-
-        // SE AGREGA EL PROCESO A UNA LISTA DE EXEC
+        sem_wait(&signal_cpu_available); // Lo pongo acá por ahora para que no rompa
+        t_PCB *pcb = NULL;
+        switch (algorythm)
+        {
+        case SRT:
+            // Evaluar condiciones de cuándo replanificar o se ve si se replanifica
+            //  cada evento que pueda cambiar la decisión óptima:
+            // llegada de nuevos procesos a ready desde new, blocked, o suspended,
+            // además de cuando termina un proceso
+            break;
+        default:
+            sem_wait(&signal_cpu_available);
+            pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
+            break;
+        }
     }
 }
 
@@ -183,7 +189,7 @@ t_PCB *elegir_new_pcb_segun_algoritmo()
     return pcb;
 }
 
-t_PCB *elegir_ready_pcb_segun_algoritmo()
+t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
 {
     op_codigo_t algorythm = (op_codigo_t)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
     t_PCB *pcb = NULL;
@@ -194,11 +200,11 @@ t_PCB *elegir_ready_pcb_segun_algoritmo()
         break;
     case SJF:
         ready_list = list_sorted(ready_list, _shortest_job);
-        pcb = list_remove(mutex_ready_list, 0);
-        break;
-    case SRT:
+        pcb = list_remove(ready_list, 0);
         break;
     default:
+        log_error(kernel_logger, "Cargó mal el algoritmo a elegir");
+        abort();
         break;
     }
 

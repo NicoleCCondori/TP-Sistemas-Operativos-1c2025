@@ -17,7 +17,7 @@ t_list *cpu_libres;
 t_list *procesos_cargados;
 // Listas de estados
 t_list *new_list;
-t_list *ready;
+t_list *ready_list;
 t_list *exec_list;
 
 t_log *kernel_logger;
