@@ -58,4 +58,5 @@ sem_t signal_new;
 
 // dicts
 t_dictionary *long_term_algorythm;
+t_dictionary *short_term_algorythm;
 #endif

@@ -17,6 +17,7 @@ void planificar_corto_plazo();
 void to_ready(void);
 
 t_PCB *elegir_new_pcb_segun_algoritmo();
+t_PCB *elegir_ready_pcb_segun_algoritmo();
 
 void exec_pcb();
 

@@ -17,8 +17,13 @@ void iniciar_dicts()
 {
     long_term_algorythm = dictionary_create();
 
-    dictionary_put(long_term_algorythm, "PMCP", PMCP);
-    dictionary_put(long_term_algorythm, "FIFO", FIFO);
+    dictionary_put(long_term_algorythm, "PMCP", (int *)PMCP);
+    dictionary_put(long_term_algorythm, "FIFO", (int *)FIFO);
+
+    short_term_algorythm = dictionary_create();
+    dictionary_put(long_term_algorythm, "FIFO", (int *)FIFO);
+    dictionary_put(long_term_algorythm, "SJF", (int *)SJF);
+    dictionary_put(long_term_algorythm, "SRT", (int *)SRT);
 }
 
 void iniciar_lists()
@@ -133,6 +138,12 @@ void exec_pcb()
     }
 }
 
+int estimate(t_PCB *pcb)
+{
+    // Falta la primera estimación en el enunciado
+    return ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation;
+}
+
 bool _lesser_size(void *a, void *b)
 {
     t_PCB *pcb_a = (t_PCB *)a;
@@ -141,9 +152,17 @@ bool _lesser_size(void *a, void *b)
     return pcb_a->size < pcb_b->size;
 }
 
+bool _shortest_job(void *a, void *b)
+{
+    t_PCB *pcb_a = (t_PCB *)a;
+    t_PCB *pcb_b = (t_PCB *)b;
+
+    return estimate(pcb_a) < estimate(pcb_b);
+}
+
 t_PCB *elegir_new_pcb_segun_algoritmo()
 {
-    int algorythm = (int)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
+    op_codigo_t algorythm = (op_codigo_t)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
     t_PCB *pcb = NULL;
     switch (algorythm)
     {
@@ -157,6 +176,28 @@ t_PCB *elegir_new_pcb_segun_algoritmo()
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo a elegir");
         abort();
+        break;
+    }
+
+    return pcb;
+}
+
+t_PCB *elegir_ready_pcb_segun_algoritmo()
+{
+    op_codigo_t algorythm = (op_codigo_t)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
+    t_PCB *pcb = NULL;
+    switch (algorythm)
+    {
+    case FIFO:
+        pcb = list_remove(ready_list, 0);
+        break;
+    case SJF:
+        ready_list = list_sorted(ready_list, _shortest_job);
+        pcb = list_remove(mutex_ready_list, 0);
+        break;
+    case SRT:
+        break;
+    default:
         break;
     }
 

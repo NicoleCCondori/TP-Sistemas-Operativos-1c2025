@@ -65,7 +65,11 @@ typedef enum
     // ──────────────── OTROS ────────────────
 	HANDSHAKE,
     MENSAJE,
-	PAQUETE
+	PAQUETE,
+    PMCP,
+    FIFO,
+    SJF,
+    SRT
 } op_codigo_t;
 
 typedef enum
@@ -90,6 +94,10 @@ typedef struct
     char *file_path;
     // Sobre sus estados.
     int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
+
+    // Para estimar
+    uint32_t prior_estimation;
+    uint32_t last_exec_time;
 } t_PCB;
 
 typedef struct

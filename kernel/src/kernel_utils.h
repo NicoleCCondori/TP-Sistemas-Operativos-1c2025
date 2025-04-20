@@ -132,5 +132,6 @@ extern sem_t signal_new;
 
 // dicst
 extern t_dictionary *long_term_algorythm;
+extern t_dictionary *short_term_algorythm;
 
 #endif
