@@ -19,7 +19,7 @@
 #include <utils/server.h>
 #include <utils/protocolo.h>
 #include <unistd.h> // Para usar la función sleep()
-
+#include "kernel_cpu.h"
 #include "servidores_kernel.h"
 
 extern t_log *kernel_logger;
@@ -83,25 +83,13 @@ extern double ALFA;
 extern int TIEMPO_SUSPENSION;
 extern char *LOG_LEVEL;
 
+extern op_algorythm long_algorythm;
+extern op_algorythm short_algorythm;
+
 // Listas
 extern t_list *dispositivos_ios_conectados;
 extern t_list *cpu_list;
 extern t_list *io_list;
-
-// Estructuras
-typedef struct
-{
-    int ID;
-    int *dispatch_fd;
-    int *interrupt_fd;
-    int pid_actual; // Si está ejecutando un proceso o está libre (-1)
-} t_CPU;
-
-typedef struct
-{
-    char *name;
-    int *fd_connection;
-} t_IO;
 
 // funciones
 /**

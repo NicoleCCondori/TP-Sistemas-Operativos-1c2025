@@ -11,6 +11,8 @@ void iniciar_kernel()
     iniciar_semaforos();
     iniciar_dicts();
     // SE PODRIA INICIAR LAS ESTRUCTURAS DE LAS LISTAS DE CADA ESTADO
+    short_algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_PLANIFICACION);
+    long_algorythm = (op_algorythm)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
 }
 
 void iniciar_dicts()
@@ -123,12 +125,11 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 
 void exec_pcb()
 {
-    op_algorythm algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
     while (1)
     {
         sem_wait(&signal_cpu_available); // Lo pongo acá por ahora para que no rompa
         t_PCB *pcb = NULL;
-        switch (algorythm)
+        switch (long_algorythm)
         {
         case SRT:
             // Evaluar condiciones de cuándo replanificar o se ve si se replanifica
@@ -139,6 +140,7 @@ void exec_pcb()
         default:
             sem_wait(&signal_cpu_available);
             pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
+            exec(pcb);
             break;
         }
     }
@@ -168,9 +170,8 @@ bool _shortest_job(void *a, void *b)
 
 t_PCB *elegir_new_pcb_segun_algoritmo()
 {
-    op_algorythm algorythm = (op_algorythm)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
     t_PCB *pcb = NULL;
-    switch (algorythm)
+    switch (long_algorythm)
     {
     case FIFO:
         pcb = list_remove(new_list, 0);
@@ -190,9 +191,8 @@ t_PCB *elegir_new_pcb_segun_algoritmo()
 
 t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
 {
-    op_algorythm algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_COLA_NEW);
     t_PCB *pcb = NULL;
-    switch (algorythm)
+    switch (long_algorythm)
     {
     case FIFO:
         pcb = list_remove(ready_list, 0);

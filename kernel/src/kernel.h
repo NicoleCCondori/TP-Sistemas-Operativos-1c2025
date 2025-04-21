@@ -43,7 +43,8 @@ double ALFA;
 int TIEMPO_SUSPENSION;
 char *LOG_LEVEL;
 
-
+op_algorythm long_algorythm;
+op_algorythm short_algorythm;
 
 //MUTEX
 pthread_mutex_t mutex_lista_ios;

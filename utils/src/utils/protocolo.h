@@ -87,6 +87,21 @@ typedef enum
     SUSP_BLOCKED
 } estado_proceso_t;
 
+// Estructuras
+typedef struct
+{
+    int ID;
+    int *dispatch_fd;
+    int *interrupt_fd;
+    int pid_actual; // Si está ejecutando un proceso o está libre (-1)
+} t_CPU;
+
+typedef struct
+{
+    char *name;
+    int *fd_connection;
+} t_IO;
+
 typedef struct
 {
     // Sobre el proceso en sí.
@@ -102,6 +117,8 @@ typedef struct
     // Para estimar
     uint32_t prior_estimation;
     uint32_t last_exec_time;
+    // Sobre la CPU que lo está ejecutando
+    t_CPU exec_info;
 } t_PCB;
 
 typedef struct
