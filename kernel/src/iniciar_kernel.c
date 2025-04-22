@@ -10,7 +10,6 @@ void iniciar_kernel()
     iniciar_lists();
     iniciar_semaforos();
     iniciar_dicts();
-    // SE PODRIA INICIAR LAS ESTRUCTURAS DE LAS LISTAS DE CADA ESTADO
     short_algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_PLANIFICACION);
     long_algorythm = (op_algorythm)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
 }
@@ -135,12 +134,13 @@ void exec_pcb()
             //  cada evento que pueda cambiar la decisión óptima:
             // llegada de nuevos procesos a ready desde new, blocked, o suspended,
             // además de cuando termina un proceso
+            // Hace falta tener una lista de procesos en exec para llevarla a cabo.
             break;
         default:
             sem_wait(&signal_cpu_available);
-            pthread_mutex_lock(&ready_list);
+            pthread_mutex_lock(&mutex_ready_list);
             pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
-            pthread_mutex_unlock(&ready_list);
+            pthread_mutex_unlock(&mutex_ready_list);
             exec(pcb);
             break;
         }

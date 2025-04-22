@@ -5,7 +5,6 @@ void *recibir_conexiones_cpu_dispatch()
     int server_fd = 0;
     int client_fd = 0;
 
-    // Memoria como sv
     server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_DISPATCH);
     while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
     {
@@ -14,7 +13,7 @@ void *recibir_conexiones_cpu_dispatch()
 
         switch (recv_handshake(kernel_logger, *client_connection))
         {
-        case CPU:
+        case CPU_DISPATCH:
             log_trace(kernel_logger, "Se conectó una cpu-dispatch");
 
             uint32_t id;
@@ -24,12 +23,10 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->dispatch_fd = client_connection;
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
-            // agregar cpu a la lista de cpus disponibles
-            // AGREGAR MUTEX!!!!!! ¿¿Hace falta??
+            //pthread_mutex_lock(&mutex_process_list);
             list_add(cpu_list, new_cpu);
             sem_post(&signal_cpu_available);
-
-            // AGREGAR SEMÁFORO INDICANDO QUE HAY CPUS DISPONIBLES
+            //pthread_mutex_unlock(&mutex_process_list);
 
             // Abriendo hilo para atender la CPU entrante
             pthread_t hilo_cpu;
@@ -37,6 +34,8 @@ void *recibir_conexiones_cpu_dispatch()
             pthread_detach(hilo_cpu);
         }
     }
+
+    return NULL;
 }
 
 t_PCB *init_process(char *path, int size)
@@ -96,7 +95,6 @@ void init_pcb_memory(t_PCB *new_pcb)
     int res = 0;
     recv(socket_cliente, &res, SIZEOF_UINT32, MSG_WAITALL);
 
-    // Acá va a haber que usar MUTEX para las COLAS.
     if (res == SUCCESS)
     {
         temporal_stop(new_pcb->MT[NEW]);
@@ -111,7 +109,6 @@ void init_pcb_memory(t_PCB *new_pcb)
     }
     else
     {
-        // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
         // No pongo mutex porque el algoritmo de largo plazo ya los hizo.
         list_add_in_index(new_list, 0, new_pcb);
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");

@@ -9,12 +9,13 @@ bool _is_free(void *element)
 
 t_CPU *get_free_cpu()
 {
-    list_find(cpu_list, _is_free);
+    t_CPU *cpu = list_find(cpu_list, _is_free);
+
+    return cpu;
 }
 
 void assign_cpu(t_PCB *pcb)
 {
-    // buscar CPU libre y asignarla
     t_CPU *cpu = get_free_cpu();
     pcb->exec_info.dispatch_fd = cpu->dispatch_fd;
     pcb->exec_info.interrupt_fd = cpu->interrupt_fd;
@@ -55,25 +56,6 @@ void *atender_cpu(void *arg)
     return NULL;
 }
 
-/* t_person* find_by_name_contains(t_list* people, char* substring) {
- *     bool _name_contains(void* ptr) {
- *         t_person* person = (t_person*) ptr;
- *         return string_contains(person->name, substring);
- *     }
- *     return list_find(people, _name_contains);
- * }
- */
-
-t_CPU *is_cpu_in_system(int ID)
-{
-    bool _cpu_has_id(void *ptr)
-    {
-        t_CPU *cpu = (t_CPU *)ptr;
-        return cpu->ID == ID;
-    }
-    return list_find(cpu_list, _cpu_has_id);
-}
-
 void *recibir_conexiones_cpu_interrupt()
 {
     int server_fd = 0;
@@ -88,15 +70,16 @@ void *recibir_conexiones_cpu_interrupt()
 
         switch (recv_handshake(kernel_logger, *fd_interrupt_connection))
         {
-        case CPU:
+        case CPU_INTERRUPT:
             log_trace(kernel_logger, "Se conectó una cpu-interrupt");
 
             uint32_t id;
             recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
-            // AGREGAR MUTEX!!!!!! ¿¿Hace falta??
             t_CPU *cpu;
-            cpu = is_cpu_in_system(id);
+            //pthread_mutex_lock(&mutex_process_list);
+            cpu = get_cpu(id);
             cpu->interrupt_fd = fd_interrupt_connection;
+            //pthread_mutex_unlock(&mutex_process_list);
         }
     }
 

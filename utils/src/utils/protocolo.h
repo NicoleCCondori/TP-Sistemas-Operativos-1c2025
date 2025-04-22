@@ -27,7 +27,8 @@ typedef enum
 typedef enum
 {
     KERNEL,
-    CPU,
+    CPU_INTERRUPT,
+    CPU_DISPATCH,
     MEMORIA,
     IO_MODULO
 } op_module;
