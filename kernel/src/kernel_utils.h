@@ -96,8 +96,6 @@ extern t_list *io_list;
  * @brief Espera a la conexión de CPUs para atender cada una en hilos.
  * */
 void *recibir_conexiones_cpu_dispatch();
-void *recibir_conexiones_cpu_interrupt();
-void *atender_cpu(void *arg);
 void init_pcb_memory(t_PCB *new_pcb);
 t_PCB *init_process(char *path, int size);
 /**

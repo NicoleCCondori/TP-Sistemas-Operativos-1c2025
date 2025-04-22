@@ -116,7 +116,6 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     {
         sem_wait(&signal_new);
         pthread_mutex_lock(&mutex_new_list);
-
         t_PCB *pcb = elegir_new_pcb_segun_algoritmo();
         init_pcb_memory(pcb);
         pthread_mutex_unlock(&mutex_new_list);
@@ -139,7 +138,9 @@ void exec_pcb()
             break;
         default:
             sem_wait(&signal_cpu_available);
+            pthread_mutex_lock(&ready_list);
             pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
+            pthread_mutex_unlock(&ready_list);
             exec(pcb);
             break;
         }
@@ -192,6 +193,7 @@ t_PCB *elegir_new_pcb_segun_algoritmo()
 t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
 {
     t_PCB *pcb = NULL;
+
     switch (long_algorythm)
     {
     case FIFO:

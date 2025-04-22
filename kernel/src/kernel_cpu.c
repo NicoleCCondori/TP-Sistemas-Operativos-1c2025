@@ -18,6 +18,7 @@ void assign_cpu(t_PCB *pcb)
     t_CPU *cpu = get_free_cpu();
     pcb->exec_info.dispatch_fd = cpu->dispatch_fd;
     pcb->exec_info.interrupt_fd = cpu->interrupt_fd;
+    pcb->exec_info.ID = cpu->ID;
 }
 
 void exec(t_PCB *pcb)
@@ -36,4 +37,68 @@ void exec(t_PCB *pcb)
     enviar_buffer(buffer_send, *fd_);
 
     buffer_destroy(buffer_send);
+}
+
+void *atender_cpu(void *arg)
+{
+    int *socket_connection = (int *)arg;
+    uint8_t op_code;
+    while (1)
+    {
+        recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
+                                                                         // Lo que la CPU devuelva
+        // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
+    }
+
+    close(*socket_connection);
+    free(socket_connection);
+    return NULL;
+}
+
+/* t_person* find_by_name_contains(t_list* people, char* substring) {
+ *     bool _name_contains(void* ptr) {
+ *         t_person* person = (t_person*) ptr;
+ *         return string_contains(person->name, substring);
+ *     }
+ *     return list_find(people, _name_contains);
+ * }
+ */
+
+t_CPU *is_cpu_in_system(int ID)
+{
+    bool _cpu_has_id(void *ptr)
+    {
+        t_CPU *cpu = (t_CPU *)ptr;
+        return cpu->ID == ID;
+    }
+    return list_find(cpu_list, _cpu_has_id);
+}
+
+void *recibir_conexiones_cpu_interrupt()
+{
+    int server_fd = 0;
+    int client_fd = 0;
+
+    // Memoria como sv
+    server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_INTERRUPT);
+    while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
+    {
+        int *fd_interrupt_connection = malloc(sizeof(client_fd));
+        *fd_interrupt_connection = client_fd;
+
+        switch (recv_handshake(kernel_logger, *fd_interrupt_connection))
+        {
+        case CPU:
+            log_trace(kernel_logger, "Se conectó una cpu-interrupt");
+
+            uint32_t id;
+            recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
+            // AGREGAR MUTEX!!!!!! ¿¿Hace falta??
+            t_CPU *cpu;
+            cpu = is_cpu_in_system(id);
+            cpu->interrupt_fd = fd_interrupt_connection;
+        }
+    }
+
+    return NULL;
 }

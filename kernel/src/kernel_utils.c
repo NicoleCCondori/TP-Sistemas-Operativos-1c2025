@@ -1,34 +1,5 @@
 #include "kernel_utils.h"
 
-void *recibir_conexiones_cpu_interrupt()
-{
-    int server_fd = 0;
-    int client_fd = 0;
-
-    // Memoria como sv
-    server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_INTERRUPT);
-    while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
-    {
-
-        int *client_connection = malloc(sizeof(client_fd));
-        *client_connection = client_fd;
-
-        switch (recv_handshake(kernel_logger, *client_connection))
-        {
-        case CPU:
-            log_trace(kernel_logger, "Se conectó una cpu-INTERRUPT");
-
-            // Recibir identificador de CPU
-            uint32_t id;
-            // recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
-            //  Buscar la CPU en la lista
-            // t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
-            //  Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
-            // cpu_aux->interrupt_fd = client_connection;
-        }
-    }
-}
-
 void *recibir_conexiones_cpu_dispatch()
 {
     int server_fd = 0;
@@ -66,22 +37,6 @@ void *recibir_conexiones_cpu_dispatch()
             pthread_detach(hilo_cpu);
         }
     }
-}
-
-void *atender_cpu(void *arg)
-{
-    int *socket_connection = (int *)arg;
-    uint8_t op_code;
-    while (1)
-    {
-        recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
-                                                                         // Lo que la CPU devuelva
-        // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
-    }
-
-    close(*socket_connection);
-    free(socket_connection);
-    return NULL;
 }
 
 t_PCB *init_process(char *path, int size)
