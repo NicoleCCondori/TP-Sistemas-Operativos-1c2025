@@ -113,6 +113,8 @@ typedef struct
     t_list *instructions;
     char *file_path;
     // Sobre sus estados.
+    estado_proceso_t status;
+    pthread_mutex_t process_mutex;
     int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
     t_temporal *MT[CANT_ESTADOS];
     // Para estimar

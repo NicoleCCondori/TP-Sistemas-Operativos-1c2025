@@ -18,6 +18,7 @@ int main(int argc, char *argv[])
     list_add(procesos_cargados, new_pcb);
     list_add(new_list, new_pcb);
     temporal_resume(new_pcb->MT[NEW]);
+    new_pcb->ME[NEW]++;
     // Log obligatorio
     log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
     sem_post(&signal_new);

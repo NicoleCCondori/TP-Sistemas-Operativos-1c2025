@@ -44,6 +44,7 @@ t_PCB *init_process(char *path, int size)
     new_pcb->file_path = path;
     new_pcb->size = size;
     new_pcb->PID = rand();
+    pthread_mutex_init(&new_pcb->process_mutex, NULL);
 
     for (int i = 0; i < CANT_ESTADOS; i++)
     {
@@ -101,6 +102,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         // Enviar el proceso a la cola READY.
         pthread_mutex_lock(&mutex_ready_list);
         list_add(ready_list, new_pcb);
+        new_pcb->ME[READY]++;
         temporal_resume(new_pcb->MT[READY]);
         pthread_mutex_unlock(&mutex_ready_list);
         // Log obligatorio
