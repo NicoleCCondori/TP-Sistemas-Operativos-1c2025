@@ -22,9 +22,9 @@ void iniciar_dicts()
     dictionary_put(long_term_algorythm, "FIFO", (int *)FIFO);
 
     short_term_algorythm = dictionary_create();
-    dictionary_put(long_term_algorythm, "FIFO", (int *)FIFO);
-    dictionary_put(long_term_algorythm, "SJF", (int *)SJF);
-    dictionary_put(long_term_algorythm, "SRT", (int *)SRT);
+    dictionary_put(short_term_algorythm, "FIFO", (int *)FIFO);
+    dictionary_put(short_term_algorythm, "SJF", (int *)SJF);
+    dictionary_put(short_term_algorythm, "SRT", (int *)SRT);
 }
 
 void iniciar_lists()
