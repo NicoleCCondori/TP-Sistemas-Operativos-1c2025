@@ -1,50 +1,19 @@
 #include "kernel_utils.h"
 
-void *recibir_conexiones_cpu_interrupt()
-{
-    int server_fd = 0;
-    int client_fd = 0;
-
-    // Memoria como sv
-    server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_INTERRUPT);
-    while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
-    {
-        
-        int *client_connection = malloc(sizeof(client_fd));
-        *client_connection = client_fd;
-
-        switch (recv_handshake(kernel_logger, *client_connection)){
-            case CPU:
-            log_trace(kernel_logger, "Se conectó una cpu-INTERRUPT");
-
-            // Recibir identificador de CPU
-            uint32_t id;
-            //recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL);
-            // Buscar la CPU en la lista
-            //t_CPU *cpu_aux = get_cpu(id); // HACER EL MUTEX, NO DEJAR ASÍ
-            // Queda guardado el fd de interrupt en la estructura de la cpu para ser usado luego.
-            //cpu_aux->interrupt_fd = client_connection;
-
-        }
-        
-        
-    }
-}
-
 void *recibir_conexiones_cpu_dispatch()
 {
     int server_fd = 0;
     int client_fd = 0;
 
-    // Memoria como sv
     server_fd = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_DISPATCH);
     while ((client_fd = esperar_cliente(kernel_logger, server_fd)) != -1)
     {
         int *client_connection = malloc(sizeof(client_fd));
         *client_connection = client_fd;
 
-        switch (recv_handshake(kernel_logger, *client_connection)){
-            case CPU:
+        switch (recv_handshake(kernel_logger, *client_connection))
+        {
+        case CPU_DISPATCH:
             log_trace(kernel_logger, "Se conectó una cpu-dispatch");
 
             uint32_t id;
@@ -54,37 +23,18 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->dispatch_fd = client_connection;
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
-            // agregar cpu a la lista de cpus disponibles
-            // AGREGAR MUTEX!!!!!!
+            // pthread_mutex_lock(&mutex_process_list);
             list_add(cpu_list, new_cpu);
-
-            // AGREGAR SEMÁFORO INDICANDO QUE HAY CPUS DISPONIBLES
+            sem_post(&signal_cpu_available);
+            // pthread_mutex_unlock(&mutex_process_list);
 
             // Abriendo hilo para atender la CPU entrante
             pthread_t hilo_cpu;
             pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
             pthread_detach(hilo_cpu);
         }
-        }
-
-        
-
-        
-}
-
-void *atender_cpu(void *arg)
-{
-    int *socket_connection = (int *)arg;
-    uint8_t op_code;
-    while (1)
-    {
-        recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
-                                                                         // Lo que la CPU devuelva
-        // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
     }
 
-    // Puede que haya que cerrar la conexion y liberar la memoria
-    // Dependiendo de la naturaleza de la respuesta.
     return NULL;
 }
 
@@ -93,13 +43,21 @@ t_PCB *init_process(char *path, int size)
     t_PCB *new_pcb = malloc(sizeof(t_PCB));
     new_pcb->file_path = path;
     new_pcb->size = size;
-    // Debería fijarse cuántos procesos hay actualmente y +1
-    // new_pcb->PID = 0;
+    new_pcb->PID = list_size(procesos_cargados);
+    pthread_mutex_init(&new_pcb->process_mutex, NULL);
+
     for (int i = 0; i < CANT_ESTADOS; i++)
     {
         new_pcb->ME[i] = 0;
+        new_pcb->MT[i] = temporal_create();
+        temporal_stop(new_pcb->MT[i]);
     }
 
+    pthread_mutex_lock(&mutex_new_list);
+    list_add(procesos_cargados, new_pcb);
+    temporal_resume(new_pcb->MT[NEW]);
+    new_pcb->ME[NEW]++;
+    pthread_mutex_unlock(&mutex_new_list);
     return new_pcb;
 }
 
@@ -143,22 +101,24 @@ void init_pcb_memory(t_PCB *new_pcb)
     int res = 0;
     recv(socket_cliente, &res, SIZEOF_UINT32, MSG_WAITALL);
 
-    // Acá va a haber que usar MUTEX para las COLAS.
     if (res == SUCCESS)
     {
+        temporal_stop(new_pcb->MT[NEW]);
         // Enviar el proceso a la cola READY.
-        // safe_tcb_add(ready_list, main_thread, &mutex_cola_ready);
-        list_add(ready, new_pcb);
-        log_trace(kernel_logger, "Proceso creado exitosamente y enviado a la cola READY!");
+        pthread_mutex_lock(&mutex_ready_list);
+        list_add(ready_list, new_pcb);
+        new_pcb->ME[READY]++;
+        temporal_resume(new_pcb->MT[READY]);
+        pthread_mutex_unlock(&mutex_ready_list);
+        // Log obligatorio
+        log_info(kernel_logger, "## (<%d>) Pasa del estado <NEW> al estado <READY>", new_pcb->PID);
         sem_post(&signal_ready);
     }
     else
     {
-        // Se manda a la cola NEW para esperar a ser inicializado nuevamente.
-        // safe_pcb_add(new_queue, new_process, &mutex_cola_block);
+        // No pongo mutex porque el algoritmo de largo plazo ya los hizo.
         list_add_in_index(new_list, 0, new_pcb);
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
-        sem_post(&signal_new);
     }
     close(socket_cliente);
 }

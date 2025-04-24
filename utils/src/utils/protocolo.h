@@ -3,6 +3,7 @@
 
 #include <commons/log.h>
 #include <commons/error.h>
+#include <commons/temporal.h>
 #include <commons/collections/list.h>
 #include <sys/socket.h>
 #include <stdint.h>
@@ -26,7 +27,8 @@ typedef enum
 typedef enum
 {
     KERNEL,
-    CPU,
+    CPU_INTERRUPT,
+    CPU_DISPATCH,
     MEMORIA,
     IO_MODULO
 } op_module;
@@ -65,8 +67,15 @@ typedef enum
     // ──────────────── OTROS ────────────────
 	HANDSHAKE,
     MENSAJE,
-	PAQUETE
+	PAQUETE,
 } op_codigo_t;
+
+typedef enum{
+    PMCP,
+    FIFO,
+    SJF,
+    SRT
+} op_algorythm;
 
 typedef enum
 {
@@ -79,6 +88,21 @@ typedef enum
     SUSP_BLOCKED
 } estado_proceso_t;
 
+// Estructuras
+typedef struct
+{
+    int ID;
+    int *dispatch_fd;
+    int *interrupt_fd;
+    int pid_actual; // Si está ejecutando un proceso o está libre (-1)
+} t_CPU;
+
+typedef struct
+{
+    char *name;
+    int *fd_connection;
+} t_IO;
+
 typedef struct
 {
     // Sobre el proceso en sí.
@@ -89,7 +113,15 @@ typedef struct
     t_list *instructions;
     char *file_path;
     // Sobre sus estados.
+    estado_proceso_t status;
+    pthread_mutex_t process_mutex;
     int ME[CANT_ESTADOS]; // contabilizando la cantidad de veces que el proceso estuvo un estado
+    t_temporal *MT[CANT_ESTADOS];
+    // Para estimar
+    uint32_t prior_estimation;
+    uint32_t last_exec_time;
+    // Sobre la CPU que lo está ejecutando
+    t_CPU exec_info;
 } t_PCB;
 
 typedef struct

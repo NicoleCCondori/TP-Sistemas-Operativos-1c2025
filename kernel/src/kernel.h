@@ -17,7 +17,7 @@ t_list *cpu_libres;
 t_list *procesos_cargados;
 // Listas de estados
 t_list *new_list;
-t_list *ready;
+t_list *ready_list;
 t_list *exec_list;
 
 t_log *kernel_logger;
@@ -43,16 +43,22 @@ double ALFA;
 int TIEMPO_SUSPENSION;
 char *LOG_LEVEL;
 
-
+op_algorythm long_algorythm;
+op_algorythm short_algorythm;
 
 //MUTEX
 pthread_mutex_t mutex_lista_ios;
 pthread_mutex_t mutex_new_list;
+pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_planificador;
 pthread_cond_t comenzar_planificador;
 
 
 sem_t signal_ready;
 sem_t signal_new;
+sem_t signal_cpu_available;
 
+// dicts
+t_dictionary *long_term_algorythm;
+t_dictionary *short_term_algorythm;
 #endif

@@ -6,18 +6,16 @@ void cpu_escucha_kernel_dispatch(void *args)
     int *fd_ = (int *)args;
     while (1)
     {
-        log_info(cpu_logger, "CPU ESPERA EL PID Y EL PC");
-        // Recibir el paquete( PID / PC) de kernel
-        t_paquete *paquete_recv = malloc(sizeof(t_paquete));
-        crear_buffer(paquete_recv);
-        recv(*fd_, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+        log_trace(cpu_logger, "CPU ESPERA EL PID Y EL PC");
+        // Recibir el buffer( PID / PC) de kernel
+        t_buffer *buffer_received;
+        buffer_received = malloc(sizeof(t_buffer));
+        buffer_recv(fd_, buffer_received);
 
-        paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
-        recv(*fd_, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
         // PID - TID - REGISTROS
-        uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
-        uint32_t PC = buffer_read_uint32(paquete_recv->buffer);
-        eliminar_paquete(paquete_recv);
+        uint32_t PID = buffer_read_uint32(buffer_received);
+        uint32_t PC = buffer_read_uint32(buffer_received);
+        buffer_destroy(buffer_received);
 
         // Conectarse a memoria
         int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
