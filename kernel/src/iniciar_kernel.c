@@ -136,6 +136,21 @@ void exec_pcb()
             // llegada de nuevos procesos a ready desde new, blocked, o suspended,
             // además de cuando termina un proceso
             // Hace falta tener una lista de procesos en exec para llevarla a cabo.
+            sem_wait(&signal_ready_process);
+            pthread_mutex_lock(&mutex_ready_list);
+            pthread_mutex_lock(&mutex_new_list);
+            ready_list = list_sorted(ready_list, _shortest_job);
+            pcb = list_remove(new_list, 0);
+            pthread_mutex_unlock(&mutex_ready_list);
+            pthread_mutex_unlock(&mutex_new_list);
+            pthread_mutex_lock(&mutex_exec_list);
+            int max_time = 0;
+            max_time = exec_max_time();
+            if (max_time > estimate(pcb))
+            {
+                
+            }
+            pthread_mutex_unlock(&mutex_exec_list);
             break;
         default:
             sem_wait(&signal_cpu_available);
