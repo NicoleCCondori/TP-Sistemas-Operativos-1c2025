@@ -23,10 +23,10 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->dispatch_fd = client_connection;
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
-            //pthread_mutex_lock(&mutex_process_list);
+            // pthread_mutex_lock(&mutex_process_list);
             list_add(cpu_list, new_cpu);
             sem_post(&signal_cpu_available);
-            //pthread_mutex_unlock(&mutex_process_list);
+            // pthread_mutex_unlock(&mutex_process_list);
 
             // Abriendo hilo para atender la CPU entrante
             pthread_t hilo_cpu;
@@ -43,7 +43,7 @@ t_PCB *init_process(char *path, int size)
     t_PCB *new_pcb = malloc(sizeof(t_PCB));
     new_pcb->file_path = path;
     new_pcb->size = size;
-    new_pcb->PID = rand();
+    new_pcb->PID = list_size(procesos_cargados);
     pthread_mutex_init(&new_pcb->process_mutex, NULL);
 
     for (int i = 0; i < CANT_ESTADOS; i++)
@@ -53,6 +53,11 @@ t_PCB *init_process(char *path, int size)
         temporal_stop(new_pcb->MT[i]);
     }
 
+    pthread_mutex_lock(&mutex_new_list);
+    list_add(procesos_cargados, new_pcb);
+    temporal_resume(new_pcb->MT[NEW]);
+    new_pcb->ME[NEW]++;
+    pthread_mutex_unlock(&mutex_new_list);
     return new_pcb;
 }
 

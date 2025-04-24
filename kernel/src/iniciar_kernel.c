@@ -90,6 +90,7 @@ void planificar()
     log_trace(kernel_logger, "Se inició la planificacion de largo plazo");
     planificar_corto_plazo();
     log_trace(kernel_logger, "Se inició la planificacion de corto plazo");
+    planificar_mediano_plazo();
 }
 
 void planificar_largo_plazo()
@@ -141,6 +142,7 @@ void exec_pcb()
             pthread_mutex_lock(&mutex_ready_list);
             pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
             pthread_mutex_unlock(&mutex_ready_list);
+            assign_cpu(pcb);
             exec(pcb);
             break;
         }
