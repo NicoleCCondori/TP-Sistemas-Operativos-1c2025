@@ -126,8 +126,18 @@ void init_pcb_memory(t_PCB *new_pcb)
     }
     else
     {
-        // No pongo mutex porque el algoritmo de largo plazo ya los hizo.
-        list_add_in_index(new_list, 0, new_pcb);
+        // No pongo mutex porque el algoritmo de largo y mediano plazo ya los hizo.
+        switch (new_pcb->status)
+        {
+        case NEW:
+            list_add_in_index(new_list, 0, new_pcb);
+            break;
+        case SUSP_READY:
+            list_add_in_index(suspended_list, 0, new_pcb);
+            break;
+        default:
+            break;
+        }
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
     }
     close(socket_cliente);

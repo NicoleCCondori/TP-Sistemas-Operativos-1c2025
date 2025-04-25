@@ -85,9 +85,9 @@ void iniciar_semaforos()
     pthread_mutex_init(&mutex_exec_list, NULL);
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
-    sem_init(&signal_new, 0, 0);
+    sem_init(&signal_new, 0, 1);
     sem_init(&signal_cpu_available, 0, 0);
-    sem_init(&signal_SRT, 0, 0);
+    sem_init(&signal_suspend, 0, 0);
 }
 
 void planificar()
@@ -113,6 +113,32 @@ void planificar_corto_plazo()
     pthread_detach(hilo_corto_plazo);
 }
 
+void planificar_mediano_plazo()
+{
+    pthread_t hilo_mediano_plazo;
+    pthread_create(&hilo_mediano_plazo, NULL, (void *)susp_ready, NULL);
+    pthread_detach(hilo_mediano_plazo);
+}
+
+void susp_ready(void)
+{
+    while (1)
+    {
+        sem_wait(&signal_suspend);
+        if (list_size(suspended_list) == 0)
+        {
+            sem_post(&signal_new);
+        }
+        else
+        {
+            pthread_mutex_lock(&mutex_suspended_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(suspended_list);
+            init_pcb_memory(pcb);
+            pthread_mutex_unlock(&mutex_suspended_list);
+        }
+    }
+}
+
 void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 {
     pthread_mutex_lock(&mutex_planificador);
@@ -122,7 +148,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     {
         sem_wait(&signal_new);
         pthread_mutex_lock(&mutex_new_list);
-        t_PCB *pcb = elegir_new_pcb_segun_algoritmo();
+        t_PCB *pcb = elegir_new_pcb_segun_algoritmo(new_list);
         init_pcb_memory(pcb);
         pthread_mutex_unlock(&mutex_new_list);
     }
@@ -135,7 +161,7 @@ t_PCB *max_time_in_exec()
 
     return max_time_pcb;
 }
-void exec_pcb()
+void exec_pcb(void)
 {
     while (1)
     {
@@ -206,17 +232,17 @@ bool _shortest_job(void *a, void *b)
     return estimate(pcb_a) < estimate(pcb_b);
 }
 
-t_PCB *elegir_new_pcb_segun_algoritmo()
+t_PCB *elegir_new_pcb_segun_algoritmo(t_list *state_list)
 {
     t_PCB *pcb = NULL;
     switch (long_algorythm)
     {
     case FIFO:
-        pcb = list_remove(new_list, 0);
+        pcb = list_remove(state_list, 0);
         break;
     case PMCP:
-        new_list = list_sorted(new_list, _lesser_size);
-        pcb = list_remove(new_list, 0);
+        state_list = list_sorted(state_list, _lesser_size);
+        pcb = list_remove(state_list, 0);
         break;
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo a elegir");

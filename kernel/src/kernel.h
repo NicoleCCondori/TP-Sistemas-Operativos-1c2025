@@ -60,7 +60,7 @@ pthread_cond_t comenzar_planificador;
 sem_t signal_ready;
 sem_t signal_new;
 sem_t signal_cpu_available;
-sem_t signal_SRT;
+sem_t signal_suspend;
 
 // dicts
 t_dictionary *status_dict;
