@@ -98,7 +98,13 @@ void syscall_io(t_PCB *pcb, char *io_name, int time)
     else
     {
         uint32_t time_ = (uint32_t)time;
-        send(io_module->socket_fd, &time_, SIZEOF_UINT32, 0);
+        t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 3);
+
+        buffer_add_uint32(buffer, time_);
+        buffer_add_uint32(buffer, pcb->PID);
+        buffer->offset = 0;
+        enviar_buffer(buffer, io_module->socket_fd);
+        buffer_destroy(buffer);
 
         pthread_t blocked_counting;
         pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
