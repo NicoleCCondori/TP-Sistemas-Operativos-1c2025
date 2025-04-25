@@ -137,11 +137,11 @@ void exec_pcb()
 {
     while (1)
     {
+        sem_wait(&signal_ready);
         t_PCB *pcb = NULL;
         switch (long_algorythm)
         {
         case SRT:
-            sem_wait(&signal_SRT);
             pthread_mutex_lock(&mutex_ready_list);
             ready_list = list_sorted(ready_list, _shortest_job);
             pcb = list_remove(ready_list, 0);
@@ -150,12 +150,15 @@ void exec_pcb()
             // Habría que restarle la ejecución actual del proceso.
             if (estimate(pcb_max_time_exec) > estimate(pcb))
             {
+                temporal_stop(pcb->MT[READY]);
                 interrupt_process(pcb_max_time_exec);
                 list_remove_element(exec_list, pcb_max_time_exec);
                 assign_cpu(pcb);
                 exec(pcb);
                 list_add(exec_list, pcb);
                 list_add(ready_list, pcb_max_time_exec);
+                temporal_resume(pcb_max_time_exec->MT[READY]);
+                pcb_max_time_exec->ME[READY]++;
             }
             else
             {
