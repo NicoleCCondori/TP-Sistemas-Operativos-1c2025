@@ -1,5 +1,14 @@
 #include "kernel_utils.h"
 
+char *nombre_estados[CANT_ESTADOS];
+nombre_estados[NEW] = "NEW";
+nombre_estados[READY] = "READY";
+nombre_estados[EXEC] = "EXEC";
+nombre_estados[BLOCKED] = "BLOCKED";
+nombre_estados[EXIT] = "EXIT";
+nombre_estados[SUSP_READY] = "SUSP_READY";
+nombre_estados[SUSP_BLOCKED] = "SUSP_BLOCKED";
+
 void *recibir_conexiones_cpu_dispatch()
 {
     int server_fd = 0;
@@ -44,6 +53,7 @@ t_PCB *init_process(char *path, int size)
     new_pcb->file_path = path;
     new_pcb->size = size;
     new_pcb->PID = list_size(procesos_cargados);
+    log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
     pthread_mutex_init(&new_pcb->process_mutex, NULL);
 
     for (int i = 0; i < CANT_ESTADOS; i++)
@@ -55,6 +65,7 @@ t_PCB *init_process(char *path, int size)
 
     pthread_mutex_lock(&mutex_new_list);
     list_add(procesos_cargados, new_pcb);
+    new_pcb->status = NEW;
     temporal_resume(new_pcb->MT[NEW]);
     new_pcb->ME[NEW]++;
     pthread_mutex_unlock(&mutex_new_list);
@@ -103,16 +114,22 @@ void init_pcb_memory(t_PCB *new_pcb)
 
     if (res == SUCCESS)
     {
-        temporal_stop(new_pcb->MT[NEW]);
-        // Enviar el proceso a la cola READY.
         pthread_mutex_lock(&mutex_ready_list);
         list_add(ready_list, new_pcb);
-        new_pcb->ME[READY]++;
-        temporal_resume(new_pcb->MT[READY]);
         pthread_mutex_unlock(&mutex_ready_list);
-        // Log obligatorio
-        log_info(kernel_logger, "## (<%d>) Pasa del estado <NEW> al estado <READY>", new_pcb->PID);
         sem_post(&signal_ready);
+        // Enviar el proceso a la cola READY.
+        switch (new_pcb->status)
+        {
+        case NEW:
+            metrics_update(new_pcb, NEW, READY);
+            break;
+        case SUSP_READY:
+            metrics_update(new_pcb, SUSP_READY, READY);
+            break;
+        default:
+            break;
+        }
     }
     else
     {
@@ -121,4 +138,14 @@ void init_pcb_memory(t_PCB *new_pcb)
         log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
     }
     close(socket_cliente);
+}
+
+void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
+{
+    temporal_stop(pcb->MT[THEN]);
+    pcb->status = NOW;
+    pcb->ME[NOW]++;
+    temporal_resume(pcb->MT[NOW]);
+    // LOG OBLIGATORIO
+    log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, states[THEN], states[NOW]);
 }

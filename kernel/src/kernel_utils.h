@@ -102,6 +102,7 @@ t_PCB *init_process(char *path, int size);
  * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
  * */
 t_CPU *get_cpu(int PID);
+void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
 
 // mutex
 extern pthread_mutex_t mutex_lista_ios;
@@ -118,6 +119,7 @@ extern sem_t signal_cpu_available;
 extern sem_t signal_SRT;
 
 // dicts
+extern t_dictionary *status_dict;
 extern t_dictionary *long_term_algorythm;
 extern t_dictionary *short_term_algorythm;
 extern t_dictionary *io_dict;

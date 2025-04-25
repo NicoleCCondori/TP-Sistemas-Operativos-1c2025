@@ -78,11 +78,8 @@ void *counting_blocked_time(void *args)
     if (pcb->status == BLOCKED)
     {
         // El proceso sigue bloqueado, por lo que hay que pasarlo a SUSP/BLOCKED
-        temporal_stop(pcb->MT[BLOCKED]);
-        pcb->status = SUSP_BLOCKED;
         suspend_process(pcb->PID);
-        pcb->ME[SUSP_BLOCKED]++;
-        temporal_resume(pcb->MT[SUSP_BLOCKED]);
+        metrics_update(pcb, BLOCKED, SUSP_BLOCKED);
     }
     pthread_mutex_unlock(&pcb->process_mutex);
 
@@ -91,11 +88,7 @@ void *counting_blocked_time(void *args)
 
 void syscall_io(t_PCB *pcb, char *io_name, int time)
 {
-    //Métricas
-    temporal_stop(pcb->MT[EXEC]);
-    pcb->status = BLOCKED;
-    pcb->ME[BLOCKED]++;
-    temporal_resume(pcb->MT[BLOCKED]);
+    metrics_update(pcb, EXEC, BLOCKED);
     // Buscar el IO solicitado
     dispositivo_io_t *io_module = NULL;
     if ((io_module = dictionary_get(io_dict, io_name)) == NULL)

@@ -63,6 +63,7 @@ sem_t signal_cpu_available;
 sem_t signal_SRT;
 
 // dicts
+t_dictionary *status_dict;
 t_dictionary *long_term_algorythm;
 t_dictionary *short_term_algorythm;
 t_dictionary *io_dict;
