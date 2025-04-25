@@ -1,13 +1,6 @@
 #include "kernel_utils.h"
 
-char *nombre_estados[CANT_ESTADOS];
-nombre_estados[NEW] = "NEW";
-nombre_estados[READY] = "READY";
-nombre_estados[EXEC] = "EXEC";
-nombre_estados[BLOCKED] = "BLOCKED";
-nombre_estados[EXIT] = "EXIT";
-nombre_estados[SUSP_READY] = "SUSP_READY";
-nombre_estados[SUSP_BLOCKED] = "SUSP_BLOCKED";
+char *statuses[CANT_ESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "EXIT", "SUSP_READY", "SUSP_BLOCKED"};
 
 void *recibir_conexiones_cpu_dispatch()
 {
@@ -147,5 +140,5 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
     pcb->ME[NOW]++;
     temporal_resume(pcb->MT[NOW]);
     // LOG OBLIGATORIO
-    log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, states[THEN], states[NOW]);
+    log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, statuses[THEN], statuses[NOW]);
 }
