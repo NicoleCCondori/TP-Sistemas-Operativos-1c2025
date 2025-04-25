@@ -96,7 +96,8 @@ void planificar()
     log_trace(kernel_logger, "Se inició la planificacion de largo plazo");
     planificar_corto_plazo();
     log_trace(kernel_logger, "Se inició la planificacion de corto plazo");
-    // planificar_mediano_plazo();
+    planificar_mediano_plazo();
+    log_trace(kernel_logger, "Se inició la planificacion de mediano plazo");
 }
 
 void planificar_largo_plazo()
@@ -153,6 +154,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
         pthread_mutex_unlock(&mutex_new_list);
     }
 }
+
 t_PCB *max_time_in_exec()
 {
     t_PCB *max_time_pcb = NULL;
@@ -161,6 +163,7 @@ t_PCB *max_time_in_exec()
 
     return max_time_pcb;
 }
+
 void exec_pcb(void)
 {
     while (1)
