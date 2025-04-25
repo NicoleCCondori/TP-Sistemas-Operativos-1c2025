@@ -25,6 +25,8 @@ void iniciar_dicts()
     dictionary_put(short_term_algorythm, "FIFO", (int *)FIFO);
     dictionary_put(short_term_algorythm, "SJF", (int *)SJF);
     dictionary_put(short_term_algorythm, "SRT", (int *)SRT);
+
+    io_dict = dictionary_create();
 }
 
 void iniciar_lists()

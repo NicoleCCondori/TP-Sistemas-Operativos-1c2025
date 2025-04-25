@@ -117,8 +117,9 @@ extern sem_t signal_new;
 extern sem_t signal_cpu_available;
 extern sem_t signal_SRT;
 
-// dicst
+// dicts
 extern t_dictionary *long_term_algorythm;
 extern t_dictionary *short_term_algorythm;
+extern t_dictionary *io_dict;
 
 #endif

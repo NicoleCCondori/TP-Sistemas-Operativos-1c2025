@@ -1,3 +1,4 @@
+#include "syscall.h"
 /*#include "syscall.h"
 
 //////////////////////////////////////IO///////////////////////////////////////////////////////////
@@ -48,8 +49,66 @@ dispositivo_io_t *buscar_dispositivo_io(char *nombre_io)
     }
     return NULL;
 }
-
-
-
-
 */
+
+void suspend_process(uint32_t PID)
+{
+    int socket_cliente = 0;
+    if ((socket_cliente = connect_to_memory()) == -1)
+    {
+        log_error(kernel_logger, "Fallo al conectarse para mandar suspender proceso");
+        abort();
+    }
+    t_paquete *paquete_send = crear_paquete(OP_SUSPENDER_PROC);
+    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * 2);
+    buffer_add_uint32(buffer_send, PID);
+    buffer_send->offset = 0;
+    paquete_send->buffer = buffer_send;
+    enviar_paquete(paquete_send, socket_cliente);
+    eliminar_paquete(paquete_send);
+
+    // sem_post(&signal_SUSP_READY);//Signal avisando a SUSP/READY que se liberó espacio en memoria.
+}
+
+void *counting_blocked_time(void *args)
+{
+    t_PCB *pcb = (t_PCB *)args;
+    usleep(TIEMPO_SUSPENSION);
+    pthread_mutex_lock(&pcb->process_mutex);
+    if (pcb->status == BLOCKED)
+    {
+        // El proceso sigue bloqueado, por lo que hay que pasarlo a SUSP/BLOCKED
+        temporal_stop(pcb->MT[BLOCKED]);
+        pcb->status = SUSP_BLOCKED;
+        suspend_process(pcb->PID);
+        pcb->ME[SUSP_BLOCKED]++;
+        temporal_resume(pcb->MT[SUSP_BLOCKED]);
+    }
+    pthread_mutex_unlock(&pcb->process_mutex);
+
+    return NULL;
+}
+
+void syscall_io(t_PCB *pcb, char *io_name, int time)
+{
+    //Métricas
+    temporal_stop(pcb->MT[EXEC]);
+    pcb->status = BLOCKED;
+    pcb->ME[BLOCKED]++;
+    temporal_resume(pcb->MT[BLOCKED]);
+    // Buscar el IO solicitado
+    dispositivo_io_t *io_module = NULL;
+    if ((io_module = dictionary_get(io_dict, io_name)) == NULL)
+    {
+        // No se encontró la IO, el proceso se termina
+    }
+    else
+    {
+        uint32_t time_ = (uint32_t)time;
+        send(io_module->socket_fd, &time_, SIZEOF_UINT32, 0);
+
+        pthread_t blocked_counting;
+        pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
+        pthread_detach(blocked_counting);
+    }
+}

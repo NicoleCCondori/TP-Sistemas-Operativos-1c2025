@@ -55,6 +55,7 @@ void *conexiones_io()
 
         pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
         list_add(dispositivos_ios_conectados, nueva_io);
+        dictionary_put(io_dict, nueva_io->nombre, nueva_io);
         pthread_mutex_unlock(&mutex_lista_ios);
 
         eliminar_paquete(paquete);
@@ -75,7 +76,7 @@ int connect_to_memory()
     }
     else
     {
-        log_error(kernel_logger, "Error al mandar el handshake en thread_create");
+        log_error(kernel_logger, "Error al mandar el handshake en connect_to_memory");
         return -1;
     }
 }

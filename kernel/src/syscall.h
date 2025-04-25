@@ -1,4 +1,4 @@
-/*
+
 
 #ifndef SYSCALL_H_
 #define SYSCALL_H_
@@ -27,4 +27,3 @@ void enviar_solicitud_io_al_dispositivo(dispositivo_io_t *io, int pid, int tiemp
 
 #endif
 
-*/
