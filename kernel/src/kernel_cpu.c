@@ -19,6 +19,11 @@ void interrupt_process(t_PCB *pcb){
     uint8_t flag = 0;
 
     send(*fd_, &flag, SIZEOF_UINT8, 0);
+    recv(*fd_, &flag, SIZEOF_UINT8, MSG_WAITALL);
+
+    // Marcar la CPU como liberada
+    t_CPU *cpu = get_cpu(pcb->exec_info.ID);
+    cpu->pid_actual = -1;
 }
 
 void assign_cpu(t_PCB *pcb)

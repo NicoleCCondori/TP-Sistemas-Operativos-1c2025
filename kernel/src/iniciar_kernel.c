@@ -154,6 +154,12 @@ void exec_pcb()
                 list_remove_element(exec_list, pcb_max_time_exec);
                 assign_cpu(pcb);
                 exec(pcb);
+                list_add(exec_list, pcb);
+                list_add(ready_list, pcb_max_time_exec);
+            }
+            else
+            {
+                list_add(ready_list, pcb);
             }
             pthread_mutex_unlock(&mutex_exec_list);
             pthread_mutex_unlock(&mutex_ready_list);
