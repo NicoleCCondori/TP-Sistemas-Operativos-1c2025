@@ -24,11 +24,6 @@
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
-extern t_list *new_list;
-extern t_list *ready_list;
-extern t_list *exec_list;
-extern t_list *procesos_cargados;
-
 typedef struct
 {
     char *nombre;
@@ -90,6 +85,11 @@ extern op_algorythm short_algorythm;
 extern t_list *dispositivos_ios_conectados;
 extern t_list *cpu_list;
 extern t_list *io_list;
+extern t_list *new_list;
+extern t_list *ready_list;
+extern t_list *exec_list;
+extern t_list *suspended_list;
+extern t_list *procesos_cargados;
 
 // funciones
 /**
@@ -107,12 +107,15 @@ t_CPU *get_cpu(int PID);
 extern pthread_mutex_t mutex_lista_ios;
 extern pthread_mutex_t mutex_new_list;
 extern pthread_mutex_t mutex_ready_list;
+extern pthread_mutex_t mutex_suspended_list;
+extern pthread_mutex_t mutex_exec_list;
 extern pthread_mutex_t mutex_planificador;
 extern pthread_cond_t comenzar_planificador;
 
 extern sem_t signal_ready;
 extern sem_t signal_new;
 extern sem_t signal_cpu_available;
+extern sem_t signal_SRT;
 
 // dicst
 extern t_dictionary *long_term_algorythm;

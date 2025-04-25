@@ -14,6 +14,13 @@ t_CPU *get_free_cpu()
     return cpu;
 }
 
+void interrupt_process(t_PCB *pcb){
+    int *fd_ = pcb->exec_info.interrupt_fd;
+    uint8_t flag = 0;
+
+    send(*fd_, &flag, SIZEOF_UINT8, 0);
+}
+
 void assign_cpu(t_PCB *pcb)
 {
     t_CPU *cpu = get_free_cpu();

@@ -35,6 +35,7 @@ void iniciar_lists()
     new_list = list_create();
     ready_list = list_create();
     exec_list = list_create();
+    suspended_list = list_create();
 }
 
 void iniciar_logger()
@@ -78,10 +79,13 @@ void iniciar_semaforos()
     pthread_mutex_init(&mutex_planificador, NULL);
     pthread_mutex_init(&mutex_new_list, NULL);
     pthread_mutex_init(&mutex_ready_list, NULL);
+    pthread_mutex_init(&mutex_suspended_list, NULL);
+    pthread_mutex_init(&mutex_exec_list, NULL);
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 0);
     sem_init(&signal_cpu_available, 0, 0);
+    sem_init(&signal_SRT, 0, 0);
 }
 
 void planificar()
@@ -90,7 +94,7 @@ void planificar()
     log_trace(kernel_logger, "Se inició la planificacion de largo plazo");
     planificar_corto_plazo();
     log_trace(kernel_logger, "Se inició la planificacion de corto plazo");
-    planificar_mediano_plazo();
+    // planificar_mediano_plazo();
 }
 
 void planificar_largo_plazo()
@@ -121,36 +125,38 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
         pthread_mutex_unlock(&mutex_new_list);
     }
 }
+t_PCB *max_time_in_exec()
+{
+    t_PCB *max_time_pcb = NULL;
+    exec_list = list_sorted(new_list, _lesser_size);
+    max_time_pcb = list_get(exec_list, list_size(exec_list));
 
+    return max_time_pcb;
+}
 void exec_pcb()
 {
     while (1)
     {
-        sem_wait(&signal_cpu_available); // Lo pongo acá por ahora para que no rompa
         t_PCB *pcb = NULL;
         switch (long_algorythm)
         {
         case SRT:
-            // Evaluar condiciones de cuándo replanificar o se ve si se replanifica
-            //  cada evento que pueda cambiar la decisión óptima:
-            // llegada de nuevos procesos a ready desde new, blocked, o suspended,
-            // además de cuando termina un proceso
-            // Hace falta tener una lista de procesos en exec para llevarla a cabo.
-            sem_wait(&signal_ready_process);
+            sem_wait(&signal_SRT);
             pthread_mutex_lock(&mutex_ready_list);
-            pthread_mutex_lock(&mutex_new_list);
             ready_list = list_sorted(ready_list, _shortest_job);
-            pcb = list_remove(new_list, 0);
-            pthread_mutex_unlock(&mutex_ready_list);
-            pthread_mutex_unlock(&mutex_new_list);
+            pcb = list_remove(ready_list, 0);
             pthread_mutex_lock(&mutex_exec_list);
-            int max_time = 0;
-            max_time = exec_max_time();
-            if (max_time > estimate(pcb))
+            t_PCB *pcb_max_time_exec = max_time_in_exec();
+            // Habría que restarle la ejecución actual del proceso.
+            if (estimate(pcb_max_time_exec) > estimate(pcb))
             {
-                
+                interrupt_process(pcb_max_time_exec);
+                list_remove_element(exec_list, pcb_max_time_exec);
+                assign_cpu(pcb);
+                exec(pcb);
             }
             pthread_mutex_unlock(&mutex_exec_list);
+            pthread_mutex_unlock(&mutex_ready_list);
             break;
         default:
             sem_wait(&signal_cpu_available);
@@ -159,6 +165,9 @@ void exec_pcb()
             pthread_mutex_unlock(&mutex_ready_list);
             assign_cpu(pcb);
             exec(pcb);
+            pthread_mutex_lock(&mutex_exec_list);
+            list_add(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
             break;
         }
     }
