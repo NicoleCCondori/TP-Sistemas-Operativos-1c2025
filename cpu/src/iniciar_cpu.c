@@ -82,7 +82,7 @@ void conectar_kernel_dispatch(uint8_t id){
     log_info(cpu_logger,"Intento de conexion con kernel_dispatch...");
     
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
-    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> KERNEL_DISPATCH", CPU);
+    send_handshake(cpu_logger, fd_kernel_dispatch,"CPU -> KERNEL_DISPATCH", CPU_DISPATCH);
     //int *new_fd = malloc(sizeof(int));
     //new_fd = &fd_kernel_dispatch;
     log_info(cpu_logger, "Voy a enviar el id a kernel_dispatch...");
@@ -99,7 +99,7 @@ void conectar_kernel_interrupt(uint8_t id){
     //Cliente CPU a kernel_interrupt
     log_info(cpu_logger,"Intento de conexion con kernel_interrupt...");
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
-    send_handshake(cpu_logger, fd_kernel_interrupt,"CPU -> KERNEL_INTERRUPT", CPU);
+    send_handshake(cpu_logger, fd_kernel_interrupt,"CPU -> KERNEL_INTERRUPT", CPU_INTERRUPT);
     
     log_info(cpu_logger, "Voy a enviar el id a kernel_Interrupt...");
     uint32_t id_send = id;

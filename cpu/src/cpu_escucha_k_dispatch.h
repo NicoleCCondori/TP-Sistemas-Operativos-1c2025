@@ -6,4 +6,6 @@
 void cpu_escucha_kernel_dispatch(void *);
 char *fetch(int fd_, int pid, int pc);
 char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC);
+t_dictionary *dict_protocol();
+void decode_execute(char *instruccion, uint32_t PID, uint32_t PC,int fd);
 #endif
