@@ -7,5 +7,6 @@ void exec(t_PCB *pcb);
 void *atender_cpu(void *arg);
 void *recibir_conexiones_cpu_interrupt();
 void assign_cpu(t_PCB *pcb);
+void interrupt_process(t_PCB *pcb);
 
 #endif

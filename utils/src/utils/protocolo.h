@@ -99,12 +99,6 @@ typedef struct
 
 typedef struct
 {
-    char *name;
-    int *fd_connection;
-} t_IO;
-
-typedef struct
-{
     // Sobre el proceso en sí.
     uint32_t PID;
     uint32_t size;

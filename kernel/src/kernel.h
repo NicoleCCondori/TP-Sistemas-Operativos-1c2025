@@ -19,6 +19,7 @@ t_list *procesos_cargados;
 t_list *new_list;
 t_list *ready_list;
 t_list *exec_list;
+t_list *suspended_list;
 
 t_log *kernel_logger;
 t_config *kernel_config;
@@ -50,6 +51,8 @@ op_algorythm short_algorythm;
 pthread_mutex_t mutex_lista_ios;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;
+pthread_mutex_t mutex_suspended_list;
+pthread_mutex_t mutex_exec_list;
 pthread_mutex_t mutex_planificador;
 pthread_cond_t comenzar_planificador;
 
@@ -57,8 +60,11 @@ pthread_cond_t comenzar_planificador;
 sem_t signal_ready;
 sem_t signal_new;
 sem_t signal_cpu_available;
+sem_t signal_ready_suspend;
 
 // dicts
+t_dictionary *status_dict;
 t_dictionary *long_term_algorythm;
 t_dictionary *short_term_algorythm;
+t_dictionary *io_dict;
 #endif

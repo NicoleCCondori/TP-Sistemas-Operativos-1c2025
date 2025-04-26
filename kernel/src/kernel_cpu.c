@@ -14,6 +14,18 @@ t_CPU *get_free_cpu()
     return cpu;
 }
 
+void interrupt_process(t_PCB *pcb){
+    int *fd_ = pcb->exec_info.interrupt_fd;
+    uint8_t flag = 0;
+
+    send(*fd_, &flag, SIZEOF_UINT8, 0);
+    recv(*fd_, &flag, SIZEOF_UINT8, MSG_WAITALL);
+
+    // Marcar la CPU como liberada
+    t_CPU *cpu = get_cpu(pcb->exec_info.ID);
+    cpu->pid_actual = -1;
+}
+
 void assign_cpu(t_PCB *pcb)
 {
     t_CPU *cpu = get_free_cpu();
@@ -38,6 +50,10 @@ void exec(t_PCB *pcb)
     enviar_buffer(buffer_send, *fd_);
 
     buffer_destroy(buffer_send);
+
+    // Metricas
+    temporal_resume(pcb->MT[EXEC]);
+    pcb->ME[EXEC]++;
 }
 
 void *atender_cpu(void *arg)
