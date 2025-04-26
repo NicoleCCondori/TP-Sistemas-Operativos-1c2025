@@ -87,7 +87,7 @@ void iniciar_semaforos()
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 1);
     sem_init(&signal_cpu_available, 0, 0);
-    sem_init(&signal_suspend, 0, 0);
+    sem_init(&signal_ready_suspend, 0, 0);
 }
 
 void planificar()
@@ -125,7 +125,7 @@ void susp_ready(void)
 {
     while (1)
     {
-        sem_wait(&signal_suspend);
+        sem_wait(&signal_ready_suspend);
         if (list_size(suspended_list) == 0)
         {
             sem_post(&signal_new);
@@ -158,7 +158,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 t_PCB *max_time_in_exec()
 {
     t_PCB *max_time_pcb = NULL;
-    exec_list = list_sorted(new_list, _lesser_size);
+    exec_list = list_sorted(exec_list, _lesser_size);
     max_time_pcb = list_get(exec_list, list_size(exec_list));
 
     return max_time_pcb;

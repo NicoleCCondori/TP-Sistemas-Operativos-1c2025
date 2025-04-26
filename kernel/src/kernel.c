@@ -15,7 +15,6 @@ int main(int argc, char *argv[])
     t_PCB *new_pcb = init_process(path, size);
 
     // Log obligatorio
-    log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
     sem_post(&signal_new);
 
     // Arrancar los planificadores

@@ -30,7 +30,7 @@ typedef struct
     int socket_fd;
     t_queue *cola_bloqueados; // procesos bloqueados esperando esta IO
     bool esta_libre;          // tambien se podria verificar si la cola esta vacia????
-    pthread_mutex_t mutex;
+    sem_t signal_in_queue;
 } dispositivo_io_t;
 
 typedef struct
@@ -116,7 +116,7 @@ extern pthread_cond_t comenzar_planificador;
 extern sem_t signal_ready;
 extern sem_t signal_new;
 extern sem_t signal_cpu_available;
-extern sem_t signal_suspend;
+extern sem_t signal_ready_suspend;
 
 // dicts
 extern t_dictionary *status_dict;

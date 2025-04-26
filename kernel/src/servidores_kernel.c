@@ -29,18 +29,20 @@ void *conexiones_io()
 
         t_paquete *paquete = recibir_paquete(fd_io);
 
-        if (paquete->op_code != HANDSHAKE) {
+        if (paquete->op_code != HANDSHAKE)
+        {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
-        continue;  //vuelve al inicio del while 
+            continue; // vuelve al inicio del while
         }
-        
+
         char *nombre_io = leer_string_del_buffer(paquete->buffer);
         int modulo = leer_int_del_buffer(paquete->buffer);
-        if (modulo != IO_MODULO) {
+        if (modulo != IO_MODULO)
+        {
             log_error(kernel_logger, "El módulo no corresponde a un IO.");
-        continue;
-        }   
-        
+            continue;
+        }
+
         log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
 
         dispositivo_io_t *nueva_io = malloc(sizeof(dispositivo_io_t));
@@ -48,7 +50,7 @@ void *conexiones_io()
         nueva_io->socket_fd = fd_io;
         nueva_io->cola_bloqueados = queue_create();
         nueva_io->esta_libre = true;
-        pthread_mutex_init(&nueva_io->mutex, NULL); // este mutex es para acceder a la cola de este io
+        sem_init(&nueva_io, 0, 0);
 
         int respuesta = 0; // 0 = handshake OK
         send(fd_io, &respuesta, sizeof(int), 0);
