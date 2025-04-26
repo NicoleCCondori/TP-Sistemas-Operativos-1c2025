@@ -86,7 +86,6 @@ void iniciar_semaforos()
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 0);
-    sem_init(&signal_new_from_suspended, 0, 1);
     sem_init(&signal_cpu_available, 0, 0);
     sem_init(&signal_ready_suspend, 0, 0);
 }
@@ -191,15 +190,14 @@ void exec_pcb(void)
             // Habría que restarle la ejecución actual del proceso.
             if (estimate(pcb_max_time_exec) > estimate(pcb))
             {
-                temporal_stop(pcb->MT[READY]);
+                metrics_update(pcb, READY, EXEC);
+                metrics_update(pcb_max_time_exec, EXEC, READY);
                 interrupt_process(pcb_max_time_exec);
                 list_remove_element(exec_list, pcb_max_time_exec);
                 assign_cpu(pcb);
                 exec(pcb);
                 list_add(exec_list, pcb);
                 list_add(ready_list, pcb_max_time_exec);
-                temporal_resume(pcb_max_time_exec->MT[READY]);
-                pcb_max_time_exec->ME[READY]++;
             }
             else
             {

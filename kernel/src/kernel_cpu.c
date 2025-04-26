@@ -24,8 +24,6 @@ void interrupt_process(t_PCB *pcb){
     // Marcar la CPU como liberada
     t_CPU *cpu = get_cpu(pcb->exec_info.ID);
     cpu->pid_actual = -1;
-    // Métricas
-    temporal_stop(pcb->MT[EXEC]);
 }
 
 void assign_cpu(t_PCB *pcb)
