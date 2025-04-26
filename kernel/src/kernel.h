@@ -59,6 +59,7 @@ pthread_cond_t comenzar_planificador;
 
 sem_t signal_ready;
 sem_t signal_new;
+sem_t signal_new_from_suspended;
 sem_t signal_cpu_available;
 sem_t signal_ready_suspend;
 

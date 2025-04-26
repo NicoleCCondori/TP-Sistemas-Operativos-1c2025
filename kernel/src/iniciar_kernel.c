@@ -85,7 +85,8 @@ void iniciar_semaforos()
     pthread_mutex_init(&mutex_exec_list, NULL);
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
-    sem_init(&signal_new, 0, 1);
+    sem_init(&signal_new, 0, 0);
+    sem_init(&signal_new_from_suspended, 0, 1);
     sem_init(&signal_cpu_available, 0, 0);
     sem_init(&signal_ready_suspend, 0, 0);
 }
@@ -126,17 +127,17 @@ void susp_ready(void)
     while (1)
     {
         sem_wait(&signal_ready_suspend);
+        pthread_mutex_lock(&mutex_suspended_list);
         if (list_size(suspended_list) == 0)
         {
             sem_post(&signal_new);
         }
         else
         {
-            pthread_mutex_lock(&mutex_suspended_list);
             t_PCB *pcb = elegir_new_pcb_segun_algoritmo(suspended_list);
             init_pcb_memory(pcb);
-            pthread_mutex_unlock(&mutex_suspended_list);
         }
+        pthread_mutex_unlock(&mutex_suspended_list);
     }
 }
 
@@ -148,10 +149,19 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     while (1)
     {
         sem_wait(&signal_new);
-        pthread_mutex_lock(&mutex_new_list);
-        t_PCB *pcb = elegir_new_pcb_segun_algoritmo(new_list);
-        init_pcb_memory(pcb);
-        pthread_mutex_unlock(&mutex_new_list);
+        pthread_mutex_lock(&mutex_suspended_list);
+        if (list_size(suspended_list) == 0)
+        {
+            pthread_mutex_lock(&mutex_new_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(new_list);
+            init_pcb_memory(pcb);
+            pthread_mutex_unlock(&mutex_new_list);
+        }
+        else
+        {
+            continue;
+        }
+        pthread_mutex_unlock(&mutex_suspended_list);
     }
 }
 
