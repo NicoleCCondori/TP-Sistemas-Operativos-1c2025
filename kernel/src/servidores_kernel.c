@@ -50,7 +50,7 @@ void *conexiones_io()
         nueva_io->socket_fd = fd_io;
         nueva_io->cola_bloqueados = queue_create();
         nueva_io->esta_libre = true;
-        sem_init(&nueva_io, 0, 0);
+        sem_init(&nueva_io->signal_in_queue, 0, 0);
 
         int respuesta = 0; // 0 = handshake OK
         send(fd_io, &respuesta, sizeof(int), 0);

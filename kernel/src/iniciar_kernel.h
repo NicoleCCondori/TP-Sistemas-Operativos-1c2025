@@ -14,6 +14,7 @@ void iniciar_dicts();
 void planificar();
 void planificar_largo_plazo();
 void planificar_corto_plazo();
+void planificar_mediano_plazo();
 void exec_pcb(void);
 void to_ready(void);
 void susp_ready(void);

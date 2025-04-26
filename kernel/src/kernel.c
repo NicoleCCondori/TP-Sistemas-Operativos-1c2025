@@ -13,8 +13,8 @@ int main(int argc, char *argv[])
     char *path = "/home/utnso/Desktop/tp-2025-1c-Ya-fue-compila/kernel/test.txt";
     int size = 256;
     t_PCB *new_pcb = init_process(path, size);
-
-    // Log obligatorio
+    
+    list_add(new_list, new_pcb);
     sem_post(&signal_new);
 
     // Arrancar los planificadores
