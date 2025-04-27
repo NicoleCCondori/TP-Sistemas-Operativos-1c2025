@@ -1,4 +1,5 @@
 #include <cpu_escucha_k_dispatch.h>
+#include <stdarg.h>
 
 void cpu_escucha_kernel_dispatch(void *args)
 {
@@ -41,10 +42,10 @@ void cpu_escucha_kernel_dispatch(void *args)
     return NULL;
 }
 
-// Recive el pedido de instrucción hecho anteriormente.
 char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
 {
-    // Mando(serializar) TID, PID y PC
+    //Enviar a memoria
+    // Serializar PID y PC
     t_paquete *paquete_send_inst = crear_paquete(OP_GET_INSTRUCTION);
     t_buffer *buffer_send_inst = buffer_create(SIZEOF_UINT32 * 2);
     buffer_add_uint32(buffer_send_inst, PID);
@@ -54,6 +55,7 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
     enviar_paquete(paquete_send_inst, socket_cliente);
     eliminar_paquete(paquete_send_inst);
 
+    //esperar los datos de memoria
     t_buffer *buffer_r;
     buffer_r = malloc(sizeof(t_buffer));
     buffer_recv(socket_cliente, buffer_r);
@@ -66,8 +68,7 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
 }
 
 char* fetch(int fd_,int pid, int pc){
-    // log obligatorio
-    log_info(cpu_logger, "## PID: <%d> - FETCH - Program Counter: <%d>", pid, pc);
+    log_trace(cpu_logger, "## PID: <%d> - FETCH - Program Counter: <%d>", pid, pc);
     return recv_instruction(fd_, pid, pc);
 }
 
@@ -83,31 +84,42 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t PC,int fd){
             usleep(10000);
             break;
         case OP_WRITE_MEM:
+            log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
             uint32_t dir_logica_write = atoi(array[1]);
             char *dato = array[2];
-            log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
             break;
         case OP_READ_MEM:
+            log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
             uint32_t dir_logica_read = atoi(array[1]);
             uint32_t tamanio = atoi(array[2]);
-            log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
             break;
         case OP_GOTO:
             log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
             break;
         case OP_IO:
-            uint32_t tiempo = atoi(array[1]);
             log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
+            uint32_t tiempo = atoi(array[1]);
+            send_syscall(OP_IO, 1, fd_kernel_dispatch, array[1]);
             break;
         case OP_INIT_PROC:
             log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
+            char *nombre_arch = array[1];
+            uint32_t tamanio_mem = atoi(array[2]);
+            send_syscall(OP_INIT_PROC, 2, fd_kernel_dispatch, array[1], array[2]);
             break;
         case OP_DUMP_MEMORY:
-            
+            log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
+            send_syscall(OP_DUMP_MEMORY, 0, fd_kernel_dispatch);
+            break;
         case OP_EXIT:
             log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
+            send_syscall(OP_EXIT, 0, fd_kernel_dispatch);
             break;
+        default:
+        log_warning(cpu_logger, "Código de operación desconocido");
+        break;
     }
+    dictionary_destroy(dic);
 }
 
 t_dictionary *dict_protocol(){
@@ -123,4 +135,24 @@ t_dictionary *dict_protocol(){
     dictionary_put(dict, "EXIT", OP_EXIT);
 
     return dict;
+}
+
+void send_syscall(op_codigo_t opcode, int param_count, int client_dispatch_fd, ...){
+    t_paquete *paquete_syscall = crear_paquete(opcode);
+    t_buffer *buffer = buffer_create(SIZEOF_UINT32 * param_count);
+
+    //CAda parametro se va agregar al buffer
+    va_list args;
+    va_start(args, param_count);
+    for (int i = 0; i < param_count; i++){
+        char *arg = va_arg(args, char *);
+        buffer_add_string(buffer, arg); 
+    }
+    va_end(args);
+
+    buffer->offset = 0;
+    paquete_syscall->buffer = buffer;
+    enviar_paquete(paquete_syscall, client_dispatch_fd);
+    readline("> pausa para ver qué pasa en kernel");
+    eliminar_paquete(paquete_syscall);
 }
