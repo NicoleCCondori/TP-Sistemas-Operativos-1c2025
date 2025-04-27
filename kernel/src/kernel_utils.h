@@ -21,6 +21,7 @@
 #include <unistd.h> // Para usar la función sleep()
 #include "kernel_cpu.h"
 #include "servidores_kernel.h"
+#include "syscall.h"    
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
@@ -31,6 +32,7 @@ typedef struct
     t_queue *cola_bloqueados; // procesos bloqueados esperando esta IO
     bool esta_libre;          // tambien se podria verificar si la cola esta vacia????
     sem_t signal_in_queue;
+    pthread_mutex_t mutex_cola;
 } dispositivo_io_t;
 
 typedef struct

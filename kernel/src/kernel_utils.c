@@ -147,8 +147,17 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
 {
     temporal_stop(pcb->MT[THEN]);
     pcb->status = NOW;
-    pcb->ME[NOW]++;
-    temporal_resume(pcb->MT[NOW]);
+
+    
+    if (NOW != EXIT) {
+        pcb->ME[NOW]++;
+        temporal_resume(pcb->MT[NOW]);
+    }
+
+
+    //pcb->ME[NOW]++;
+    //temporal_resume(pcb->MT[NOW]);  
+    
     // LOG OBLIGATORIO
     log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, statuses[THEN], statuses[NOW]);
 }
