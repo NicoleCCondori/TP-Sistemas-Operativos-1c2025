@@ -27,7 +27,7 @@ void atender_syscall_io(char *nombre_io, uint32_t tiempo_bloqueo, t_PCB *proceso
 
     if (respuesta == OP_IO_COMPLETADA) {
         log_info(kernel_logger, "El IO ha completado la operación para el PID: %d", proceso->PID);
-        // Aquí podemos actualizar el estado del PCB si es necesario
+        // Aca podemos actualizar el estado del PCB si es necesario
         proceso->ME[ESTADO_BLOQUEADO]++;  // Contabilizamos que el proceso estuvo bloqueado
     } else {
         log_error(kernel_logger, "Error en la respuesta de IO: %s", nombre_io);
@@ -86,9 +86,9 @@ void *counting_blocked_time(void *args)
     return NULL;
 }
 
-void syscall_io(t_PCB *pcb, char *io_name, int time)
+void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
 {
-    metrics_update(pcb, EXEC, BLOCKED);
+    //nota: se podria agregar el log de cambio de estado en esta funcion
     // Buscar el IO solicitado
     dispositivo_io_t *io_module = NULL;
     if ((io_module = dictionary_get(io_dict, io_name)) == NULL)
@@ -96,8 +96,14 @@ void syscall_io(t_PCB *pcb, char *io_name, int time)
         // No se encontró la IO, el proceso se termina
     }
     else
-    {
-/*         uint32_t time_ = (uint32_t)time;
+    {   
+        metrics_update(pcb, EXEC, BLOCKED);
+/*      
+        metrics_update(pcb, EXEC, BLOCKED);
+        log_info(kernel_logger, "## (%d) - Bloqueado por IO: <%s>",pcb->PID, io_name);
+        ->estos dos ultimos creo que irian aca, con el log obligatorio al bloquearse
+
+        uint32_t time_ = (uint32_t)time;
         t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 3);
 
         buffer_add_uint32(buffer, time_);
@@ -105,6 +111,7 @@ void syscall_io(t_PCB *pcb, char *io_name, int time)
         buffer->offset = 0;
         enviar_buffer(buffer, io_module->socket_fd);
         buffer_destroy(buffer); */
+        pcb->tiempo_bloqueado = time;   //en principio no veo necesidad de usar mutex para esta instruccion
         queue_push(io_module->cola_bloqueados, pcb);
         sem_post(&io_module->signal_in_queue);
         pthread_t blocked_counting;
@@ -112,3 +119,5 @@ void syscall_io(t_PCB *pcb, char *io_name, int time)
         pthread_detach(blocked_counting);
     }
 }
+
+
