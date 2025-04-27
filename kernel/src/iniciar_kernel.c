@@ -25,6 +25,8 @@ void iniciar_dicts()
     dictionary_put(short_term_algorythm, "FIFO", (int *)FIFO);
     dictionary_put(short_term_algorythm, "SJF", (int *)SJF);
     dictionary_put(short_term_algorythm, "SRT", (int *)SRT);
+
+    io_dict = dictionary_create();
 }
 
 void iniciar_lists()
@@ -35,6 +37,7 @@ void iniciar_lists()
     new_list = list_create();
     ready_list = list_create();
     exec_list = list_create();
+    suspended_list = list_create();
 }
 
 void iniciar_logger()
@@ -78,10 +81,13 @@ void iniciar_semaforos()
     pthread_mutex_init(&mutex_planificador, NULL);
     pthread_mutex_init(&mutex_new_list, NULL);
     pthread_mutex_init(&mutex_ready_list, NULL);
+    pthread_mutex_init(&mutex_suspended_list, NULL);
+    pthread_mutex_init(&mutex_exec_list, NULL);
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 0);
     sem_init(&signal_cpu_available, 0, 0);
+    sem_init(&signal_ready_suspend, 0, 0);
 }
 
 void planificar()
@@ -91,6 +97,7 @@ void planificar()
     planificar_corto_plazo();
     log_trace(kernel_logger, "Se inició la planificacion de corto plazo");
     planificar_mediano_plazo();
+    log_trace(kernel_logger, "Se inició la planificacion de mediano plazo");
 }
 
 void planificar_largo_plazo()
@@ -107,6 +114,32 @@ void planificar_corto_plazo()
     pthread_detach(hilo_corto_plazo);
 }
 
+void planificar_mediano_plazo()
+{
+    pthread_t hilo_mediano_plazo;
+    pthread_create(&hilo_mediano_plazo, NULL, (void *)susp_ready, NULL);
+    pthread_detach(hilo_mediano_plazo);
+}
+
+void susp_ready(void)
+{
+    while (1)
+    {
+        sem_wait(&signal_ready_suspend);
+        pthread_mutex_lock(&mutex_suspended_list);
+        if (list_size(suspended_list) == 0)
+        {
+            sem_post(&signal_new);
+        }
+        else
+        {
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(suspended_list);
+            init_pcb_memory(pcb);
+        }
+        pthread_mutex_unlock(&mutex_suspended_list);
+    }
+}
+
 void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
 {
     pthread_mutex_lock(&mutex_planificador);
@@ -115,27 +148,63 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     while (1)
     {
         sem_wait(&signal_new);
-        pthread_mutex_lock(&mutex_new_list);
-        t_PCB *pcb = elegir_new_pcb_segun_algoritmo();
-        init_pcb_memory(pcb);
-        pthread_mutex_unlock(&mutex_new_list);
+        pthread_mutex_lock(&mutex_suspended_list);
+        if (list_size(suspended_list) == 0)
+        {
+            pthread_mutex_lock(&mutex_new_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(new_list);
+            init_pcb_memory(pcb);
+            pthread_mutex_unlock(&mutex_new_list);
+        }
+        else
+        {
+            continue;
+        }
+        pthread_mutex_unlock(&mutex_suspended_list);
     }
 }
 
-void exec_pcb()
+t_PCB *max_time_in_exec()
+{
+    t_PCB *max_time_pcb = NULL;
+    exec_list = list_sorted(exec_list, _lesser_size);
+    max_time_pcb = list_get(exec_list, list_size(exec_list));
+
+    return max_time_pcb;
+}
+
+void exec_pcb(void)
 {
     while (1)
     {
-        sem_wait(&signal_cpu_available); // Lo pongo acá por ahora para que no rompa
+        sem_wait(&signal_ready);
         t_PCB *pcb = NULL;
         switch (long_algorythm)
         {
         case SRT:
-            // Evaluar condiciones de cuándo replanificar o se ve si se replanifica
-            //  cada evento que pueda cambiar la decisión óptima:
-            // llegada de nuevos procesos a ready desde new, blocked, o suspended,
-            // además de cuando termina un proceso
-            // Hace falta tener una lista de procesos en exec para llevarla a cabo.
+            pthread_mutex_lock(&mutex_ready_list);
+            ready_list = list_sorted(ready_list, _shortest_job);
+            pcb = list_remove(ready_list, 0);
+            pthread_mutex_lock(&mutex_exec_list);
+            t_PCB *pcb_max_time_exec = max_time_in_exec();
+            // Habría que restarle la ejecución actual del proceso.
+            if (estimate(pcb_max_time_exec) > estimate(pcb))
+            {
+                metrics_update(pcb, READY, EXEC);
+                metrics_update(pcb_max_time_exec, EXEC, READY);
+                interrupt_process(pcb_max_time_exec);
+                list_remove_element(exec_list, pcb_max_time_exec);
+                assign_cpu(pcb);
+                exec(pcb);
+                list_add(exec_list, pcb);
+                list_add(ready_list, pcb_max_time_exec);
+            }
+            else
+            {
+                list_add(ready_list, pcb);
+            }
+            pthread_mutex_unlock(&mutex_exec_list);
+            pthread_mutex_unlock(&mutex_ready_list);
             break;
         default:
             sem_wait(&signal_cpu_available);
@@ -144,6 +213,9 @@ void exec_pcb()
             pthread_mutex_unlock(&mutex_ready_list);
             assign_cpu(pcb);
             exec(pcb);
+            pthread_mutex_lock(&mutex_exec_list);
+            list_add(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
             break;
         }
     }
@@ -171,17 +243,17 @@ bool _shortest_job(void *a, void *b)
     return estimate(pcb_a) < estimate(pcb_b);
 }
 
-t_PCB *elegir_new_pcb_segun_algoritmo()
+t_PCB *elegir_new_pcb_segun_algoritmo(t_list *state_list)
 {
     t_PCB *pcb = NULL;
     switch (long_algorythm)
     {
     case FIFO:
-        pcb = list_remove(new_list, 0);
+        pcb = list_remove(state_list, 0);
         break;
     case PMCP:
-        new_list = list_sorted(new_list, _lesser_size);
-        pcb = list_remove(new_list, 0);
+        state_list = list_sorted(state_list, _lesser_size);
+        pcb = list_remove(state_list, 0);
         break;
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo a elegir");

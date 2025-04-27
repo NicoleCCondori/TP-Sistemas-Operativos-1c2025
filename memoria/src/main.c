@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
             //atender_cliente(log, client_connection, atenderKernel);
             atender_cliente(client_connection, atenderKernel);
             break;
-        case CPU:
+        case CPU_DISPATCH:
             //atender_cliente(log, client_connection, atenderCpu);
             log_info(logger, "Se conectó CPU");
             atender_cliente(client_connection, atenderCpu);

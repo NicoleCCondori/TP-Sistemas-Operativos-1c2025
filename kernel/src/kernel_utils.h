@@ -21,21 +21,18 @@
 #include <unistd.h> // Para usar la función sleep()
 #include "kernel_cpu.h"
 #include "servidores_kernel.h"
+#include "syscall.h"    
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
-extern t_list *new_list;
-extern t_list *ready_list;
-extern t_list *exec_list;
-extern t_list *procesos_cargados;
-
 typedef struct
 {
     char *nombre;
     int socket_fd;
     t_queue *cola_bloqueados; // procesos bloqueados esperando esta IO
     bool esta_libre;          // tambien se podria verificar si la cola esta vacia????
-    pthread_mutex_t mutex;
+    sem_t signal_in_queue;
+    pthread_mutex_t mutex_cola;
 } dispositivo_io_t;
 
 typedef struct
@@ -90,6 +87,11 @@ extern op_algorythm short_algorythm;
 extern t_list *dispositivos_ios_conectados;
 extern t_list *cpu_list;
 extern t_list *io_list;
+extern t_list *new_list;
+extern t_list *ready_list;
+extern t_list *exec_list;
+extern t_list *suspended_list;
+extern t_list *procesos_cargados;
 
 // funciones
 /**
@@ -102,20 +104,26 @@ t_PCB *init_process(char *path, int size);
  * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
  * */
 t_CPU *get_cpu(int PID);
+void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
 
 // mutex
 extern pthread_mutex_t mutex_lista_ios;
 extern pthread_mutex_t mutex_new_list;
 extern pthread_mutex_t mutex_ready_list;
+extern pthread_mutex_t mutex_suspended_list;
+extern pthread_mutex_t mutex_exec_list;
 extern pthread_mutex_t mutex_planificador;
 extern pthread_cond_t comenzar_planificador;
 
 extern sem_t signal_ready;
 extern sem_t signal_new;
 extern sem_t signal_cpu_available;
+extern sem_t signal_ready_suspend;
 
-// dicst
+// dicts
+extern t_dictionary *status_dict;
 extern t_dictionary *long_term_algorythm;
 extern t_dictionary *short_term_algorythm;
+extern t_dictionary *io_dict;
 
 #endif

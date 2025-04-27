@@ -29,18 +29,20 @@ void *conexiones_io()
 
         t_paquete *paquete = recibir_paquete(fd_io);
 
-        if (paquete->op_code != HANDSHAKE) {
+        if (paquete->op_code != HANDSHAKE)
+        {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
-        continue;  //vuelve al inicio del while 
+            continue; // vuelve al inicio del while
         }
-        
+
         char *nombre_io = leer_string_del_buffer(paquete->buffer);
         int modulo = leer_int_del_buffer(paquete->buffer);
-        if (modulo != IO_MODULO) {
+        if (modulo != IO_MODULO)
+        {
             log_error(kernel_logger, "El módulo no corresponde a un IO.");
-        continue;
-        }   
-        
+            continue;
+        }
+
         log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
 
         dispositivo_io_t *nueva_io = malloc(sizeof(dispositivo_io_t));
@@ -48,16 +50,22 @@ void *conexiones_io()
         nueva_io->socket_fd = fd_io;
         nueva_io->cola_bloqueados = queue_create();
         nueva_io->esta_libre = true;
-        pthread_mutex_init(&nueva_io->mutex, NULL); // este mutex es para acceder a la cola de este io
+        sem_init(&nueva_io->signal_in_queue, 0, 0);
+        pthread_mutex_init(&io->mutex_cola, NULL);
 
         int respuesta = 0; // 0 = handshake OK
         send(fd_io, &respuesta, sizeof(int), 0);
 
         pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
         list_add(dispositivos_ios_conectados, nueva_io);
+        dictionary_put(io_dict, nueva_io->nombre, nueva_io);
         pthread_mutex_unlock(&mutex_lista_ios);
 
         eliminar_paquete(paquete);
+
+        pthread_t hilo_io;
+        pthread_create(&hilo_io, NULL, atender_io, nueva_io);
+        pthread_detach(hilo_io);
     }
 }
 
@@ -75,7 +83,86 @@ int connect_to_memory()
     }
     else
     {
-        log_error(kernel_logger, "Error al mandar el handshake en thread_create");
+        log_error(kernel_logger, "Error al mandar el handshake en connect_to_memory");
         return -1;
+    }
+}
+
+void *atender_io(void *arg){
+    dispositivo_io_t * io_module = (dispositivo_io_t *)arg;
+
+    while(1){
+        sem_wait(&io_module->signal_in_queue);
+
+        pthread_mutex_lock(&io_module->mutex);
+        t_PCB *pcb = queue_pop(io_module->cola_bloqueados);
+        pthread_mutex_unlock(&io_module->mutex);
+
+        if(pcb != NULL){    //si el codigo esta bien no hay razon para verificar, nunca esta de mas
+            t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 2);
+            uint32_t pid = pcb->pid;
+            uint32_t time = pcb->tiempo_bloqueado;
+            buffer_add_uint32(buffer, pid);
+            buffer_add_uint32(buffer, time);
+            buffer->offset = 0;
+            int direccion_io = io_module->socket_fd;
+            enviar_buffer(buffer, direccion_io);
+            
+            uint32_t respuesta;
+            t_buffer *buffer_respuesta = recibir_buffer(direccion_io);
+            respuesta = leer_uint_32_del_buffer(buffer_respuesta);
+
+            if(buffer_respuesta==NULL){ //==0?? para caida de conexion
+                
+                //se corta la conexion ==> envio los porcesos a exit
+                log_error(kernel_logger, "Perdida de conexion");
+                metrics_update(pcb, pcb->status, EXIT);
+                
+                
+                pthread_mutex_lock(&io_module->mutex_cola);
+                while (!queue_is_empty(io_module->cola_bloqueados)) {
+                    t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
+                    if (pcb_en_cola != NULL) {
+                        metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+                    }
+                }
+                pthread_mutex_unlock(&io_module->mutex_cola);
+                
+                buffer_destroy(buffer);
+                //cerrar el socket del IO
+                close(io_module->socket_fd);
+                pthread_exit(NULL);
+            }
+            if(respuesta == OP_IO_COMPLETADA){
+                if(pcb->status == SUSP_BLOCKED){
+                    metrics_update(pcb, pcb->status, SUSP_READY); 
+                    pthread_mutex_lock(&mutex_suspended_list);
+                    list_add(suspended_list, pcb);
+                    pthread_mutex_unlock(&mutex_suspended_list);
+                    sem_post(&signal_ready_suspend);
+
+                }else{
+                //pthread_mutex_lock(&pcb->process_mutex);
+                metrics_update(pcb, pcb->status, READY);   
+                //pthread_mutex_unlock(&pcb->process_mutex);
+
+                pthread_mutex_lock(&ready_list);
+                list_add(ready_list, pcb);    
+                sem_post(&signal_ready);
+                pthread_mutex_unlock(&ready_list);
+
+                log_info(kernel_logger,"## (<%d>) finalizó IO y pasa a READY",pcb->PID);
+                }
+            }
+            else{
+                //pthread_mutex_lock(&pcb->process_mutex);
+                metrics_update(pcb, pcb->status, EXIT);
+                //pthread_mutex_unlock(&pcb->process_mutex);
+            }
+
+            buffer_destroy(buffer);
+            buffer_destroy(buffer_respuesta);
+        }
+
     }
 }

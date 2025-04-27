@@ -153,6 +153,7 @@ void buffer_add_uint8(t_buffer *buffer, uint8_t data)
     buffer_add(buffer, &data, sizeof(uint8_t));
 }
 
+
 // Agrega string al buffer con un uint32_t adelante indicando su longitud
 void buffer_add_string(t_buffer *buffer, char *string)
 {

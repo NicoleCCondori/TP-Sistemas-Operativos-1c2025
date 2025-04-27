@@ -99,12 +99,6 @@ typedef struct
 
 typedef struct
 {
-    char *name;
-    int *fd_connection;
-} t_IO;
-
-typedef struct
-{
     // Sobre el proceso en sí.
     uint32_t PID;
     uint32_t size;
@@ -122,6 +116,8 @@ typedef struct
     uint32_t last_exec_time;
     // Sobre la CPU que lo está ejecutando
     t_CPU exec_info;
+    //Indica el tiempo que hara uso de una io
+    uint32_t tiempo_bloqueado;
 } t_PCB;
 
 typedef struct
