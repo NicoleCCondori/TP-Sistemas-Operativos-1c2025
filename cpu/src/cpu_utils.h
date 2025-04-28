@@ -9,6 +9,7 @@
 #include <readline/readline.h>
 #include <commons/log.h>
 #include <commons/config.h>
+#include <commons/string.h>
 #include <pthread.h>
 #include "iniciar_cpu.h"
 
