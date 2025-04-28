@@ -1,55 +1,4 @@
 #include "syscall.h"
-/*#include "syscall.h"
-
-//////////////////////////////////////IO///////////////////////////////////////////////////////////
-
-// nota: definir estructura pcb(minimo debe tener pid, pc, me, mt)
-
-void atender_syscall_io(char *nombre_io, uint32_t tiempo_bloqueo, t_PCB *proceso)
-{
-    t_paquete *paquete = crear_paquete(OP_PETICION_IO);
-    agregar_uint32_a_paquete(paquete, proceso->PID);
-    agregar_uint32_a_paquete(paquete, tiempo_bloqueo);
-    int direccion_io =  buscar_dispositivo_io(nombre_io);
-
-    log_info(kernel_logger, "Proceso %d solicita IO '%s' por %d ms.", proceso->pid, nombre_io, tiempo_bloqueo);
-    enviar_paquete(paquete, fd_io);
-
-    queue_push(io->cola_bloqueados, proceso);
-    cambiar_estado_proceso(proceso, BLOCKED); // desarrollar
-
-    int respuesta;
-    if (recv(fd_io, &respuesta, sizeof(int), MSG_WAITALL) <= 0) {
-        log_error(kernel_logger, "Error al recibir la respuesta de IO: %s", nombre_io);
-        eliminar_paquete(paquete);
-        return;
-    }
-
-    if (respuesta == OP_IO_COMPLETADA) {
-        log_info(kernel_logger, "El IO ha completado la operación para el PID: %d", proceso->PID);
-        // Aca podemos actualizar el estado del PCB si es necesario
-        proceso->ME[ESTADO_BLOQUEADO]++;  // Contabilizamos que el proceso estuvo bloqueado
-    } else {
-        log_error(kernel_logger, "Error en la respuesta de IO: %s", nombre_io);
-    }
-
-
-    eliminar_paquete(paquete);
-}
-
-dispositivo_io_t *buscar_dispositivo_io(char *nombre_io)
-{
-    for (int i = 0; i < list_size(dispositivos_ios_conectados); i++)
-    {
-        dispositivo_io_t *disp_io = list_get(dispositivos_ios_conectados, i);
-        if (strcmp(disp_io->nombre, nombre_io) == 0)
-        {
-            return disp_io;
-        }
-    }
-    return NULL;
-}
-*/
 
 void suspend_process(uint32_t PID)
 {
@@ -98,19 +47,6 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     else
     {   
         metrics_update(pcb, EXEC, BLOCKED);
-/*      
-        metrics_update(pcb, EXEC, BLOCKED);
-        log_info(kernel_logger, "## (%d) - Bloqueado por IO: <%s>",pcb->PID, io_name);
-        ->estos dos ultimos creo que irian aca, con el log obligatorio al bloquearse
-
-        uint32_t time_ = (uint32_t)time;
-        t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 3);
-
-        buffer_add_uint32(buffer, time_);
-        buffer_add_uint32(buffer, pcb->PID);
-        buffer->offset = 0;
-        enviar_buffer(buffer, io_module->socket_fd);
-        buffer_destroy(buffer); */
         pcb->tiempo_bloqueado = time;   //en principio no veo necesidad de usar mutex para esta instruccion
         queue_push(io_module->cola_bloqueados, pcb);
         sem_post(&io_module->signal_in_queue);

@@ -14,7 +14,8 @@ t_CPU *get_free_cpu()
     return cpu;
 }
 
-void interrupt_process(t_PCB *pcb){
+void interrupt_process(t_PCB *pcb)
+{
     int *fd_ = pcb->exec_info.interrupt_fd;
     uint8_t flag = 0;
 
@@ -62,75 +63,79 @@ void *atender_cpu(void *arg)
     uint8_t op_code;
     while (1)
     {
-        //ssize_t bytes_recibidos = recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
+        // ssize_t bytes_recibidos = recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
         t_paquete *paquete = recibir_paquete(*socket_connection);
         if (paquete == NULL)
         {
-            //manejar desconexion
+            // manejar desconexion
             break;
         }
         op_code = paquete->op_code;
 
-        switch(op_code){
+        t_CPU *cpu = NULL;
+        t_PCB *pcb = NULL;
+        uint32_t pid = 0;
 
-            case OP_IO:
-                t_CPU *cpu = get_cpu_fd(*socket_connection);
-                uint32_t pid = cpu->pid_actual;
-                
-                t_PCB * pcb = get_pcb_pid(pid);
-                char *io_name = leer_string_del_buffer(paquete->buffer);
-                uint32_t io_time = leer_uint_32_del_buffer(paquete->buffer);
-                
-                syscall_io(pcb, io_name, io_time);
+        switch (op_code)
+        {
 
-                free(io_name);
-                eliminar_paquete(paquete);
-                break;
+        case OP_IO:
+            cpu = get_cpu_fd(*socket_connection);
+            pid = cpu->pid_actual;
 
-            case OP_INIT_PROC:
-                char *path = leer_string_del_buffer(paquete->buffer);
-                int size = (int) leer_uint_32_del_buffer(paquete->buffer);
+            pcb = get_pcb_pid(pid);
+            char *io_name = leer_string_del_buffer(paquete->buffer);
+            uint32_t io_time = leer_uint_32_del_buffer(paquete->buffer);
 
-                t_PCB *pcb = init_process(path, size);  
+            syscall_io(pcb, io_name, io_time);
 
-                pthread_mutex_lock(&mutex_new_list);
-                list_add(new_list, pcb);
-                pthread_mutex_lock(&mutex_new_list);
-                sem_post(&signal_new);
-                //no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
-                
-                free(path);
-                eliminar_paquete(paquete);
-                break;
+            free(io_name);
+            eliminar_paquete(paquete);
+            break;
 
-            case OP_DUMP_MEMORY:
-                t_CPU *cpu = get_cpu_fd(*socket_connection);
-                uint32_t pid = cpu->pid_actual;
+        case OP_INIT_PROC:
+            char *path = leer_string_del_buffer(paquete->buffer);
+            int size = (int)leer_uint_32_del_buffer(paquete->buffer);
 
-                //funcion que solicite a memoria dump(pendiente)
-                break;
+            pcb = init_process(path, size);
 
-            case OP_EXIT:
-                t_CPU *cpu = get_cpu_fd(*socket_connection);
-                uint32_t pid = cpu->pid_actual;
-            
-                t_PCB * pcb = get_pcb_pid(pid);
+            pthread_mutex_lock(&mutex_new_list);
+            list_add(new_list, pcb);
+            pthread_mutex_lock(&mutex_new_list);
+            sem_post(&signal_new);
+            // no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
 
-                pthread_mutex_lock(&pcb->process_mutex);
-                metrics_update(pcb, pcb->status, EXIT); // uso esto; ver de cambiar la funcion
-                pthread_mutex_unlock(&pcb->process_mutex);
-                //
-                
-                log_info(kernel_logger,"## (%d) - Finaliza el proceso", pid);
+            free(path);
+            eliminar_paquete(paquete);
+            break;
 
-                //liberar_recursos(pcb);   agregar esta funcion si no esta en utils
-                eliminar_paquete(paquete);
-                break;
+        case OP_DUMP_MEMORY:
+            cpu = get_cpu_fd(*socket_connection);
+            pid = cpu->pid_actual;
 
-            default:
-                //codigo desconocido ???
-                break;
+            // funcion que solicite a memoria dump(pendiente)
+            break;
 
+        case OP_EXIT:
+            cpu = get_cpu_fd(*socket_connection);
+            pid = cpu->pid_actual;
+
+            pcb = get_pcb_pid(pid);
+
+            pthread_mutex_lock(&pcb->process_mutex);
+            metrics_update(pcb, pcb->status, EXIT); // uso esto; ver de cambiar la funcion
+            pthread_mutex_unlock(&pcb->process_mutex);
+            //
+
+            log_info(kernel_logger, "## (%d) - Finaliza el proceso", pid);
+
+            // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
+            eliminar_paquete(paquete);
+            break;
+
+        default:
+            // codigo desconocido ???
+            break;
         }
         // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
     }
@@ -160,19 +165,15 @@ void *recibir_conexiones_cpu_interrupt()
             uint32_t id;
             recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
             t_CPU *cpu;
-            //pthread_mutex_lock(&mutex_process_list);
+            // pthread_mutex_lock(&mutex_process_list);
             cpu = get_cpu(id);
             cpu->interrupt_fd = fd_interrupt_connection;
-            //pthread_mutex_unlock(&mutex_process_list);
+            // pthread_mutex_unlock(&mutex_process_list);
         }
     }
 
     return NULL;
 }
-
-
-
-
 
 t_CPU *get_cpu_fd(int fd)
 {
@@ -187,7 +188,6 @@ t_CPU *get_cpu_fd(int fd)
 
     return aux_cpu;
 }
-
 
 t_PCB *get_pcb_pid(int pid)
 {
