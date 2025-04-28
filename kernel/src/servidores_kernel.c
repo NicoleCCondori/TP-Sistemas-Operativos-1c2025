@@ -118,6 +118,8 @@ void *atender_io(void *arg)
                 log_error(kernel_logger, "Perdida de conexion");
                 metrics_update(pcb, pcb->status, EXIT);
 
+                // cerrar el socket del IO y eliminar IO
+                dictionary_remove(io_dict, io_module->nombre);
                 pthread_mutex_lock(&io_module->mutex_cola);
                 while (!queue_is_empty(io_module->cola_bloqueados))
                 {
@@ -128,14 +130,14 @@ void *atender_io(void *arg)
                     }
                 }
                 pthread_mutex_unlock(&io_module->mutex_cola);
-
-                buffer_destroy(buffer);
-                // cerrar el socket del IO y eliminar IO
                 queue_destroy(io_module->cola_bloqueados);
-                dictionary_remove(io_dict, io_module->nombre);
                 sem_destroy(&io_module->signal_in_queue);
                 close(io_module->socket_fd);
                 free(io_module);
+
+                buffer_destroy(buffer);
+                buffer_destroy(buffer_respuesta);
+
                 pthread_exit(NULL);
             }
             if (respuesta == OP_IO_COMPLETADA)
