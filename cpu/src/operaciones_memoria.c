@@ -2,18 +2,18 @@
 
 void get_context(uint32_t PID, uint32_t PC, int socket_connection)
 {
-    /* t_paquete *paquete_send = crear_paquete(OP_GET_EXECUTION_CONTEXT);
+    t_paquete *paquete_send = crear_paquete(OP_GET_EXECUTION_CONTEXT);
     t_buffer *buffer = buffer_create(SIZEOF_UINT32);
     buffer_add_uint32(buffer, PID);
     buffer->offset = 0;
     paquete_send->buffer = buffer;
 
     enviar_paquete(paquete_send, socket_connection);
-    eliminar_paquete(paquete_send); */
-    uint8_t inst = OP_GET_EXECUTION_CONTEXT;
+    eliminar_paquete(paquete_send);
+/*     uint8_t inst = OP_GET_EXECUTION_CONTEXT;
     send(socket_connection, &inst, SIZEOF_UINT8,0);
     uint8_t pid = PID;
-    send(socket_connection, &pid, SIZEOF_UINT8,0);
+    send(socket_connection, &pid, SIZEOF_UINT8,0); */
     // Se recibe el contexto de ejecución.
     recv(socket_connection, &PC, SIZEOF_UINT32, 0);
 }
