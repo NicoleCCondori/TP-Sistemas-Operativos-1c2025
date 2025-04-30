@@ -179,7 +179,7 @@ void exec_pcb(void)
     {
         sem_wait(&signal_ready);
         t_PCB *pcb = NULL;
-        switch (long_algorythm)
+        switch (short_algorythm)
         {
         case SRT:
             pthread_mutex_lock(&mutex_ready_list);
@@ -268,7 +268,7 @@ t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
 {
     t_PCB *pcb = NULL;
 
-    switch (long_algorythm)
+    switch (short_algorythm)
     {
     case FIFO:
         pcb = list_remove(ready_list, 0);

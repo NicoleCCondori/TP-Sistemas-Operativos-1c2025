@@ -3,6 +3,6 @@
 
 #include "cpu_utils.h"
 
-char *fetch(int fd_, int pid, int pc);
+char *fetch(int fd_, int pid, int *pc);
 
 #endif

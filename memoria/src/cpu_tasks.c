@@ -11,6 +11,10 @@ void atenderCpu(void *void_args)
 
     switch (cod_op)
     {
+    case OP_GET_EXECUTION_CONTEXT:
+        log_trace(logger, "Recibido GET_EXEC_CONTEXT de CPU");
+        execution_context(*socket_cpu_mem);
+        break;
     case OP_GET_INSTRUCTION:
         log_info(logger, "Recibido GET_INSTRUCTION desde CPU");
         get_instruction(*socket_cpu_mem);
@@ -36,9 +40,21 @@ void atenderCpu(void *void_args)
     free(socket_cpu_mem);
 }
 
+void execution_context(int socket)
+{
+    // CPU MANDA EL PID
+    uint32_t PID;
+    recv(socket, &PID, SIZEOF_UINT32, 0);
+
+    // Buscar PC en la memoria y devolverlo
+    t_PCB *pcb_aux = safe_pcb_get(PID);
+
+    send(socket, &pcb_aux->PID, SIZEOF_UINT32, 0);
+}
+
 void get_instruction(int socket)
 {
-    // // CPU NOS MANDA, PID, PC.
+    // CPU NOS MANDA, PID, PC.
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
     recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);

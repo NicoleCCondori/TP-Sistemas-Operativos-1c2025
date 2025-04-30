@@ -53,6 +53,16 @@ void safe_pcb_add(t_list *list, t_PCB *pcb, pthread_mutex_t *mutex)
     pthread_mutex_unlock(mutex);
 }
 
+t_PCB *safe_pcb_get(int pid)
+{
+    pthread_mutex_lock(&mutex_process_list);
+    t_PCB *pcb_to_get;
+    pcb_to_get = get_PCB(pid);
+    pthread_mutex_unlock(&mutex_process_list);
+
+    return pcb_to_get;
+}
+
 t_PCB *safe_pcb_remove(t_list *list, int pid, pthread_mutex_t *mutex)
 {
     t_PCB *pcb_to_remove;
