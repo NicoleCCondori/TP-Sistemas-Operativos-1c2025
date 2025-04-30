@@ -6,29 +6,37 @@ void atenderCpu(void *void_args)
 
     log_info(logger, "## CPU Conectado - FD del socket: <%d>", *socket_cpu_mem);
 
-    int cod_op;
-    recv(*socket_cpu_mem, &cod_op, SIZEOF_UINT8, 0);
-
-    switch (cod_op)
+    uint8_t cod_op;
+    while (1)
     {
-    case OP_GET_INSTRUCTION:
-        log_info(logger, "Recibido GET_INSTRUCTION desde CPU");
-        get_instruction(*socket_cpu_mem);
-        break;
+        recv(*socket_cpu_mem, &cod_op, SIZEOF_UINT8, MSG_WAITALL);
+        switch (cod_op)
+        {
+        case OP_GET_EXECUTION_CONTEXT:
+            log_trace(logger, "Recibido GET_EXEC_CONTEXT de CPU");
+            execution_context(*socket_cpu_mem);
+            break;
+        case OP_GET_INSTRUCTION:
+            log_info(logger, "Recibido GET_INSTRUCTION desde CPU");
+            get_instruction(*socket_cpu_mem);
+            break;
+        case OP_UPDATE_CONTEXT:
+            log_trace(logger, "Recibido UPDATE_CONTEXT de CPU");
+            update_context(*socket_cpu_mem);
+        case OP_READ_MEM:
+            log_info(logger, "Recibido READ_MEM desde CPU");
+            // recibir dirección + tamaño, devolver contenido
+            break;
 
-    case OP_READ_MEM:
-        log_info(logger, "Recibido READ_MEM desde CPU");
-        // recibir dirección + tamaño, devolver contenido
-        break;
+        case OP_WRITE_MEM:
+            log_info(logger, "Recibido WRITE_MEM desde CPU");
+            // recibir dirección + tamaño + buffer, escribir y responder OK
+            break;
 
-    case OP_WRITE_MEM:
-        log_info(logger, "Recibido WRITE_MEM desde CPU");
-        // recibir dirección + tamaño + buffer, escribir y responder OK
-        break;
-
-    default:
-        log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
-        break;
+        default:
+            log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
+            break;
+        }
     }
 
     // Se cierra la conexión con el cpu
@@ -36,9 +44,28 @@ void atenderCpu(void *void_args)
     free(socket_cpu_mem);
 }
 
+void execution_context(int socket)
+{
+    // recibir PID:
+    t_paquete *paquete_recv = malloc(sizeof(t_paquete));
+    crear_buffer(paquete_recv);
+    recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
+    recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+
+    uint32_t PID;
+    PID = buffer_read_uint32(paquete_recv->buffer);
+    eliminar_paquete(paquete_recv);
+
+    // Buscar PC en la memoria y devolverlo
+    t_PCB *pcb_aux = safe_pcb_get(PID);
+
+    send(socket, &pcb_aux->PC, SIZEOF_UINT32, 0);
+}
+
 void get_instruction(int socket)
 {
-    // // CPU NOS MANDA, PID, PC.
+    // CPU NOS MANDA, PID, PC.
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
     recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
@@ -66,4 +93,21 @@ void get_instruction(int socket)
     char **args = string_n_split(instruction, 2, " ");
     log_info(logger, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s> <%s>", PID, PC, args[0], args[1]); // log obligatorio
     // Preguntar si este log está bien, creo que voy a tener que "decodificarlo" primero :[
+}
+
+void update_context(int socket_cpu_mem)
+{
+    t_paquete *paquete_recv = malloc(sizeof(t_paquete));
+    crear_buffer(paquete_recv);
+    
+    recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
+    recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+
+    uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
+    uint32_t PC = buffer_read_uint32(paquete_recv->buffer);
+    eliminar_paquete(paquete_recv);
+    
+    t_PCB * pcb_aux = safe_pcb_get(PID);
+    pcb_aux->PC = PC;
 }

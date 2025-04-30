@@ -17,7 +17,7 @@ void antender_kernel(){
     // enviar uint32_t respuesta = 0
         t_buffer *buffer_respuesta = buffer_create(sizeof(uint32_t));
         uint32_t respuesta = (uint32_t) OP_IO_COMPLETADA;
-        buffer_add_uint32(respuesta);
+        buffer_add_uint32(buffer_respuesta ,respuesta);
         buffer->offset= 0;
         enviar_buffer(buffer_respuesta, fd_kernel);
 

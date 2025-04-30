@@ -7,16 +7,13 @@ void cpu_escucha_kernel_dispatch(void *args)
     int *fd_ = (int *)args;
     while (1)
     {
-        log_trace(cpu_logger, "CPU ESPERA EL PID Y EL PC");
-        // Recibir el buffer( PID / PC) de kernel
-        t_buffer *buffer_received;
-        buffer_received = malloc(sizeof(t_buffer));
-        buffer_recv(*fd_, buffer_received);
-
-        // PID - PC
-        uint32_t PID = buffer_read_uint32(buffer_received);
-        uint32_t PC = buffer_read_uint32(buffer_received);
-        buffer_destroy(buffer_received);
+        log_trace(cpu_logger, "CPU ESPERA EL PID");
+        // Recibir el buffer( PID) de kernel
+        // PID
+        uint32_t PID;
+        uint32_t PC;
+        recv(*fd_, &PID, SIZEOF_UINT32, 0);
+        log_trace(cpu_logger, "<%d> RECIBIDO", PID);
 
         // Conectarse a memoria
         int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
@@ -29,11 +26,10 @@ void cpu_escucha_kernel_dispatch(void *args)
         // QUEDA PENDIENTE LA MMU
         while (!check_interrupt())
         {
-            instruccion = fetch(memoria_fd, PID, PC);
+            instruccion = fetch(memoria_fd, PID, &PC);
             decode_execute(instruccion, PID, &PC, fd_kernel_dispatch);
-            // update_context(memoria_fd, registro, pid, PC);
+            update_context(memoria_fd, PID, PC);
             log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
-            readline("> PARO EL PROGRAMA ");
         }
         close(memoria_fd);
     }
@@ -55,7 +51,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     switch (dic_instruction)
     {
     case OP_NOOP:
-        usleep(10000);
+        // No se hace nada
         break;
 
     case OP_WRITE_MEM:
@@ -98,7 +94,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
         log_warning(cpu_logger, "Código de operación desconocido");
         break;
     }
-    *PC++;
+    *PC = *PC + 1;
 }
 
 void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)

@@ -1,14 +1,13 @@
 #include "kernel_cpu.h"
 
-bool _is_free(void *element)
-{
-    t_CPU *cpu = (t_CPU *)element;
-
-    return cpu->pid_actual != -1;
-}
-
 t_CPU *get_free_cpu()
 {
+    bool _is_free(void *element)
+    {
+        t_CPU *cpu = (t_CPU *)element;
+        return cpu->pid_actual == -1;
+    }
+
     t_CPU *cpu = list_find(cpu_list, _is_free);
 
     return cpu;
@@ -37,20 +36,10 @@ void assign_cpu(t_PCB *pcb)
 
 void exec(t_PCB *pcb)
 {
-    // Mandarle PID y PC a cpu
+    // Mandarle PID a cpu
     uint32_t PID = pcb->PID;
-    uint32_t PC = pcb->PC;
     int *fd_ = pcb->exec_info.dispatch_fd;
-    // --------------------------------   Tamaño PL + Data
-    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * 3);
-
-    buffer_add_uint32(buffer_send, PID);
-    buffer_add_uint32(buffer_send, PC);
-    buffer_send->offset = 0;
-
-    enviar_buffer(buffer_send, *fd_);
-
-    buffer_destroy(buffer_send);
+    send(*fd_, &PID, SIZEOF_UINT32, 0);
 
     // Metricas
     temporal_resume(pcb->MT[EXEC]);
