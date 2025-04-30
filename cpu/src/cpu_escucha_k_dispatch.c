@@ -13,7 +13,7 @@ void cpu_escucha_kernel_dispatch(void *args)
         uint32_t PID;
         uint32_t PC;
         recv(*fd_, &PID, SIZEOF_UINT32, 0);
-        log_trace(cpu_logger,"<%d> RECIBIDO", PID);
+        log_trace(cpu_logger, "<%d> RECIBIDO", PID);
 
         // Conectarse a memoria
         int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
@@ -28,7 +28,7 @@ void cpu_escucha_kernel_dispatch(void *args)
         {
             instruccion = fetch(memoria_fd, PID, &PC);
             decode_execute(instruccion, PID, &PC, fd_kernel_dispatch);
-            // update_context(memoria_fd, registro, pid, PC);
+            update_context(memoria_fd, PID, PC);
             log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
         }
         close(memoria_fd);
@@ -94,7 +94,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
         log_warning(cpu_logger, "Código de operación desconocido");
         break;
     }
-    *PC++;
+    *PC = *PC + 1;
 }
 
 void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
