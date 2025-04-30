@@ -58,7 +58,7 @@ void execution_context(int socket)
     // Buscar PC en la memoria y devolverlo
     t_PCB *pcb_aux = safe_pcb_get(PID);
 
-    send(socket, &pcb_aux->PID, SIZEOF_UINT32, 0);
+    send(socket, &pcb_aux->PC, SIZEOF_UINT32, 0);
 }
 
 void get_instruction(int socket)

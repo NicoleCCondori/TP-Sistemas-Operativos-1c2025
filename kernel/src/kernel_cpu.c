@@ -39,7 +39,7 @@ void exec(t_PCB *pcb)
     // Mandarle PID a cpu
     uint32_t PID = pcb->PID;
     int *fd_ = pcb->exec_info.dispatch_fd;
-   send(*fd_, &PID, SIZEOF_UINT32, 0);
+    send(*fd_, &PID, SIZEOF_UINT32, 0);
 
     // Metricas
     temporal_resume(pcb->MT[EXEC]);
