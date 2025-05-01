@@ -23,18 +23,18 @@ void atenderCpu(void *void_args)
         case OP_UPDATE_CONTEXT:
             log_trace(logger, "Recibido UPDATE_CONTEXT de CPU");
             update_context(*socket_cpu_mem);
+            break;
         case OP_READ_MEM:
             log_info(logger, "Recibido READ_MEM desde CPU");
             // recibir dirección + tamaño, devolver contenido
             break;
-
         case OP_WRITE_MEM:
             log_info(logger, "Recibido WRITE_MEM desde CPU");
             // recibir dirección + tamaño + buffer, escribir y responder OK
             break;
 
         default:
-            log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
+            //log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
             break;
         }
     }
@@ -99,7 +99,7 @@ void update_context(int socket_cpu_mem)
 {
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
-    
+
     recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
     paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
     recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
@@ -107,7 +107,7 @@ void update_context(int socket_cpu_mem)
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
     uint32_t PC = buffer_read_uint32(paquete_recv->buffer);
     eliminar_paquete(paquete_recv);
-    
-    t_PCB * pcb_aux = safe_pcb_get(PID);
+
+    t_PCB *pcb_aux = safe_pcb_get(PID);
     pcb_aux->PC = PC;
 }
