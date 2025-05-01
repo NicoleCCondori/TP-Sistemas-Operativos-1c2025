@@ -142,10 +142,10 @@ void *atender_io(void *arg)
             }
             if (respuesta == OP_IO_COMPLETADA)
             {
+                pthread_cancel(pcb->IO_counting_thread);
                 pthread_mutex_lock(&pcb->process_mutex);
                 if (pcb->status == SUSP_BLOCKED)
                 {
-                    pthread_cancel(pcb->IO_counting_thread);
                     metrics_update(pcb, pcb->status, SUSP_READY);
                     pthread_mutex_lock(&mutex_suspended_list);
                     list_add(suspended_list, pcb);
