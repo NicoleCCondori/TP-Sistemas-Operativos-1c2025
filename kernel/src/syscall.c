@@ -79,7 +79,7 @@ void finalizar_proceso(t_PCB *pcb){     //checkear
 bool informar_finalizacion_a_memoria(uint32_t pid){
     t_paquete *paquete = crear_paquete(OP_FINALIZAR_PROC);
 
-    agregar_uint32_a_paquete(paquete, &pid, sizeof(uint32_t));
+    agregar_uint32_a_paquete(paquete, pid);
 
     enviar_paquete(paquete, fd_memoria);
     eliminar_paquete(paquete);

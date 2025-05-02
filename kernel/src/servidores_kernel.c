@@ -115,7 +115,7 @@ void *atender_io(void *arg)
 
             int respuesta = recibir_int_mensaje(direccion_io);
 
-            if (respuesta == NULL)
+            if (respuesta == -1)
             { 
                 // se corta la conexion ==> envio los porcesos a exit
                 log_error(kernel_logger, "Perdida de conexion");

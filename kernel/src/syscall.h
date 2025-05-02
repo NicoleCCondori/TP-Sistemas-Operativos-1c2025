@@ -17,6 +17,7 @@
 #include <utils/protocolo.h>
 #include <unistd.h> // Para usar la función sleep()
 #include <commons/string.h>
+#include <stdbool.h>
 
 extern int cant_io;
 extern int cant_cpu;
@@ -25,5 +26,8 @@ extern t_list *dispositivos_ios_conectados;
 void *counting_blocked_time(void *args);
 void syscall_io(t_PCB *pcb, char *io_name, uint32_t time);
 void finalizar_proceso(t_PCB *pcb);
+bool informar_finalizacion_a_memoria(uint32_t pid);
+void loggear_metricas_proceso(t_PCB *pcb);
+void destruir_pcb(t_PCB *pcb);
 #endif
 

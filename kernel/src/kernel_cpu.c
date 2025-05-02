@@ -55,7 +55,7 @@ void *atender_cpu(void *arg)
         // ssize_t bytes_recibidos = recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
         //t_paquete *paquete = recibir_paquete(*socket_connection);
         op_code = recibir_operacion(*socket_connection);
-        if (op_code == NULL)
+        if (op_code == -1)
         {
             // manejar desconexion TO DO
             break;
@@ -64,6 +64,7 @@ void *atender_cpu(void *arg)
         t_CPU *cpu = NULL;
         t_PCB *pcb = NULL;
         uint32_t pid = 0;
+        t_paquete *paquete = NULL;
 
         switch (op_code)
         {
@@ -74,7 +75,7 @@ void *atender_cpu(void *arg)
 
             pcb = get_pcb_pid(pid);
 
-            t_paquete *paquete = recibir_paquete(*socket_connection);
+            paquete = recibir_paquete(*socket_connection);
             char *io_name = leer_string_del_buffer(paquete->buffer);
             uint32_t io_time = leer_uint_32_del_buffer(paquete->buffer);
 
@@ -85,7 +86,7 @@ void *atender_cpu(void *arg)
             break;
 
         case OP_INIT_PROC:
-            t_paquete *paquete = recibir_paquete(*socket_connection);
+            paquete = recibir_paquete(*socket_connection);
             char *path = leer_string_del_buffer(paquete->buffer);
             int size = (int)leer_uint_32_del_buffer(paquete->buffer);
 

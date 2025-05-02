@@ -23,6 +23,9 @@
 #include "servidores_kernel.h"
 #include "syscall.h"    
 
+
+extern char *statuses[CANT_ESTADOS];
+
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
 typedef struct
