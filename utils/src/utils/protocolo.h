@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h> //para error del close
-
+#include <pthread.h>
 
 #define SIZEOF_UINT64 sizeof(uint64_t)
 #define SIZEOF_UINT32 sizeof(uint32_t)
@@ -118,6 +118,7 @@ typedef struct
     t_CPU exec_info;
     //Indica el tiempo que hara uso de una io
     uint32_t tiempo_bloqueado;
+    pthread_t IO_counting_thread;
 } t_PCB;
 
 typedef struct

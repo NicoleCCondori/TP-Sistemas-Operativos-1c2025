@@ -46,12 +46,13 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     }
     else
     {   
-        metrics_update(pcb, EXEC, BLOCKED);
-        pcb->tiempo_bloqueado = time;   //en principio no veo necesidad de usar mutex para esta instruccion
-        queue_push(io_module->cola_bloqueados, pcb);
-        sem_post(&io_module->signal_in_queue);
         pthread_t blocked_counting;
         pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
+        metrics_update(pcb, EXEC, BLOCKED);
+        pcb->tiempo_bloqueado = time;   //en principio no veo necesidad de usar mutex para esta instruccion
+        pcb->IO_counting_thread = blocked_counting;
+        queue_push(io_module->cola_bloqueados, pcb);
+        sem_post(&io_module->signal_in_queue);
         pthread_detach(blocked_counting);
     }
 }
