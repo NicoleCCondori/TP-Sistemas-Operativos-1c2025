@@ -23,19 +23,24 @@ void *conexiones_io()
     fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
 
+    op_codigo_t codigo;
     while (1)
     {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
 
-        t_paquete *paquete = recibir_paquete(fd_io);
-
-        if (paquete->op_code != HANDSHAKE)
+        codigo = recibir_operacion(fd_io);
+        
+        if (codigo!= HANDSHAKE)
         {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
             continue; // vuelve al inicio del while
         }
 
+        t_paquete *paquete = recibir_paquete(fd_io);
+        paquete->buffer->offset = 0;
+
         char *nombre_io = leer_string_del_buffer(paquete->buffer);
+
         int modulo = leer_int_del_buffer(paquete->buffer);
         if (modulo != IO_MODULO)
         {
@@ -104,16 +109,14 @@ void *atender_io(void *arg)
             buffer_add_uint32(buffer, pid);
             buffer_add_uint32(buffer, time);
             buffer->offset = 0;
+
             int direccion_io = io_module->socket_fd;
             enviar_buffer(buffer, direccion_io);
 
-            uint32_t respuesta;
-            t_buffer *buffer_respuesta = recibir_buffer(direccion_io);
-            respuesta = leer_uint_32_del_buffer(buffer_respuesta);
+            int respuesta = recibir_int_mensaje(direccion_io);
 
-            if (buffer_respuesta == NULL)
-            { //==0?? para caida de conexion
-
+            if (respuesta == NULL)
+            { 
                 // se corta la conexion ==> envio los porcesos a exit
                 log_error(kernel_logger, "Perdida de conexion");
                 metrics_update(pcb, pcb->status, EXIT);
@@ -136,11 +139,10 @@ void *atender_io(void *arg)
                 free(io_module);
 
                 buffer_destroy(buffer);
-                buffer_destroy(buffer_respuesta);
 
                 pthread_exit(NULL);
             }
-            if (respuesta == OP_IO_COMPLETADA)
+            if (respuesta == 0)
             {
                 pthread_cancel(pcb->IO_counting_thread);
                 pthread_mutex_lock(&pcb->process_mutex);
@@ -171,7 +173,6 @@ void *atender_io(void *arg)
             }
 
             buffer_destroy(buffer);
-            buffer_destroy(buffer_respuesta);
         }
     }
 }

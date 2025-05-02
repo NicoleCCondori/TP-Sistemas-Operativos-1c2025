@@ -42,7 +42,7 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     dispositivo_io_t *io_module = NULL;
     if ((io_module = dictionary_get(io_dict, io_name)) == NULL)
     {
-        // No se encontró la IO, el proceso se termina
+        finalizar_proceso(pcb);
     }
     else
     {   
@@ -57,4 +57,68 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     }
 }
 
+void finalizar_proceso(t_PCB *pcb){     //checkear
+    bool exito = informar_finalizacion_a_memoria(pcb->PID);   //TODO: no me queda claro si alcanza con mandar el pid (deberia enviar a memoria y esperar confirmacion)
+    
+    if(!exito){ //no estoy seguro que se hace en este caso (despues consultar)
+        log_warning(kernel_logger,"Reintentando finalizacion del proceso PID <%d>", pcb->PID);
+        finalizar_proceso(pcb);
+        return;
+    }
 
+    metrics_update(pcb, pcb->status, EXIT); //cambio estado
+    sem_post(&signal_ready_suspend);  //esto ya soluciona si no hay suspendidos pasa a la cola de new
+
+    loggear_metricas_proceso(pcb);  
+    
+    //destruir_pcb(pcb);  //TO DO
+
+    
+}
+
+bool informar_finalizacion_a_memoria(uint32_t pid){
+    t_paquete *paquete = crear_paquete(OP_FINALIZAR_PROC);
+
+    agregar_uint32_a_paquete(paquete, &pid, sizeof(uint32_t));
+
+    enviar_paquete(paquete, fd_memoria);
+    eliminar_paquete(paquete);
+    
+    int confirmacion = recibir_int_mensaje(fd_memoria);
+    if(confirmacion != 0){
+        
+        log_info(kernel_logger, "Error: Memoria no pudo confirmar la finalizacion del proceso");
+        //que hacer en este caso???
+        return false;
+    }
+    log_info(kernel_logger, "Memoria confirma la finalizacion del proceso PID <%d>", pid);
+    return true;
+}
+
+void loggear_metricas_proceso(t_PCB *pcb){
+    char* linea = string_new();
+    string_append_with_format(&linea, "## (<%d>) - Métricas de estado: ", pcb->PID);
+    for(int i = 0; i< CANT_ESTADOS ; i++){
+        temporal_stop(pcb->MT[i]);
+
+        double tiempo_segundos = (double) temporal_gettime(pcb->MT[i])/1000.0;
+
+        string_append_with_format(&linea, "%s (%d) (%.3f)", statuses[i],pcb->ME[i],  tiempo_segundos);
+        if (i< CANT_ESTADOS -1){
+            string_append(&linea, ", ");
+        }
+    }
+
+    log_info(kernel_logger, "%s", linea);
+    free(linea);
+}
+
+void destruir_pcb(t_PCB *pcb){
+    
+    free(pcb->file_path);
+    for (int i = 0; i < CANT_ESTADOS; i++) {
+        temporal_destroy(pcb->MT[i]);
+    }
+    pthread_mutex_destroy(&(pcb->process_mutex));
+    free(pcb);
+}

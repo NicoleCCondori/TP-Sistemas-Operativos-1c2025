@@ -49,17 +49,17 @@ void exec(t_PCB *pcb)
 void *atender_cpu(void *arg)
 {
     int *socket_connection = (int *)arg;
-    uint8_t op_code;
+    int op_code;  //seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
     while (1)
     {
         // ssize_t bytes_recibidos = recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
-        t_paquete *paquete = recibir_paquete(*socket_connection);
-        if (paquete == NULL)
+        //t_paquete *paquete = recibir_paquete(*socket_connection);
+        op_code = recibir_operacion(*socket_connection);
+        if (op_code == NULL)
         {
-            // manejar desconexion
+            // manejar desconexion TO DO
             break;
         }
-        op_code = paquete->op_code;
 
         t_CPU *cpu = NULL;
         t_PCB *pcb = NULL;
@@ -73,6 +73,8 @@ void *atender_cpu(void *arg)
             pid = cpu->pid_actual;
 
             pcb = get_pcb_pid(pid);
+
+            t_paquete *paquete = recibir_paquete(*socket_connection);
             char *io_name = leer_string_del_buffer(paquete->buffer);
             uint32_t io_time = leer_uint_32_del_buffer(paquete->buffer);
 
@@ -83,6 +85,7 @@ void *atender_cpu(void *arg)
             break;
 
         case OP_INIT_PROC:
+            t_paquete *paquete = recibir_paquete(*socket_connection);
             char *path = leer_string_del_buffer(paquete->buffer);
             int size = (int)leer_uint_32_del_buffer(paquete->buffer);
 
@@ -108,13 +111,9 @@ void *atender_cpu(void *arg)
         case OP_EXIT:
             cpu = get_cpu_fd(*socket_connection);
             pid = cpu->pid_actual;
-
             pcb = get_pcb_pid(pid);
 
-            pthread_mutex_lock(&pcb->process_mutex);
-            metrics_update(pcb, pcb->status, EXIT); // uso esto; ver de cambiar la funcion
-            pthread_mutex_unlock(&pcb->process_mutex);
-            //
+            finalizar_proceso(pcb);
 
             log_info(kernel_logger, "## (%d) - Finaliza el proceso", pid);
 

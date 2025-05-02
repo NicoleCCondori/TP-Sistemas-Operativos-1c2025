@@ -22,6 +22,9 @@ void *atenderKernel(void *void_args)
     {
         log_trace(logger, "Recibido FINALIZAR_PROC ");
         finalizar_proceso(*socket_kernel_mem);
+        //envio confirmacion de operacion
+        int confirmacion = 0;
+        enviar_int_mensaje(confirmacion,socket_kernel_mem);
         break;
     }
 
