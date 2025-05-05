@@ -115,6 +115,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         list_add(ready_list, new_pcb);
         pthread_mutex_unlock(&mutex_ready_list);
         sem_post(&signal_ready);
+        sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         // Enviar el proceso a la cola READY.
         switch (new_pcb->status)
         {
@@ -151,10 +152,11 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
 {
     temporal_stop(pcb->MT[THEN]);
     pcb->status = NOW;
-
     if (THEN == EXEC)
-    {
+    {   
+        temporal_stop(pcb->exec_time);
         pcb->prior_estimation = estimate(pcb); // Se actualiza su previa estimación.
+        pcb->last_exec_time = temporal_gettime(pcb->exec_time); // Lo que realmente ejecutó en CPU la ráfaga anterior
         temporal_destroy(pcb->exec_time);
         pcb->exec_time = temporal_create();
         temporal_stop(pcb->exec_time); // Para devolver su tiempo de ejecución a 0
