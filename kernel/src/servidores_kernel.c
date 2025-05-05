@@ -29,8 +29,8 @@ void *conexiones_io()
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
 
         codigo = recibir_operacion(fd_io);
-        
-        if (codigo!= HANDSHAKE)
+
+        if (codigo != HANDSHAKE)
         {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
             continue; // vuelve al inicio del while
@@ -63,7 +63,18 @@ void *conexiones_io()
 
         pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
         list_add(dispositivos_ios_conectados, nueva_io);
-        dictionary_put(io_dict, nueva_io->nombre, nueva_io);
+        // Modificar acá
+        if (dictionary_get(io_dict, nueva_io->nombre) == NULL) // El IO no existe en sistema
+        {
+            t_list *list = list_create();
+            list_add(list, nueva_io);
+            dictionary_put(io_dict, nueva_io->nombre, list);
+        }
+        else
+        {
+            list_add(dictionary_get(io_dict, nueva_io->nombre), nueva_io);
+        }
+        
         pthread_mutex_unlock(&mutex_lista_ios);
 
         eliminar_paquete(paquete);
@@ -116,7 +127,7 @@ void *atender_io(void *arg)
             int respuesta = recibir_int_mensaje(direccion_io);
 
             if (respuesta == -1)
-            { 
+            {
                 // se corta la conexion ==> envio los porcesos a exit
                 log_error(kernel_logger, "Perdida de conexion");
                 metrics_update(pcb, pcb->status, EXIT);
