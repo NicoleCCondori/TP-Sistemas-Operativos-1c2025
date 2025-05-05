@@ -41,9 +41,7 @@ void exec(t_PCB *pcb)
     int *fd_ = pcb->exec_info.dispatch_fd;
     send(*fd_, &PID, SIZEOF_UINT32, 0);
 
-    // Metricas
-    temporal_resume(pcb->MT[EXEC]);
-    pcb->ME[EXEC]++;
+    temporal_resume(pcb->exec_time);
 }
 
 void *atender_cpu(void *arg)

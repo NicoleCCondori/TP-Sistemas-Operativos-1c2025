@@ -113,7 +113,8 @@ typedef struct
     t_temporal *MT[CANT_ESTADOS];
     // Para estimar
     uint32_t prior_estimation;
-    uint32_t last_exec_time;
+    t_temporal *exec_time;
+    int64_t last_exec_time;
     // Sobre la CPU que lo está ejecutando
     t_CPU exec_info;
     //Indica el tiempo que hara uso de una io

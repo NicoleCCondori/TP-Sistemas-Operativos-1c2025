@@ -54,9 +54,10 @@ void iniciar_configs()
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_DISPATCH");
     PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_INTERRUPT");
     PUERTO_ESCUCHA_IO = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_IO");
-    ALGORITMO_PLANIFICACION = config_get_string_value(kernel_config, "ALGORITMO_PLANIFICACION");
-    ALGORITMO_COLA_NEW = config_get_string_value(kernel_config, "ALGORITMO_COLA_NEW");
+    ALGORITMO_PLANIFICACION = config_get_string_value(kernel_config, "ALGORITMO_INGRESO_A_READY");
+    ALGORITMO_COLA_NEW = config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
     ALFA = config_get_double_value(kernel_config, "ALFA"); // CHEQUEAR A FUTURO SI CONVIENE QUE SEA INT, SINO CAMBIAR Y DEJAR TODO STRING
+    ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     LOG_LEVEL = config_get_string_value(kernel_config, "LOG_LEVEL");
 }
@@ -187,7 +188,7 @@ void exec_pcb(void)
             pcb = list_remove(ready_list, 0);
             pthread_mutex_lock(&mutex_exec_list);
             t_PCB *pcb_max_time_exec = max_time_in_exec();
-            // Habría que restarle la ejecución actual del proceso.
+            // Si hay un proceso con menor tiempo de exec.
             if (estimate(pcb_max_time_exec) > estimate(pcb))
             {
                 metrics_update(pcb, READY, EXEC);
@@ -206,7 +207,7 @@ void exec_pcb(void)
             pthread_mutex_unlock(&mutex_exec_list);
             pthread_mutex_unlock(&mutex_ready_list);
             break;
-        default:
+        default: // Es un FIFO o SJF
             sem_wait(&signal_cpu_available);
             pthread_mutex_lock(&mutex_ready_list);
             pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
@@ -219,12 +220,6 @@ void exec_pcb(void)
             break;
         }
     }
-}
-
-int estimate(t_PCB *pcb)
-{
-    // Falta la primera estimación en el enunciado
-    return ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation;
 }
 
 bool _lesser_size(void *a, void *b)

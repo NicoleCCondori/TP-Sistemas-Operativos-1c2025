@@ -56,6 +56,10 @@ t_PCB *init_process(char *path, int size)
         temporal_stop(new_pcb->MT[i]);
     }
 
+    new_pcb->prior_estimation = ESTIMACION_INICIAL;
+    new_pcb->exec_time = temporal_create();
+    temporal_stop(new_pcb->exec_time);
+
     pthread_mutex_lock(&mutex_new_list);
     list_add(procesos_cargados, new_pcb);
     new_pcb->status = NEW;
@@ -148,11 +152,38 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
     temporal_stop(pcb->MT[THEN]);
     pcb->status = NOW;
 
-    
-    if (NOW != EXIT) {
+    if (THEN == EXEC)
+    {
+        pcb->prior_estimation = estimate(pcb); // Se actualiza su previa estimación.
+        temporal_destroy(pcb->exec_time);
+        pcb->exec_time = temporal_create();
+        temporal_stop(pcb->exec_time); // Para devolver su tiempo de ejecución a 0
+    }
+    if (NOW != EXIT)
+    {
         pcb->ME[NOW]++;
         temporal_resume(pcb->MT[NOW]);
     }
-    
+
     log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, statuses[THEN], statuses[NOW]);
+}
+
+int estimate(t_PCB *pcb)
+{
+    // Falta la primera estimación en el enunciado
+    int cant_exec = pcb->ME[EXEC];
+    if (cant_exec > 1)
+    {
+        return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
+    }
+    if (cant_exec == 1)
+    {
+        return ESTIMACION_INICIAL - temporal_gettime(pcb->exec_time);
+    }
+    if (cant_exec == 0)
+    {
+        return ESTIMACION_INICIAL;
+    }
+    // Nunca tendría que llegar acá, pero para que saque el warning...
+    return 0;
 }

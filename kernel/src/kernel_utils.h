@@ -80,6 +80,7 @@ extern char *PUERTO_ESCUCHA_IO;
 extern char *ALGORITMO_PLANIFICACION;
 extern char *ALGORITMO_COLA_NEW;
 extern double ALFA;
+extern int ESTIMACION_INICIAL;
 extern int TIEMPO_SUSPENSION;
 extern char *LOG_LEVEL;
 
@@ -108,6 +109,7 @@ t_PCB *init_process(char *path, int size);
  * */
 t_CPU *get_cpu(int PID);
 void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
+int estimate(t_PCB *pcb);
 
 // mutex
 extern pthread_mutex_t mutex_lista_ios;
