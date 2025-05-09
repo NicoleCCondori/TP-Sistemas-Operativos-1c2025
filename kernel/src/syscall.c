@@ -35,9 +35,10 @@ void *counting_blocked_time(void *args)
     return NULL;
 }
 
-bool _lesser_processes(void *a, void *b){
-    dispositivo_io_t *io_a = (dispositivo_io_t*)a;
-    dispositivo_io_t *io_b = (dispositivo_io_t*)b;
+bool _lesser_processes(void *a, void *b)
+{
+    dispositivo_io_t *io_a = (dispositivo_io_t *)a;
+    dispositivo_io_t *io_b = (dispositivo_io_t *)b;
 
     return queue_size(io_a->cola_bloqueados) < queue_size(io_b->cola_bloqueados);
 }
@@ -47,9 +48,9 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     // nota: se podria agregar el log de cambio de estado en esta funcion
     //  Buscar el IO solicitado
     dispositivo_io_t *io_module = NULL;
-    t_list *list = dictionary_get(io_dict, io_name);
+    io_module = dictionary_get(io_dict, io_name);
 
-    if (list == NULL)
+    if (io_module == NULL)
     {
         finalizar_proceso(pcb);
     }
@@ -58,10 +59,6 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
         pthread_t blocked_counting;
         pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
         metrics_update(pcb, EXEC, BLOCKED);
-       
-        // Seleccionar una IO, la que tenga menos procesos esperándola.
-        t_list *aux_list = list_sorted(list, _lesser_processes);
-        io_module = list_get(aux_list, 0);
 
         pcb->tiempo_bloqueado = time; // en principio no veo necesidad de usar mutex para esta instruccion
         pcb->IO_counting_thread = blocked_counting;
