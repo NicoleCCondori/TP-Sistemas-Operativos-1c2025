@@ -50,31 +50,36 @@ void *conexiones_io()
 
         log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
 
-        dispositivo_io_t *nueva_io = malloc(sizeof(dispositivo_io_t));
-        nueva_io->nombre = nombre_io;
-        nueva_io->socket_fd = fd_io;
-        nueva_io->cola_bloqueados = queue_create();
-        nueva_io->esta_libre = true;
-        sem_init(&nueva_io->signal_in_queue, 0, 0);
-        pthread_mutex_init(&nueva_io->mutex_cola, NULL);
+        dispositivo_io_t *nueva_io = dictionary_get(io_dict, nombre_io);
+        IO_t *io_info = malloc(sizeof(IO_t));
+        io_info->nombre = nombre_io;
+        io_info->socket_fd = fd_io;
 
-        int respuesta = 0; // 0 = handshake OK
-        send(fd_io, &respuesta, sizeof(int), 0);
-
-        pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
-        list_add(dispositivos_ios_conectados, nueva_io);
-        // Modificar acá
-        if (dictionary_get(io_dict, nueva_io->nombre) == NULL) // El IO no existe en sistema
+        if (nueva_io == NULL) // El IO no existe en sistema
         {
-            t_list *list = list_create();
-            list_add(list, nueva_io);
-            dictionary_put(io_dict, nueva_io->nombre, list);
+            nueva_io = malloc(sizeof(dispositivo_io_t));
+
+            nueva_io->cola_IO_dispositivos = queue_create();
+            queue_push(nueva_io->cola_IO_dispositivos, io_info);
+            nueva_io->cola_bloqueados = queue_create();
+            sem_init(&nueva_io->signal_in_queue, 0, 0);
+            pthread_mutex_init(&nueva_io->mutex_cola, NULL); // Este no creo que sirva.
+            sem_init(&nueva_io->signal_free_IO, 0, 1);
+
+            int respuesta = 0; // 0 = handshake OK
+            send(fd_io, &respuesta, sizeof(int), 0);
+
+            pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
+            list_add(dispositivos_ios_conectados, nueva_io);
+
+            dictionary_put(io_dict, nombre_io, nueva_io);
         }
         else
         {
-            list_add(dictionary_get(io_dict, nueva_io->nombre), nueva_io);
+            queue_push(nueva_io->cola_IO_dispositivos, io_info);
+            sem_post(nueva_io->signal_free_IO);
         }
-        
+
         pthread_mutex_unlock(&mutex_lista_ios);
 
         eliminar_paquete(paquete);

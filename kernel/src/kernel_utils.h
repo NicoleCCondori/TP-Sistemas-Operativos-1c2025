@@ -21,8 +21,7 @@
 #include <unistd.h> // Para usar la función sleep()
 #include "kernel_cpu.h"
 #include "servidores_kernel.h"
-#include "syscall.h"    
-
+#include "syscall.h"
 
 extern char *statuses[CANT_ESTADOS];
 
@@ -32,12 +31,16 @@ typedef struct
 {
     char *nombre;
     int socket_fd;
-    t_queue *cola_bloqueados; // procesos bloqueados esperando esta IO
-    bool esta_libre;          // tambien se podria verificar si la cola esta vacia????
+} IO_t;
+
+typedef struct
+{
+    t_queue *cola_bloqueados;
+    t_queue *cola_IO_dispositivos;
+    sem_t signal_free_IO;
     sem_t signal_in_queue;
     pthread_mutex_t mutex_cola;
 } dispositivo_io_t;
-
 typedef struct
 {
     int pid;
