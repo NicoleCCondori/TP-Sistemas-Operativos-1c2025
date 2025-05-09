@@ -23,28 +23,33 @@ void *conexiones_io()
     fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
 
-    op_codigo_t codigo;
+    int codigo;
     while (1)
     {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
 
+<<<<<<< HEAD
         codigo = recibir_operacion(fd_io);
 
         if (codigo != HANDSHAKE)
+=======
+        codigo = recibir_int_mensaje(fd_io);
+        
+        if (codigo!= IO_MODULO)
+>>>>>>> main
         {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
             continue; // vuelve al inicio del while
         }
 
-        t_paquete *paquete = recibir_paquete(fd_io);
-        paquete->buffer->offset = 0;
+        log_info(kernel_logger, "HANDSHAKE recibido.");
 
-        char *nombre_io = leer_string_del_buffer(paquete->buffer);
 
-        int modulo = leer_int_del_buffer(paquete->buffer);
-        if (modulo != IO_MODULO)
+        char *nombre_io = recibir_mensaje_string(fd_io);
+
+        if (nombre_io == NULL || strlen(nombre_io) == 0)
         {
-            log_error(kernel_logger, "El módulo no corresponde a un IO.");
+            log_error(kernel_logger, "Error al recibir nombre IO.");
             continue;
         }
 
@@ -55,9 +60,14 @@ void *conexiones_io()
         io_info->nombre = nombre_io;
         io_info->socket_fd = fd_io;
 
+<<<<<<< HEAD
         if (nueva_io == NULL) // El IO no existe en sistema
         {
             nueva_io = malloc(sizeof(dispositivo_io_t));
+=======
+        int respuesta = 0;
+        enviar_int_mensaje(respuesta, fd_io);
+>>>>>>> main
 
             nueva_io->cola_IO_dispositivos = queue_create();
             queue_push(nueva_io->cola_IO_dispositivos, io_info);
@@ -86,7 +96,14 @@ void *conexiones_io()
 
         nueva_io->cant++;
 
+<<<<<<< HEAD
         eliminar_paquete(paquete);
+=======
+
+        pthread_t hilo_io;
+        pthread_create(&hilo_io, NULL, atender_io, nueva_io);
+        pthread_detach(hilo_io);
+>>>>>>> main
     }
 }
 
