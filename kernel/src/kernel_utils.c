@@ -196,6 +196,9 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
     io_module->cant--;
     if (io_module->cant == 0)
     {
+        pthread_mutex_lock(&mutex_lista_ios);
+        dictionary_remove(io_dict, io->nombre);
+        pthread_mutex_unlock(&mutex_lista_ios);
         // No quedan más dispositovos de IO, libero todo.
         while (!queue_is_empty(io_module->cola_bloqueados))
         {
@@ -206,7 +209,6 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
             }
         }
         queue_destroy(io_module->cola_bloqueados);
-        dictionary_remove(io_dict, io->nombre);
         pthread_cancel(io_module->thread);
         free(io_module);
         free(io);

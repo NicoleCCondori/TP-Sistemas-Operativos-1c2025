@@ -48,7 +48,9 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     // nota: se podria agregar el log de cambio de estado en esta funcion
     //  Buscar el IO solicitado
     dispositivo_io_t *io_module = NULL;
+    pthread_mutex_lock(&mutex_lista_ios);
     io_module = dictionary_get(io_dict, io_name);
+    pthread_mutex_unlock(&mutex_lista_ios);
 
     if (io_module == NULL)
     {

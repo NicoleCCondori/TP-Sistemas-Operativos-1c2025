@@ -70,9 +70,8 @@ void *conexiones_io()
             send(fd_io, &respuesta, sizeof(int), 0);
 
             pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
-            list_add(dispositivos_ios_conectados, nueva_io);
-
             dictionary_put(io_dict, nombre_io, nueva_io);
+            pthread_mutex_unlock(&mutex_lista_ios);
 
             pthread_t hilo_io;
             nueva_io->thread = hilo_io;
@@ -86,7 +85,6 @@ void *conexiones_io()
         }
 
         nueva_io->cant++;
-        pthread_mutex_unlock(&mutex_lista_ios);
 
         eliminar_paquete(paquete);
     }
