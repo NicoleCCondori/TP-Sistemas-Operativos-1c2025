@@ -28,9 +28,15 @@ void *conexiones_io()
     {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
 
+<<<<<<< HEAD
+        codigo = recibir_operacion(fd_io);
+
+        if (codigo != HANDSHAKE)
+=======
         codigo = recibir_int_mensaje(fd_io);
         
         if (codigo!= IO_MODULO)
+>>>>>>> main
         {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
             continue; // vuelve al inicio del while
@@ -49,26 +55,55 @@ void *conexiones_io()
 
         log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
 
-        dispositivo_io_t *nueva_io = malloc(sizeof(dispositivo_io_t));
-        nueva_io->nombre = nombre_io;
-        nueva_io->socket_fd = fd_io;
-        nueva_io->cola_bloqueados = queue_create();
-        nueva_io->esta_libre = true;
-        sem_init(&nueva_io->signal_in_queue, 0, 0);
-        pthread_mutex_init(&nueva_io->mutex_cola, NULL);
+        dispositivo_io_t *nueva_io = dictionary_get(io_dict, nombre_io);
+        IO_t *io_info = malloc(sizeof(IO_t));
+        io_info->nombre = nombre_io;
+        io_info->socket_fd = fd_io;
 
+<<<<<<< HEAD
+        if (nueva_io == NULL) // El IO no existe en sistema
+        {
+            nueva_io = malloc(sizeof(dispositivo_io_t));
+=======
         int respuesta = 0;
         enviar_int_mensaje(respuesta, fd_io);
+>>>>>>> main
 
-        pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
-        list_add(dispositivos_ios_conectados, nueva_io);
-        dictionary_put(io_dict, nueva_io->nombre, nueva_io);
-        pthread_mutex_unlock(&mutex_lista_ios);
+            nueva_io->cola_IO_dispositivos = queue_create();
+            queue_push(nueva_io->cola_IO_dispositivos, io_info);
+            nueva_io->cola_bloqueados = queue_create();
+            sem_init(&nueva_io->signal_in_queue, 0, 0);
+            pthread_mutex_init(&nueva_io->mutex_cola, NULL); // Este no creo que sirva.
+            sem_init(&nueva_io->signal_free_IO, 0, 1);
 
+            int respuesta = 0; // 0 = handshake OK
+            send(fd_io, &respuesta, sizeof(int), 0);
+
+            pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
+            dictionary_put(io_dict, nombre_io, nueva_io);
+            pthread_mutex_unlock(&mutex_lista_ios);
+
+            pthread_t hilo_io;
+            nueva_io->thread = hilo_io;
+            pthread_create(&hilo_io, NULL, atender_io, nueva_io);
+            pthread_detach(hilo_io);
+        }
+        else
+        {
+            queue_push(nueva_io->cola_IO_dispositivos, io_info);
+            sem_post(&nueva_io->signal_free_IO);
+        }
+
+        nueva_io->cant++;
+
+<<<<<<< HEAD
+        eliminar_paquete(paquete);
+=======
 
         pthread_t hilo_io;
         pthread_create(&hilo_io, NULL, atender_io, nueva_io);
         pthread_detach(hilo_io);
+>>>>>>> main
     }
 }
 
@@ -88,6 +123,71 @@ int connect_to_memory()
     }
 }
 
+void io_response(void *args)
+{
+    procesar_io *arguments = (procesar_io *)args;
+
+    t_PCB *pcb = arguments->pcb;
+    IO_t *io = arguments->io_t;
+    dispositivo_io_t *io_module = arguments->dispositivo_io;
+    free(arguments); // REVISAR ESTO!!!
+
+    t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 2);
+    uint32_t pid = pcb->PID;
+    uint32_t time = pcb->tiempo_bloqueado;
+    buffer_add_uint32(buffer, pid);
+    buffer_add_uint32(buffer, time);
+    buffer->offset = 0;
+
+    int direccion_io = io->socket_fd;
+    enviar_buffer(buffer, direccion_io);
+
+    int respuesta = recibir_int_mensaje(direccion_io);
+
+    if (respuesta == -1)
+    {
+        // se corta la conexion ==> envio el proceso a exit - Falta implementar
+        log_error(kernel_logger, "Perdida de conexion");
+        metrics_update(pcb, pcb->status, EXIT);
+
+        // cerrar el socket del IO y eliminar IO
+        manejar_desconexion_io(io_module, io);
+    }
+    if (respuesta == 0)
+    {
+        queue_push(io_module->cola_IO_dispositivos, io); // Vuelve a estar disponible el IO
+        sem_post(&io_module->signal_free_IO);
+        pthread_cancel(pcb->IO_counting_thread);
+        pthread_mutex_lock(&pcb->process_mutex);
+        if (pcb->status == SUSP_BLOCKED)
+        {
+            metrics_update(pcb, pcb->status, SUSP_READY);
+            pthread_mutex_lock(&mutex_suspended_list);
+            list_add(suspended_list, pcb);
+            pthread_mutex_unlock(&mutex_suspended_list);
+            sem_post(&signal_ready_suspend);
+        }
+        else
+        {
+            metrics_update(pcb, pcb->status, READY);
+
+            pthread_mutex_lock(&mutex_ready_list);
+            list_add(ready_list, pcb);
+            pthread_mutex_unlock(&mutex_ready_list);
+            sem_post(&signal_ready);
+            // Log obligatorio
+            log_info(kernel_logger, "## (<%d>) finalizó IO y pasa a READY", pcb->PID);
+        }
+        pthread_mutex_unlock(&pcb->process_mutex);
+    }
+    else
+    {
+        log_error(kernel_logger, "La respuesta de IO fue rara");
+    }
+
+    buffer_destroy(buffer);
+}
+
 void *atender_io(void *arg)
 {
     dispositivo_io_t *io_module = (dispositivo_io_t *)arg;
@@ -95,82 +195,20 @@ void *atender_io(void *arg)
     while (1)
     {
         sem_wait(&io_module->signal_in_queue);
-        pthread_mutex_lock(&io_module->mutex_cola);
+        sem_wait(&io_module->signal_free_IO);
+        pthread_mutex_lock(&io_module->mutex_cola); // Hace falta? Debatir.
         t_PCB *pcb = queue_pop(io_module->cola_bloqueados);
+        IO_t *io = queue_pop(io_module->cola_IO_dispositivos);
+        pcb->io_fd = io->socket_fd;
         pthread_mutex_unlock(&io_module->mutex_cola);
 
-        if (pcb != NULL)
-        { // si el codigo esta bien no hay razon para verificar, nunca esta de mas
-            t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 2);
-            uint32_t pid = pcb->PID;
-            uint32_t time = pcb->tiempo_bloqueado;
-            buffer_add_uint32(buffer, pid);
-            buffer_add_uint32(buffer, time);
-            buffer->offset = 0;
+        procesar_io *arguments = malloc(sizeof(procesar_io));
+        arguments->pcb = pcb;
+        arguments->dispositivo_io = io_module;
+        arguments->io_t = io;
 
-            int direccion_io = io_module->socket_fd;
-            enviar_buffer(buffer, direccion_io);
-
-            int respuesta = recibir_int_mensaje(direccion_io);
-
-            if (respuesta == -1)
-            { 
-                // se corta la conexion ==> envio los porcesos a exit
-                log_error(kernel_logger, "Perdida de conexion");
-                metrics_update(pcb, pcb->status, EXIT);
-
-                // cerrar el socket del IO y eliminar IO
-                dictionary_remove(io_dict, io_module->nombre);
-                pthread_mutex_lock(&io_module->mutex_cola);
-                while (!queue_is_empty(io_module->cola_bloqueados))
-                {
-                    t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
-                    if (pcb_en_cola != NULL)
-                    {
-                        metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
-                    }
-                }
-                pthread_mutex_unlock(&io_module->mutex_cola);
-                queue_destroy(io_module->cola_bloqueados);
-                sem_destroy(&io_module->signal_in_queue);
-                close(io_module->socket_fd);
-                free(io_module);
-
-                buffer_destroy(buffer);
-
-                pthread_exit(NULL);
-            }
-            if (respuesta == 0)
-            {
-                pthread_cancel(pcb->IO_counting_thread);
-                pthread_mutex_lock(&pcb->process_mutex);
-                if (pcb->status == SUSP_BLOCKED)
-                {
-                    metrics_update(pcb, pcb->status, SUSP_READY);
-                    pthread_mutex_lock(&mutex_suspended_list);
-                    list_add(suspended_list, pcb);
-                    pthread_mutex_unlock(&mutex_suspended_list);
-                    sem_post(&signal_ready_suspend);
-                }
-                else
-                {
-                    metrics_update(pcb, pcb->status, READY);
-
-                    pthread_mutex_lock(&mutex_ready_list);
-                    list_add(ready_list, pcb);
-                    pthread_mutex_unlock(&mutex_ready_list);
-                    sem_post(&signal_ready);
-                    // Log obligatorio
-                    log_info(kernel_logger, "## (<%d>) finalizó IO y pasa a READY", pcb->PID);
-                }
-                pthread_mutex_unlock(&pcb->process_mutex);
-            }
-            else
-            {
-                log_error(kernel_logger, "La respuesta de IO fue rara");
-            }
-
-            buffer_destroy(buffer);
-        }
+        pthread_t hilo_io;
+        pthread_create(&hilo_io, NULL, (void *)io_response, arguments);
+        pthread_detach(hilo_io);
     }
 }

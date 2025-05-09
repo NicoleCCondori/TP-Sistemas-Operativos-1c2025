@@ -153,9 +153,9 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
     temporal_stop(pcb->MT[THEN]);
     pcb->status = NOW;
     if (THEN == EXEC)
-    {   
+    {
         temporal_stop(pcb->exec_time);
-        pcb->prior_estimation = estimate(pcb); // Se actualiza su previa estimación.
+        pcb->prior_estimation = estimate(pcb);                  // Se actualiza su previa estimación.
         pcb->last_exec_time = temporal_gettime(pcb->exec_time); // Lo que realmente ejecutó en CPU la ráfaga anterior
         temporal_destroy(pcb->exec_time);
         pcb->exec_time = temporal_create();
@@ -188,4 +188,29 @@ int estimate(t_PCB *pcb)
     }
     // Nunca tendría que llegar acá, pero para que saque el warning...
     return 0;
+}
+
+void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
+{
+    close(io->socket_fd);
+    io_module->cant--;
+    if (io_module->cant == 0)
+    {
+        pthread_mutex_lock(&mutex_lista_ios);
+        dictionary_remove(io_dict, io->nombre);
+        pthread_mutex_unlock(&mutex_lista_ios);
+        // No quedan más dispositovos de IO, libero todo.
+        while (!queue_is_empty(io_module->cola_bloqueados))
+        {
+            t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
+            if (pcb_en_cola != NULL)
+            {
+                metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+            }
+        }
+        queue_destroy(io_module->cola_bloqueados);
+        pthread_cancel(io_module->thread);
+        free(io_module);
+        free(io);
+    }
 }

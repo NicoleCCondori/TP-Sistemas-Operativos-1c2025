@@ -21,29 +21,41 @@
 #include <unistd.h> // Para usar la función sleep()
 #include "kernel_cpu.h"
 #include "servidores_kernel.h"
-#include "syscall.h"    
-
+#include "syscall.h"
 
 extern char *statuses[CANT_ESTADOS];
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
+
 typedef struct
 {
     char *nombre;
     int socket_fd;
-    t_queue *cola_bloqueados; // procesos bloqueados esperando esta IO
-    bool esta_libre;          // tambien se podria verificar si la cola esta vacia????
+} IO_t;
+
+typedef struct
+{
+    t_queue *cola_bloqueados;
+    t_queue *cola_IO_dispositivos;
+    sem_t signal_free_IO;
     sem_t signal_in_queue;
     pthread_mutex_t mutex_cola;
+    int cant;
+    pthread_t thread;
 } dispositivo_io_t;
-
 typedef struct
 {
     int pid;
     int tiempo_bloqueo;
     // pcb_t* pcb;       //solo dice que se manda el pid y el tiempo(no lo veo necesario)
 } proceso_io_t;
+typedef struct
+{
+    dispositivo_io_t *dispositivo_io;
+    IO_t *io_t;
+    t_PCB *pcb;
+} procesar_io;
 
 typedef struct
 {
@@ -110,6 +122,7 @@ t_PCB *init_process(char *path, int size);
 t_CPU *get_cpu(int PID);
 void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
 int estimate(t_PCB *pcb);
+void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io);
 
 // mutex
 extern pthread_mutex_t mutex_lista_ios;

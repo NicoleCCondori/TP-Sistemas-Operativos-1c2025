@@ -117,6 +117,8 @@ typedef struct
     int64_t last_exec_time;
     // Sobre la CPU que lo está ejecutando
     t_CPU exec_info;
+
+    int io_fd;
     //Indica el tiempo que hara uso de una io
     uint32_t tiempo_bloqueado;
     pthread_t IO_counting_thread;
