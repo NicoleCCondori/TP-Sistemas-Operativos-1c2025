@@ -73,20 +73,21 @@ void *conexiones_io()
             list_add(dispositivos_ios_conectados, nueva_io);
 
             dictionary_put(io_dict, nombre_io, nueva_io);
+
+            pthread_t hilo_io;
+            pthread_create(&hilo_io, NULL, atender_io, nueva_io);
+            pthread_detach(hilo_io);
         }
         else
         {
             queue_push(nueva_io->cola_IO_dispositivos, io_info);
-            sem_post(nueva_io->signal_free_IO);
+            sem_post(&nueva_io->signal_free_IO);
         }
 
+        nueva_io->cant++;
         pthread_mutex_unlock(&mutex_lista_ios);
 
         eliminar_paquete(paquete);
-
-        pthread_t hilo_io;
-        pthread_create(&hilo_io, NULL, atender_io, nueva_io);
-        pthread_detach(hilo_io);
     }
 }
 
@@ -113,8 +114,10 @@ void *atender_io(void *arg)
     while (1)
     {
         sem_wait(&io_module->signal_in_queue);
-        pthread_mutex_lock(&io_module->mutex_cola);
+        sem_wait(&io_module->signal_free_IO);
+        pthread_mutex_lock(&io_module->mutex_cola); // Hace falta? Debatir.
         t_PCB *pcb = queue_pop(io_module->cola_bloqueados);
+        IO_t *io = queue_pop(io_module->cola_IO_dispositivos);
         pthread_mutex_unlock(&io_module->mutex_cola);
 
         if (pcb != NULL)
@@ -126,37 +129,20 @@ void *atender_io(void *arg)
             buffer_add_uint32(buffer, time);
             buffer->offset = 0;
 
-            int direccion_io = io_module->socket_fd;
+            int direccion_io = io->socket_fd;
             enviar_buffer(buffer, direccion_io);
 
             int respuesta = recibir_int_mensaje(direccion_io);
 
             if (respuesta == -1)
             {
-                // se corta la conexion ==> envio los porcesos a exit
+                // se corta la conexion ==> envio el proceso a exit - Falta implementar
                 log_error(kernel_logger, "Perdida de conexion");
                 metrics_update(pcb, pcb->status, EXIT);
 
                 // cerrar el socket del IO y eliminar IO
-                dictionary_remove(io_dict, io_module->nombre);
-                pthread_mutex_lock(&io_module->mutex_cola);
-                while (!queue_is_empty(io_module->cola_bloqueados))
-                {
-                    t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
-                    if (pcb_en_cola != NULL)
-                    {
-                        metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
-                    }
-                }
-                pthread_mutex_unlock(&io_module->mutex_cola);
-                queue_destroy(io_module->cola_bloqueados);
-                sem_destroy(&io_module->signal_in_queue);
-                close(io_module->socket_fd);
-                free(io_module);
-
-                buffer_destroy(buffer);
-
-                pthread_exit(NULL);
+                fclose(io->socket_fd);
+                if()
             }
             if (respuesta == 0)
             {

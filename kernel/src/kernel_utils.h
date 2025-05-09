@@ -40,6 +40,7 @@ typedef struct
     sem_t signal_free_IO;
     sem_t signal_in_queue;
     pthread_mutex_t mutex_cola;
+    int cant;
 } dispositivo_io_t;
 typedef struct
 {
@@ -113,6 +114,7 @@ t_PCB *init_process(char *path, int size);
 t_CPU *get_cpu(int PID);
 void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
 int estimate(t_PCB *pcb);
+void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io);
 
 // mutex
 extern pthread_mutex_t mutex_lista_ios;
