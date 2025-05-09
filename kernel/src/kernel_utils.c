@@ -192,11 +192,23 @@ int estimate(t_PCB *pcb)
 
 void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
 {
-    fclose(io->socket_fd);
+    close(io->socket_fd);
     io_module->cant--;
     if (io_module->cant == 0)
     {
         // No quedan más dispositovos de IO, libero todo.
-        
+        while (!queue_is_empty(io_module->cola_bloqueados))
+        {
+            t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
+            if (pcb_en_cola != NULL)
+            {
+                metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+            }
+        }
+        queue_destroy(io_module->cola_bloqueados);
+        dictionary_remove(io_dict, io->nombre);
+        pthread_cancel(io_module->thread);
+        free(io_module);
+        free(io);
     }
 }

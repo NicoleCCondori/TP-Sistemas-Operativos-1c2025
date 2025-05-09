@@ -27,6 +27,7 @@ extern char *statuses[CANT_ESTADOS];
 
 extern t_log *kernel_logger;
 extern t_config *kernel_config;
+
 typedef struct
 {
     char *nombre;
@@ -41,6 +42,7 @@ typedef struct
     sem_t signal_in_queue;
     pthread_mutex_t mutex_cola;
     int cant;
+    pthread_t thread;
 } dispositivo_io_t;
 typedef struct
 {
@@ -48,6 +50,12 @@ typedef struct
     int tiempo_bloqueo;
     // pcb_t* pcb;       //solo dice que se manda el pid y el tiempo(no lo veo necesario)
 } proceso_io_t;
+typedef struct
+{
+    dispositivo_io_t *dispositivo_io;
+    IO_t *io_t;
+    t_PCB *pcb;
+} procesar_io;
 
 typedef struct
 {
