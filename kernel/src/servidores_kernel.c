@@ -138,6 +138,8 @@ void io_response(void *args)
     }
     if (respuesta == 0)
     {
+        queue_push(io_module->cola_IO_dispositivos, io); // Vuelve a estar disponible el IO
+        sem_post(&io_module->signal_free_IO);
         pthread_cancel(pcb->IO_counting_thread);
         pthread_mutex_lock(&pcb->process_mutex);
         if (pcb->status == SUSP_BLOCKED)
