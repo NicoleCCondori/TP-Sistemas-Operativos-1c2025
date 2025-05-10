@@ -54,7 +54,7 @@ void iniciar_configs()
     PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_INTERRUPT");
     PUERTO_ESCUCHA_IO = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_IO");
     ALGORITMO_LARGO_PLAZO = config_get_string_value(kernel_config, "ALGORITMO_INGRESO_A_READY");
-    ALGORITMO_CORTO_PLAZO= config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
+    ALGORITMO_CORTO_PLAZO = config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
     ALFA = config_get_double_value(kernel_config, "ALFA"); // CHEQUEAR A FUTURO SI CONVIENE QUE SEA INT, SINO CAMBIAR Y DEJAR TODO STRING
     ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
@@ -119,7 +119,7 @@ void susp_ready(void)
         }
         else
         {
-            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(suspended_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&suspended_list);
             init_pcb_memory(pcb);
         }
         pthread_mutex_unlock(&mutex_suspended_list);
@@ -135,10 +135,10 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     {
         sem_wait(&signal_new);
         pthread_mutex_lock(&mutex_suspended_list);
-        if (list_size(suspended_list) == 0)
+        if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
         {
             pthread_mutex_lock(&mutex_new_list);
-            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(new_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&new_list);
             init_pcb_memory(pcb);
             pthread_mutex_unlock(&mutex_new_list);
         }
@@ -223,17 +223,17 @@ bool _shortest_job(void *a, void *b)
     return estimate(pcb_a) < estimate(pcb_b);
 }
 
-t_PCB *elegir_new_pcb_segun_algoritmo(t_list *state_list)
+t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list)
 {
     t_PCB *pcb = NULL;
     switch (long_algorythm)
     {
     case FIFO:
-        pcb = list_remove(state_list, 0);
+        pcb = list_remove(*state_list, 0);
         break;
     case PMCP:
-        state_list = list_sorted(state_list, _lesser_size);
-        pcb = list_remove(state_list, 0);
+        *state_list = list_sorted(*state_list, _lesser_size);
+        pcb = list_remove(*state_list, 0);
         break;
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo de largo plazo");
