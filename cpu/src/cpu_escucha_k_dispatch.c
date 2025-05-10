@@ -137,6 +137,5 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
     buffer->offset = 0;
     paquete_syscall->buffer = buffer;
     enviar_paquete(paquete_syscall, client_dispatch_fd);
-    readline("> pausa para ver qué pasa en kernel");
     eliminar_paquete(paquete_syscall);
 }

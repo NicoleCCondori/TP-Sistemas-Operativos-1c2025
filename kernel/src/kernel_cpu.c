@@ -69,10 +69,11 @@ void *atender_cpu(void *arg)
         {
 
         case OP_IO:
+            pcb = get_pcb_pid(pid);
+            interrupt_process(pcb);
             cpu = get_cpu_fd(*socket_connection);
             pid = cpu->pid_actual;
 
-            pcb = get_pcb_pid(pid);
 
             char *io_name = buffer_read_string(paquete->buffer, &size);
             uint32_t io_time = buffer_read_uint32(paquete->buffer);

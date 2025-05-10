@@ -16,7 +16,7 @@ void suspend_process(uint32_t PID)
     enviar_paquete(paquete_send, socket_cliente);
     eliminar_paquete(paquete_send);
 
-    sem_post(&signal_ready_suspend);
+    sem_post(&signal_ready_suspend); //Avisa al planificador de mediano plazo que se liberó memoria
 }
 
 void *counting_blocked_time(void *args)
