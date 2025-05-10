@@ -46,7 +46,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     char *dato = NULL;
     char *nombre_arch = NULL;
 
-    log_trace(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
+    log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
 
     switch (dic_instruction)
     {
@@ -71,8 +71,8 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
         break;
 
     case OP_IO:
-        tiempo = atoi(array[1]);
-        char *nombre_io = array[2];
+        char *nombre_io = array[1];
+        tiempo = atoi(array[2]);
         send_syscall(OP_IO, fd_kernel_dispatch, tiempo, nombre_io);
         break;
 
@@ -113,8 +113,8 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
         int time = va_arg(args, int);
         char *IO_name = va_arg(args, char *);
         buffer = buffer_create(SIZEOF_UINT32 * 2 + string_length(IO_name) + 1);
-        buffer_add_uint32(buffer, (uint32_t)time);
         buffer_add_string(buffer, IO_name);
+        buffer_add_uint32(buffer, (uint32_t)time);
         break;
     case OP_INIT_PROC:
         int size = va_arg(args, int);
