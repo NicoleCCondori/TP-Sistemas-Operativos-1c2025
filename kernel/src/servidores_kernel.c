@@ -121,7 +121,8 @@ void io_response(void *args)
     int direccion_io = io->socket_fd;
     enviar_buffer(buffer, direccion_io);
 
-    int respuesta = recibir_int_mensaje(direccion_io);
+    uint8_t respuesta;
+    recv(direccion_io, &respuesta, SIZEOF_UINT8, MSG_WAITALL);
 
     if (respuesta == -1)
     {

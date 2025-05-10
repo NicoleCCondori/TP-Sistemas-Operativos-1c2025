@@ -13,15 +13,18 @@ void antender_kernel(){
 
         buffer->offset=0;
 
-        uint32_t pid = leer_uint_32_del_buffer(buffer->stream);
-        uint32_t tiempo = leer_uint_32_del_buffer(buffer->stream);
+        /* uint32_t pid = leer_uint_32_del_buffer(buffer->stream);
+        uint32_t tiempo = leer_uint_32_del_buffer(buffer->stream); */
+        uint32_t pid = buffer_read_uint32(buffer);
+        uint32_t tiempo = buffer_read_uint32(buffer);
+
         log_info(io_logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo);
         
         usleep(tiempo * 1000);
 
-        int respuesta = 0;
-        enviar_int_mensaje(respuesta, fd_kernel);
-        
+        uint8_t respuesta = 0;
+        //enviar_int_mensaje(respuesta, fd_kernel);
+        send(fd_kernel, &respuesta, SIZEOF_UINT8, 0);
         buffer_destroy(buffer); 
         
     }
