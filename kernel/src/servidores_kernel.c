@@ -23,7 +23,7 @@ void *conexiones_io()
     fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
 
-    int codigo;
+    op_module codigo;
     while (1)
     {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
