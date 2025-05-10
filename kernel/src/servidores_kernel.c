@@ -23,28 +23,26 @@ void *conexiones_io()
     fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
     log_info(kernel_logger, "Esperando conexion de IOs...");
 
-    op_codigo_t codigo;
+    int codigo;
     while (1)
     {
         fd_io = esperar_cliente(kernel_logger, fd_kernel_io);
 
-        codigo = recibir_operacion(fd_io);
+        codigo = recibir_int_mensaje(fd_io);
 
-        if (codigo != HANDSHAKE)
+        if (codigo != IO_MODULO)
         {
             log_error(kernel_logger, "Se esperaba HANDSHAKE y llegó otra cosa");
             continue; // vuelve al inicio del while
         }
 
-        t_paquete *paquete = recibir_paquete(fd_io);
-        paquete->buffer->offset = 0;
+        log_info(kernel_logger, "HANDSHAKE recibido.");
 
-        char *nombre_io = leer_string_del_buffer(paquete->buffer);
+        char *nombre_io = recibir_mensaje_string(fd_io);
 
-        int modulo = leer_int_del_buffer(paquete->buffer);
-        if (modulo != IO_MODULO)
+        if (nombre_io == NULL || strlen(nombre_io) == 0)
         {
-            log_error(kernel_logger, "El módulo no corresponde a un IO.");
+            log_error(kernel_logger, "Error al recibir nombre IO.");
             continue;
         }
 
@@ -74,8 +72,8 @@ void *conexiones_io()
             pthread_mutex_unlock(&mutex_lista_ios);
 
             pthread_t hilo_io;
-            nueva_io->thread = hilo_io;
             pthread_create(&hilo_io, NULL, atender_io, nueva_io);
+            nueva_io->thread = hilo_io;
             pthread_detach(hilo_io);
         }
         else
@@ -85,8 +83,6 @@ void *conexiones_io()
         }
 
         nueva_io->cant++;
-
-        eliminar_paquete(paquete);
     }
 }
 
