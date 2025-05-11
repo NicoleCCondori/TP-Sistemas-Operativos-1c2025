@@ -79,6 +79,8 @@ void *atender_cpu(void *arg)
             uint32_t io_time = buffer_read_uint32(paquete->buffer);
 
             syscall_io(pcb, io_name, io_time);
+            cpu->pid_actual = -1;
+            sem_post(&signal_cpu_available);
 
             free(io_name);
             eliminar_paquete(paquete);
