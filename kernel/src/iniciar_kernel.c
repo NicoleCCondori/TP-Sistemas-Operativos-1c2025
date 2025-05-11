@@ -144,7 +144,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
         }
         else
         {
-            continue;
+            // Nada.
         }
         pthread_mutex_unlock(&mutex_suspended_list);
     }
