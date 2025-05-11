@@ -142,10 +142,10 @@ void io_response(void *args)
         if (pcb->status == SUSP_BLOCKED)
         {
             metrics_update(pcb, pcb->status, SUSP_READY);
-            //pthread_mutex_lock(&mutex_suspended_list); // Este mutex por alguna razón no anda
+            pthread_mutex_lock(&mutex_suspended_list); // Este mutex por alguna razón no anda
             list_add(suspended_list, pcb);
             pthread_mutex_unlock(&mutex_suspended_list);
-            //sem_post(&signal_ready_suspend);
+            sem_post(&signal_ready_suspend);
         }
         else
         {
