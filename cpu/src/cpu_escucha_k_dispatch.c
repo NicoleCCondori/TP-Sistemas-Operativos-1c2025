@@ -73,6 +73,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_IO:
         char *nombre_io = array[1];
         tiempo = atoi(array[2]);
+        interrupt = true;
         send_syscall(OP_IO, fd_kernel_dispatch, tiempo, nombre_io);
         break;
 
