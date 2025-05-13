@@ -16,21 +16,23 @@ void suspend_process(uint32_t PID)
     enviar_paquete(paquete_send, socket_cliente);
     eliminar_paquete(paquete_send);
 
-    sem_post(&signal_ready_suspend);
+    sem_post(&signal_ready_suspend); // Avisa al planificador de mediano plazo que se liberó memoria
 }
 
 void *counting_blocked_time(void *args)
 {
     t_PCB *pcb = (t_PCB *)args;
     usleep(TIEMPO_SUSPENSION);
+
     pthread_mutex_lock(&pcb->process_mutex);
+    pthread_cleanup_push((void (*)(void *))pthread_mutex_unlock, &pcb->process_mutex);
     if (pcb->status == BLOCKED)
     {
         // El proceso sigue bloqueado, por lo que hay que pasarlo a SUSP/BLOCKED
         suspend_process(pcb->PID);
         metrics_update(pcb, BLOCKED, SUSP_BLOCKED);
     }
-    pthread_mutex_unlock(&pcb->process_mutex);
+    pthread_cleanup_pop(1);
 
     return NULL;
 }

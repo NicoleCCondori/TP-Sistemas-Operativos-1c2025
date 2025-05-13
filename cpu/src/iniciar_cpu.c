@@ -30,8 +30,8 @@ pthread_mutex_t mutex_cpu;
 
 void iniciar_cpu(uint32_t id)
 {
-    iniciar_logger(id);
     iniciar_configs();
+    iniciar_logger(id);
     // mostrar_configs();
     dict_memory_inst();
     pthread_mutex_init(&mutex_cpu, NULL);
@@ -39,9 +39,7 @@ void iniciar_cpu(uint32_t id)
 
 void iniciar_logger(uint32_t id)
 {
-    char arch_cpu_con_id[64];
-    sprintf(arch_cpu_con_id, "cpu_%d.log", id);
-    cpu_logger = log_create(arch_cpu_con_id, "LOGGER_CPU", true, LOG_LEVEL_INFO);
+    cpu_logger = levantar_log(getcwd(NULL, 0), "cpu", LOG_LEVEL);
     if (cpu_logger == NULL)
     {
         perror("Algo raro paso con el log, nose pudo crear o encontrar el archivo");

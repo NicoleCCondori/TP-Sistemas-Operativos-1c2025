@@ -206,11 +206,12 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
             if (pcb_en_cola != NULL)
             {
                 metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+                finalizar_proceso(pcb_en_cola);
             }
         }
         queue_destroy(io_module->cola_bloqueados);
         pthread_cancel(io_module->thread);
         free(io_module);
-        free(io);
     }
+    free(io);
 }

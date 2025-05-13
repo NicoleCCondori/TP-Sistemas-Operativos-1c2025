@@ -6,12 +6,11 @@ void iniciar_kernel()
 {
     iniciar_configs();
     iniciar_logger();
-    // mostrar_configs();
     iniciar_lists();
     iniciar_semaforos();
     iniciar_dicts();
-    short_algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_PLANIFICACION);
-    long_algorythm = (op_algorythm)dictionary_get(long_term_algorythm, ALGORITMO_COLA_NEW);
+    short_algorythm = (op_algorythm)dictionary_get(short_term_algorythm, ALGORITMO_CORTO_PLAZO);
+    long_algorythm = (op_algorythm)dictionary_get(long_term_algorythm, ALGORITMO_LARGO_PLAZO);
 }
 
 void iniciar_dicts()
@@ -54,26 +53,12 @@ void iniciar_configs()
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_DISPATCH");
     PUERTO_ESCUCHA_INTERRUPT = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_INTERRUPT");
     PUERTO_ESCUCHA_IO = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_IO");
-    ALGORITMO_PLANIFICACION = config_get_string_value(kernel_config, "ALGORITMO_INGRESO_A_READY");
-    ALGORITMO_COLA_NEW = config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
+    ALGORITMO_LARGO_PLAZO = config_get_string_value(kernel_config, "ALGORITMO_INGRESO_A_READY");
+    ALGORITMO_CORTO_PLAZO = config_get_string_value(kernel_config, "ALGORITMO_CORTO_PLAZO");
     ALFA = config_get_double_value(kernel_config, "ALFA"); // CHEQUEAR A FUTURO SI CONVIENE QUE SEA INT, SINO CAMBIAR Y DEJAR TODO STRING
     ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     LOG_LEVEL = config_get_string_value(kernel_config, "LOG_LEVEL");
-}
-
-void mostrar_configs()
-{
-    log_info(kernel_logger, "IP_MEMORIA: %s", IP_MEMORIA);
-    log_info(kernel_logger, "PUERTO_MEMORIA: %s", PUERTO_MEMORIA);
-    log_info(kernel_logger, "PUERTO_ESCUCHA_DISPATCH: %s", PUERTO_ESCUCHA_DISPATCH);
-    log_info(kernel_logger, "PUERTO_ESCUCHA_INTERRUPT: %s", PUERTO_ESCUCHA_INTERRUPT);
-    log_info(kernel_logger, "PUERTO_ESCUCHA_IO: %s", PUERTO_ESCUCHA_IO);
-    log_info(kernel_logger, "ALGORITMO_PLANIFICACION: %s", ALGORITMO_PLANIFICACION);
-    log_info(kernel_logger, "ALGORITMO_COLA_NEW: %s", ALGORITMO_COLA_NEW);
-    log_info(kernel_logger, "ALFA: %f", ALFA);
-    log_info(kernel_logger, "TIEMPO_SUSPENSION: %i", TIEMPO_SUSPENSION);
-    log_info(kernel_logger, "LOG_LEVEL: %s", LOG_LEVEL);
 }
 
 void iniciar_semaforos()
@@ -134,7 +119,7 @@ void susp_ready(void)
         }
         else
         {
-            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(suspended_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&suspended_list);
             init_pcb_memory(pcb);
         }
         pthread_mutex_unlock(&mutex_suspended_list);
@@ -150,16 +135,16 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     {
         sem_wait(&signal_new);
         pthread_mutex_lock(&mutex_suspended_list);
-        if (list_size(suspended_list) == 0)
+        if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
         {
             pthread_mutex_lock(&mutex_new_list);
-            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(new_list);
+            t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&new_list);
             init_pcb_memory(pcb);
             pthread_mutex_unlock(&mutex_new_list);
         }
         else
         {
-            continue;
+            // Nada.
         }
         pthread_mutex_unlock(&mutex_suspended_list);
     }
@@ -238,20 +223,20 @@ bool _shortest_job(void *a, void *b)
     return estimate(pcb_a) < estimate(pcb_b);
 }
 
-t_PCB *elegir_new_pcb_segun_algoritmo(t_list *state_list)
+t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list)
 {
     t_PCB *pcb = NULL;
     switch (long_algorythm)
     {
     case FIFO:
-        pcb = list_remove(state_list, 0);
+        pcb = list_remove(*state_list, 0);
         break;
     case PMCP:
-        state_list = list_sorted(state_list, _lesser_size);
-        pcb = list_remove(state_list, 0);
+        *state_list = list_sorted(*state_list, _lesser_size);
+        pcb = list_remove(*state_list, 0);
         break;
     default:
-        log_error(kernel_logger, "Cargó mal el algoritmo a elegir");
+        log_error(kernel_logger, "Cargó mal el algoritmo de largo plazo");
         abort();
         break;
     }
@@ -273,7 +258,7 @@ t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
         pcb = list_remove(ready_list, 0);
         break;
     default:
-        log_error(kernel_logger, "Cargó mal el algoritmo a elegir");
+        log_error(kernel_logger, "Cargó mal el algoritmo de corto plazo");
         abort();
         break;
     }

@@ -2,13 +2,14 @@
 
 int main(int argc, char* argv[]) {
     //para las pruebas en vscode/launch.json limpiar args[]
-    if (argc!=2){
+    /* if (argc!=2){
         fprintf(stderr, "Error falta el nombre del dispositivo IO.");
         return EXIT_FAILURE;
-    }
+    } */
 
     //guardo el nombre recibido
-    nombre_io = obtener_nombre_io(argv[1]);
+    nombre_io = "TECLADO";
+    //nombre_io = obtener_nombre_io(argv[1]);
 
     printf("Nombre IO recibido: %s\n", nombre_io);
 

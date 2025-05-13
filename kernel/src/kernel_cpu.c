@@ -32,6 +32,7 @@ void assign_cpu(t_PCB *pcb)
     pcb->exec_info.dispatch_fd = cpu->dispatch_fd;
     pcb->exec_info.interrupt_fd = cpu->interrupt_fd;
     pcb->exec_info.ID = cpu->ID;
+    cpu->pid_actual = pcb->PID;
 }
 
 void exec(t_PCB *pcb)
@@ -47,46 +48,47 @@ void exec(t_PCB *pcb)
 void *atender_cpu(void *arg)
 {
     int *socket_connection = (int *)arg;
-    int op_code;  //seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
+    uint8_t op_code; // seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
     while (1)
     {
-        // ssize_t bytes_recibidos = recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL); // Esperamos
-        //t_paquete *paquete = recibir_paquete(*socket_connection);
-        op_code = recibir_operacion(*socket_connection);
-        if (op_code == -1)
-        {
-            // manejar desconexion TO DO
-            break;
-        }
+        // Se recibe el código
+        recv(*socket_connection, &(op_code), SIZEOF_UINT8, MSG_WAITALL);
+        t_paquete *paquete = malloc(sizeof(t_paquete));
+        crear_buffer(paquete);
+
+        recv(*socket_connection, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+        paquete->buffer->stream = malloc(paquete->buffer->size);
+        recv(*socket_connection, paquete->buffer->stream, paquete->buffer->size, 0);
 
         t_CPU *cpu = NULL;
         t_PCB *pcb = NULL;
         uint32_t pid = 0;
-        t_paquete *paquete = NULL;
+        uint32_t size;
 
-        switch (op_code)
+        switch ((op_codigo_t)op_code)
         {
 
         case OP_IO:
+            pcb = get_pcb_pid(pid);
+            interrupt_process(pcb);
             cpu = get_cpu_fd(*socket_connection);
             pid = cpu->pid_actual;
 
-            pcb = get_pcb_pid(pid);
 
-            paquete = recibir_paquete(*socket_connection);
-            char *io_name = leer_string_del_buffer(paquete->buffer);
-            uint32_t io_time = leer_uint_32_del_buffer(paquete->buffer);
+            char *io_name = buffer_read_string(paquete->buffer, &size);
+            uint32_t io_time = buffer_read_uint32(paquete->buffer);
 
             syscall_io(pcb, io_name, io_time);
+            cpu->pid_actual = -1;
+            sem_post(&signal_cpu_available);
 
             free(io_name);
             eliminar_paquete(paquete);
             break;
 
         case OP_INIT_PROC:
-            paquete = recibir_paquete(*socket_connection);
             char *path = leer_string_del_buffer(paquete->buffer);
-            int size = (int)leer_uint_32_del_buffer(paquete->buffer);
+            size = (int)leer_uint_32_del_buffer(paquete->buffer);
 
             pcb = init_process(path, size);
 
