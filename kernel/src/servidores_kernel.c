@@ -63,6 +63,7 @@ void *conexiones_io()
             sem_init(&nueva_io->signal_in_queue, 0, 0);
             pthread_mutex_init(&nueva_io->mutex_cola, NULL); // Este no creo que sirva.
             sem_init(&nueva_io->signal_free_IO, 0, 1);
+            pthread_mutex_init(&nueva_io->mutex_cant,NULL);
 
             int respuesta = 0; // 0 = handshake OK
             send(fd_io, &respuesta, sizeof(int), 0);
@@ -82,7 +83,10 @@ void *conexiones_io()
             sem_post(&nueva_io->signal_free_IO);
         }
 
+        pthread_mutex_lock(&nueva_io->mutex_cant);
         nueva_io->cant++;
+        pthread_mutex_unlock(&nueva_io->mutex_cant);
+
     }
 }
 

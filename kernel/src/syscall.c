@@ -73,11 +73,11 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
 }
 
 void finalizar_proceso(t_PCB *pcb)
-{                                                           // checkear
-    bool exito = informar_finalizacion_a_memoria(pcb->PID); // TODO: no me queda claro si alcanza con mandar el pid (deberia enviar a memoria y esperar confirmacion)
+{                                                           
+    bool exito = informar_finalizacion_a_memoria(pcb->PID); // deberia enviar a memoria y esperar confirmacion
 
     if (!exito)
-    { // no estoy seguro que se hace en este caso (despues consultar)
+    { // no estoy seguro que se hace en este caso (por ahora reintento)
         log_warning(kernel_logger, "Reintentando finalizacion del proceso PID <%d>", pcb->PID);
         finalizar_proceso(pcb);
         return;
@@ -88,7 +88,7 @@ void finalizar_proceso(t_PCB *pcb)
 
     loggear_metricas_proceso(pcb);
 
-    // destruir_pcb(pcb);  //TO DO
+    destruir_pcb(pcb);
 }
 
 bool informar_finalizacion_a_memoria(uint32_t pid)

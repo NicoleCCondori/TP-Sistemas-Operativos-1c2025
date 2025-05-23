@@ -193,8 +193,12 @@ int estimate(t_PCB *pcb)
 void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
 {
     close(io->socket_fd);
+    pthread_mutex_lock(&io_module->cant);
     io_module->cant--;
-    if (io_module->cant == 0)
+    //int queda_vacio = (io_module->cant==0);
+    pthread_mutex_unlock(&io_module->cant);
+    
+    if (io_module->cant==0)
     {
         pthread_mutex_lock(&mutex_lista_ios);
         dictionary_remove(io_dict, io->nombre);

@@ -41,6 +41,7 @@ typedef struct
     sem_t signal_free_IO;
     sem_t signal_in_queue;
     pthread_mutex_t mutex_cola;
+    pthread_mutex_t mutex_cant;
     int cant;
     pthread_t thread;
 } dispositivo_io_t;
