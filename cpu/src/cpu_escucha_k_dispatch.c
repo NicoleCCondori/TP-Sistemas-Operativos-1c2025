@@ -46,48 +46,56 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     char *dato = NULL;
     char *nombre_arch = NULL;
 
-    log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
-
     switch (dic_instruction)
     {
     case OP_NOOP:
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         // No se hace nada
         break;
 
     case OP_WRITE_MEM:
         dir_logica_write = atoi(array[1]);
         dato = array[2];
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
+        log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", PID, dir_logica_write, dato); //dir_fisica es con la mmu pero para que no tire error le dejó por el momento la logica
         // Here you would use dir_logica_write and dato
         break;
 
     case OP_READ_MEM:
         dir_logica_read = atoi(array[1]);
         tamanio = atoi(array[2]);
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
+        log_info(cpu_logger, "PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <FALTA>", PID, dir_logica_read); //Acá paso lo mismo cn el valor ya que se lo envía la memoria. 1ro debo convertir la dir. logica a fisica y ahí enviarselo a Memoria; y la rta sería el valor
         // Here you would use dir_logica_read and tamanio
         break;
 
     case OP_GOTO:
         *PC = atoi(array[1]) - 1;
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s", PID, array[0], array[1]);
         break;
 
     case OP_IO:
         char *nombre_io = array[1];
         tiempo = atoi(array[2]);
         interrupt = true;
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
         send_syscall(OP_IO, fd_kernel_dispatch, tiempo, nombre_io);
         break;
 
     case OP_INIT_PROC:
         nombre_arch = array[1];
         tamanio_mem = atoi(array[2]);
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
         send_syscall(OP_INIT_PROC, fd_kernel_dispatch, array[1], array[2]);
         break;
 
     case OP_DUMP_MEMORY:
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         send_syscall(OP_DUMP_MEMORY, fd_kernel_dispatch);
         break;
 
     case OP_EXIT:
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         send_syscall(OP_EXIT, fd_kernel_dispatch);
         break;
 
