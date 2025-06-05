@@ -9,6 +9,12 @@ void init_globals(){
     config = levantar_config(getcwd(NULL,0), "memoria");
     logger = levantar_log(getcwd(NULL,0), "memoria", config_get_string_value(config,"LOG_LEVEL"));
     process_list = list_create();
+
+    tamanio_memoria = config_get_int_value(config, "TAM_MEMORIA");
+    tamanio_pagina = config_get_int_value(config, "TAM_PAGINA");
+    entradas_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
+    cantidad_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
+
     // MUTEX
     pthread_mutex_init(&mutex_process_list, NULL);
 }

@@ -1,0 +1,15 @@
+#ifndef TABLAS_PAGINAS_H
+#define TABLAS_PAGINAS_H
+
+#include "globals.h"
+
+tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, int nro_pagina_base);
+bool crear_tablas_para_proceso(t_PCB* pcb);
+void iniciar_memoria_usuario();
+
+int contar_marcos_libres();
+int obtener_marco_libre();
+void asignar_marcos_a_paginas(tabla_nivel_t* tabla);
+
+
+#endif

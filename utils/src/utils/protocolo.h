@@ -122,7 +122,33 @@ typedef struct
     //Indica el tiempo que hara uso de una io
     uint32_t tiempo_bloqueado;
     pthread_t IO_counting_thread;
+
+    //memoria
+    int cant_pag;
+    tabla_nivel_t* tabla_raiz;  //puntero a la tabla inicial
+    //metricas memoria
+    int acceso_tabla;
+    int instrucciones_solicitadas;
+    int bajadas_swap;
+    int subidas_memoria;
+    int lecturas;
+    int escrituras;
 } t_PCB;
+
+
+typedef struct{
+    void ** entradas; //apunta a otras tablas o a las entrada(ultimo nivel)
+    int nivel;
+} tabla_nivel_t;
+
+typedef struct{
+    bool presente;
+    int marco;
+    bool en_swap;
+    int nro_pagina; //ver si es util
+} entrada_pagina_t;
+
+
 
 typedef struct
 {
