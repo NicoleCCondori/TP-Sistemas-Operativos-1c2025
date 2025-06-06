@@ -113,12 +113,13 @@ void liberar_marco_de_swap(int marco_swap){
 
 //validar antes de usar que haya espacio suficiente en swap para la cantidad de paginas del proceso
 void mover_proceso_a_swap(t_PCB* pcb){
-    suspender_tabla(pcb->tabla_raiz, pcb);
+    suspender_tabla(pcb);
 
     //pcb->status = SUSPENDIDO; ===>>>discutir si agregar un estado SUSPENDIDO, o alcanza con indicar que las paginas esten en swap o agregar una lista de procesos en swap???
 }
 
-void suspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
+void suspender_tabla(t_PCB* pcb) {
+    tabla_nivel_t* tabla = pcb->tabla_raiz;
     if (tabla->nivel == cantidad_niveles) {
         for (int i = 0; i < entradas_tabla; i++) {
             entrada_pagina_t* entrada = tabla->entradas[i];
@@ -169,7 +170,7 @@ void suspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
 //validar antes de usar que haya espacio suficiente para la cantidad de paginas del proceso
 void desuspender_proceso(t_PCB* pcb) {
     
-    desuspender_tabla(pcb->tabla_raiz);
+    desuspender_tabla(pcb);
     //metrica
     pcb->subidas_memoria += pcb->cant_pag;
 
@@ -177,7 +178,8 @@ void desuspender_proceso(t_PCB* pcb) {
 }
 
 
-void desuspender_tabla(tabla_nivel_t* tabla) {
+void desuspender_tabla(t_PCB* pcb) {
+    tabla_nivel_t* tabla = pcb->tabla_raiz;
     if (tabla->nivel == cantidad_niveles) {
         for (int i = 0; i < entradas_tabla; i++) {
             if (tabla->entradas[i] == NULL) continue;
@@ -203,6 +205,7 @@ void desuspender_tabla(tabla_nivel_t* tabla) {
                 entrada->marco = marco_memoria;
                 entrada->presente = true;
                 entrada->en_swap = false;
+
             }
         }
     } else {
