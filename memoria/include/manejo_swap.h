@@ -1,0 +1,11 @@
+#ifndef MANEJO_SWAP_H
+#define MANEJO_SWAP_H
+
+#include "globals.h"
+
+#define FACTOR_SWAP 10 // tomamos un valor base mayor al de ram(en algun punto contemplar la posibilidad de que se llene)
+
+
+
+
+#endif

@@ -14,7 +14,8 @@ void init_globals(){
     tamanio_pagina = config_get_int_value(config, "TAM_PAGINA");
     entradas_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
     cantidad_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
-
+    path_swapfile = config_get_string_value(config, "PATH_SWAPFILE");
+    
     // MUTEX
     pthread_mutex_init(&mutex_process_list, NULL);
 }

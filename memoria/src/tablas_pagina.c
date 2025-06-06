@@ -106,3 +106,16 @@ void asignar_marcos_a_paginas(tabla_nivel_t* tabla) {
         }
     }
 }
+
+
+/*
+al iniciar un proceso en memoria deberia tener algo como:
+
+mutex_lock(&bitmap_marcos)
+if((crear_tabla_para_proceso)){
+(asignar_marcos_a _paginas)
+}else{
+    no hay espacio suficiente
+}
+mutex_unlock(&bitmap_marcos)
+*/
