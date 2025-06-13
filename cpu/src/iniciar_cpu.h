@@ -34,14 +34,23 @@ extern pthread_t hilo_kernel_dispatch;
 extern pthread_t hilo_kernel_interrupt;
 extern pthread_t hilo_memoria;
 
+extern uint32_t tamanio_pagina;
+extern uint32_t cant_entradas_tabla;
+extern uint32_t cant_niveles;
+
 extern bool interrupt;
 
+extern t_list *tlb_list;
+extern op_algorythm algoritmo_sustitucion;
+extern t_dictionary *alg_sustitucion_term;
+extern uint32_t LRU_counter;
 extern pthread_mutex_t mutex_cpu;
 
 void iniciar_cpu(uint32_t id);
 void iniciar_logger();
 void iniciar_configs();
 void mostrar_configs();
+void iniciar_configs_memoria();
 void dict_memory_inst();
 
 void conectar_kernel_dispatch(uint8_t id);

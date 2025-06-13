@@ -56,17 +56,49 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_WRITE_MEM:
         dir_logica_write = atoi(array[1]);
         dato = array[2];
+        uint32_t dir_fisica_write = mmu(PID, dir_logica_write);
+
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
-        log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", PID, dir_logica_write, dato); //dir_fisica es con la mmu pero para que no tire error le dejó por el momento la logica
-        // Here you would use dir_logica_write and dato
+        log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%d> - Valor: <%s>", PID, dir_fisica_write, dato); 
+
+        //enviar esto a memoria
+        t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
+        t_buffer *buffer_write = buffer_create(SIZEOF_UINT32 * 2 + strlen(dato) + 1);
+        buffer_add_uint32(buffer_write, (uint32_t)PID);
+        buffer_add_uint32(buffer_write, (uint32_t)dir_fisica_write);
+        buffer_add_string(buffer_write, dato);
+        buffer_write->offset = 0;
+
+        paquete_write->buffer = buffer_write;
+        enviar_paquete(paquete_write, fd_memoria);
+        eliminar_paquete(paquete_write);
         break;
 
     case OP_READ_MEM:
         dir_logica_read = atoi(array[1]);
         tamanio = atoi(array[2]);
+        uint32_t dir_fisica_read = mmu(PID, dir_logica_read);
+
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
-        log_info(cpu_logger, "PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <FALTA>", PID, dir_logica_read); //Acá paso lo mismo cn el valor ya que se lo envía la memoria. 1ro debo convertir la dir. logica a fisica y ahí enviarselo a Memoria; y la rta sería el valor
-        // Here you would use dir_logica_read and tamanio
+        //enviar esto a memoria para que me devuelva el valor
+        t_paquete *paquete_read = crear_paquete(OP_READ_MEM);
+        t_buffer *buffer_read = buffer_create(SIZEOF_UINT32 * 3);
+        buffer_add_uint32(buffer_read, (uint32_t)PID);
+        buffer_add_uint32(buffer_read, (uint32_t)dir_fisica_read);
+        buffer_add_uint32(buffer_read, (uint32_t)tamanio);
+        buffer_read->offset = 0;
+
+        paquete_read->buffer = buffer_read;
+        enviar_paquete(paquete_read, fd_memoria);
+        eliminar_paquete(paquete_read);
+        
+        //recibir el valor
+        char *valor = malloc(tamanio+1);
+        recv(fd_memoria, valor, tamanio,0);
+        valor[tamanio] = '\0';
+
+        log_info(cpu_logger, "PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <%s>", PID, dir_fisica_read, valor); //Acá paso lo mismo cn el valor ya que se lo envía la memoria. 1ro debo convertir la dir. logica a fisica y ahí enviarselo a Memoria; y la rta sería el valor
+        free(valor);
         break;
 
     case OP_GOTO:

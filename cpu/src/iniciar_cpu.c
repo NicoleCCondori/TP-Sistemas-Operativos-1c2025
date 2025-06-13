@@ -5,6 +5,7 @@ t_dictionary *dict;
 
 t_log *cpu_logger;
 t_config *cpu_config;
+t_config *memoria_config;
 
 int fd_cpu_dispatch;
 int fd_cpu_interrupt;
@@ -24,16 +25,26 @@ char *REEMPLAZO_CACHE;
 int RETARDO_CACHE;
 char *LOG_LEVEL;
 
+uint32_t tamanio_pagina;
+uint32_t cant_entradas_tabla;
+uint32_t cant_niveles;
+
 bool interrupt;
 
+t_list *tlb_list;
+op_algorythm algoritmo_sustitucion;
+t_dictionary *alg_sustitucion_term;
+uint32_t LRU_counter = 0; //sirve para el LRU
 pthread_mutex_t mutex_cpu;
 
 void iniciar_cpu(uint32_t id)
 {
     iniciar_configs();
+    iniciar_configs_memoria();
     iniciar_logger(id);
     // mostrar_configs();
     dict_memory_inst();
+    algoritmo_sustitucion = (op_algorythm)dictionary_get(alg_sustitucion_term, REEMPLAZO_TLB);
     pthread_mutex_init(&mutex_cpu, NULL);
 }
 
@@ -78,6 +89,13 @@ void mostrar_configs()
     log_info(cpu_logger, "REEMPLAZO_CACHE: %s", REEMPLAZO_CACHE);
     log_info(cpu_logger, "RETARDO_CACHE: %i", RETARDO_CACHE);
     log_info(cpu_logger, "LOG_LEVEL: %s", LOG_LEVEL);
+}
+void iniciar_configs_memoria() // me sirve para traducir la direccion logica a fisica
+{
+    memoria_config = config_create("../memoria/memoria.config");
+    tamanio_pagina = config_get_int_value(memoria_config, "TAM_PAGINA");
+    cant_entradas_tabla = config_get_int_value(memoria_config, "ENTRADAS_POR_TABLA");
+    cant_niveles = config_get_int_value(memoria_config, "CANTIDAD_NIVELES");
 }
 
 void conectar_kernel_dispatch(uint8_t id)
@@ -125,4 +143,9 @@ void dict_memory_inst()
     dictionary_put(dict, "INIT_PROC", (int *)OP_INIT_PROC);
     dictionary_put(dict, "DUMP_MEMORY", (int *)OP_DUMP_MEMORY);
     dictionary_put(dict, "EXIT", (int *)OP_EXIT);
+
+    alg_sustitucion_term = dictionary_create();
+    dictionary_put(alg_sustitucion_term, "FIFO", (int *)FIFO);
+    dictionary_put(alg_sustitucion_term, "LRU", (int *)LRU);
+
 }

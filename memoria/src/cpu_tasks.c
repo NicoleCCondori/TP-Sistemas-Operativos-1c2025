@@ -32,6 +32,16 @@ void atenderCpu(void *void_args)
             log_info(logger, "Recibido WRITE_MEM desde CPU");
             // recibir dirección + tamaño + buffer, escribir y responder OK
             break;
+        case OP_MARCO:
+            log_info(logger, "Recibido OP_MARCO de CPU");
+            // recibir pid y numero de pagina para dsp enviarle el marco correspondiente
+            get_entradas_nivel(*socket_cpu_mem);
+            // Buscar el marco 1ro en la memoria -> si no esta entonces en 2)SWAP
+            //Entregarle el marco a cpu
+            uint32_t marco_a_cpu;
+            send(*socket_cpu_mem, &marco_a_cpu, SIZEOF_UINT32,0);
+           
+            break;
 
         default:
             //log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
@@ -110,4 +120,24 @@ void update_context(int socket_cpu_mem)
 
     t_PCB *pcb_aux = safe_pcb_get(PID);
     pcb_aux->PC = PC;
+}
+
+void get_entradas_nivel(int socket_cpu_mem)
+{
+    t_paquete *paquete_recv = malloc(sizeof(t_paquete));
+    crear_buffer(paquete_recv);
+
+    recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
+    recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+
+    uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
+    uint32_t entradas_nivel[cantidad_niveles];
+    for(uint32_t nivel = 0; nivel < cantidad_niveles; nivel++)
+    {
+        entradas_nivel[nivel] = buffer_read_uint32(paquete_recv->buffer);
+    }
+     eliminar_paquete(paquete_recv);
+
+    //buscar el marco...
 }

@@ -11,6 +11,7 @@
 #include <string.h>
 #include <unistd.h> //para error del close
 #include <pthread.h>
+#include <math.h>
 
 #define SIZEOF_UINT64 sizeof(uint64_t)
 #define SIZEOF_UINT32 sizeof(uint32_t)
@@ -53,6 +54,7 @@ typedef enum
     // ──────────────── Kernel → Memoria ────────────────
     OP_FINALIZAR_PROC,
     OP_SUSPENDER_PROC,
+    OP_MARCO,
 
     // ──────────────── IO → Kernel ────────────────
     OP_IO_COMPLETADA,
@@ -74,7 +76,8 @@ typedef enum{
     PMCP,
     FIFO,
     SJF,
-    SRT
+    SRT,
+    LRU
 } op_algorythm;
 
 typedef enum
@@ -96,6 +99,14 @@ typedef struct
     int *interrupt_fd;
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
 } t_CPU;
+
+typedef struct
+{
+    uint32_t pagina;
+    uint32_t marco;
+    uint32_t pid;
+    uint32_t contadorLRU;
+} t_TLB;
 
 typedef struct
 {
@@ -125,7 +136,7 @@ typedef struct
 
     //memoria
     int cant_pag;
-    tabla_nivel_t* tabla_raiz;  //puntero a la tabla inicial
+   // tabla_nivel_t* tabla_raiz;  //puntero a la tabla inicial
     //metricas memoria
     int acceso_tabla;
     int instrucciones_solicitadas;
