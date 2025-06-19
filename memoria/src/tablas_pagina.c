@@ -4,13 +4,37 @@
 void iniciar_memoria_usuario(){
 
     memoria_usuario = malloc(tamanio_memoria);
-    cantidad_marcos = tamanio_memoria / tamanio_pagina; //podrian ser double??
+    cantidad_marcos = tamanio_memoria / tamanio_pagina; //si no fuesen multiplos habria bytes de sobra
 
-    bitmap_marcos = calloc(cantidad_marcos, sizeof(bool));  //0(false): libre ||1(true):ocupado
+    int bytes_bitmap = (cantidad_marcos +7)/8;  //esto me da el entero mayor
+
+    char* bloque_bitmap = calloc(bytes_bitmap, sizeof(char));   //reservo el espacio para almacenar esos bit(iniciados en 0)
+
+    if (!bloque_bitmap) {
+        log_error(logger, "No se pudo reservar memoria para el bitmap de marcos");
+        abort();
+    }
+
+
+    bitmap_marcos = bitarray_create_with_mode(bloque_bitmap, bytes_bitmap, LSB_FIRST);
+    if (!bitmap_marcos) {
+        log_error(logger, "No se pudo crear el bitarray de marcos");
+        abort();
+    }
+
+    log_debug(logger, "Memoria de usuario inicializada con %d marcos de %d bytes\n", cantidad_marcos, tamanio_pagina);
 }
 
-bool crear_tablas_para_proceso(t_PCB* pcb) {
+
+
+bool crear_tablas_para_proceso(t_PCB* pcb) { 
     pcb->cant_pag = calcular_cantidad_paginas(pcb->size);
+
+    //verifico de no recibir un proceso cuyo tamanio sea mayor a la memoria disponible
+    if(pcb->cant_pag > pow(entradas_tabla,cantidad_niveles)){
+        log_error(logger, "El proceso requiere más páginas (%d) que las posibles (%d)", pcb->cant_pag, pow(entradas_tabla,cantidad_niveles));
+    return false;
+    }
 
     int libres = contar_marcos_libres();
     if (libres < pcb->cant_pag) return false;
@@ -22,25 +46,39 @@ bool crear_tablas_para_proceso(t_PCB* pcb) {
 }
 
 int calcular_cantidad_paginas(uint32_t size_proceso) {
-    return (size_proceso + tamanio_pagina - 1) / tamanio_pagina;  
+    return (size_proceso + tamanio_pagina - 1) / tamanio_pagina;  //calculo que permite redondear al valor entero superior
 }
 
 int contar_marcos_libres(){
     int libres = 0;
     for(int i=0;i <cantidad_marcos; i++){
-        if (!bitmap_marcos[i]) libres++;
+        if (!bitarray_test_bit(bitmap_marcos, i)) libres++;
     }
     return libres;
 }
 
 
 
-// max_paginas = entradas_por_tabla ^ (cantidad_niveles)   si es necesario agregar en algun lugar esta verificacion(no se deberia aceptar un proceso de mayor paginas al maximo disponible)
+/*
+visualmente para 2 nivveles con 4 entradas por tabla tendria lo siguiente
 
+nivel 1: tabla_raiz
+├── [0] → tabla_nivel_t* subtabla_0
+│       ├── [0] → entrada_pagina_0 (nro_pagina = 0)
+│       ├── [1] → entrada_pagina_1 (nro_pagina = 1)
+│       ├── [2] → entrada_pagina_2 (nro_pagina = 2)
+│       └── [3] → entrada_pagina_3 (nro_pagina = 3)
+├── [1] → tabla_nivel_t* subtabla_1
+│       ├── [0] → entrada_pagina_4 (nro_pagina = 4)
+│       └── [1] → entrada_pagina_5 (nro_pagina = 5)
+├── [2] → NULL         
+└── [3] → NULL
+
+*/
 tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, int nro_pagina_base) {
-    tabla_nivel_t* tabla = malloc(sizeof(tabla_nivel_t));
+    tabla_nivel_t* tabla = malloc(sizeof(tabla_nivel_t));   //esta bien usar malloc por que despues asigno valor a cada campo
     tabla->nivel = nivel_actual;
-    tabla->entradas = calloc(entradas_tabla, sizeof(void*));
+    tabla->entradas = calloc(entradas_tabla, sizeof(void*));    //inicio cada puntero en null, necesario para que no quede ningun puntero sin uso con algun valor
 
     for (int i = 0; i < entradas_tabla && *paginas_restantes > 0; i++) {
         if (nivel_actual == cantidad_niveles) {
@@ -69,8 +107,8 @@ tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, i
 
 int obtener_marco_libre() {
     for (int i = 0; i < cantidad_marcos; i++) {
-        if (!bitmap_marcos[i]) {
-            bitmap_marcos[i] = true; // lo marcamos como ocupado
+        if (!bitarray_test_bit(bitmap_marcos,i)) {  //si esta  libre
+            bitarray_set_bit(bitmap_marcos,i); // lo marcamos como ocupado
             return i;
         }
     }

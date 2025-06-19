@@ -16,26 +16,37 @@ void iniciar_swap(){
         abort();
     }
 
-    //reservo espacio en disco
+    //reservo espacio en disco para el archivo swap especificando el tamanio
     if (ftruncate(fileno(swap_admin.archivo_swap),tamanio_inicial) != 0) {
         log_error(logger,"No se pudo inicializar el archivo swap con ftruncate");
         abort();
     }
 
-    //inicio el bitmap para el swap
-    swap_admin.bitmap = calloc(swap_admin.cantidad_marcos, sizeof(bool));
-    if (!swap_admin.bitmap) {
-        log_error(logger, "No se pudo inicializar el bitmap");
+    //calculo los bytes necesarios para el bitarray
+    int bytes_bitmap = (swap_admin.cant_marcos+7)/8;
+
+    //reservo el buffer limpio para el bitmap
+    swap_admin.bitmap_swap_buffer = calloc(bytes_bitmap, sizeof(char));
+    if (!swap_admin.bitmap_swap_buffer) {
+        log_error(logger, "No se pudo inicializar el buffer del bitmap de swap");
         abort();
     }
+
+    //creo el bitarray
+    swap_admin.bitmap_swap = bitarray_create_with_mode(swap_admin.bitmap_swap_buffer, bytes_bitmap, LSB_FIRST);
+    if (!swap_admin.bitmap_swap) {
+        log_error(logger, "No se pudo crear el bitarray de swap");
+        abort();
+    }
+    
 
     log_debug(logger, "SWAP inicializado con %d marcos (%d bytes)\n",
            swap_admin.cantidad_marcos, tamanio_inicial);
 
 }
 
-//en caso de que se llene el espacio en swap(raro que pase pero por las dudas)
 
+//en caso de que se llene el espacio en swap(raro que pase pero por las dudas)
 //mutex(bitmap_swap) antes y despues de llamar
 void expandir_swap(){
     int nuevos_marcos = swap_admin.cantidad_marcos;  // Duplicamos
@@ -48,21 +59,35 @@ void expandir_swap(){
         abort();
     }
 
-    // Redimensionar bitmap
-    bool* nuevo_bitmap = realloc(swap_admin.bitmap, nueva_cantidad * sizeof(bool));
-    if (!nuevo_bitmap) {
-        log_error(logger, "No se pudo ampliar el bitmap de swap");
+
+    int bytes_nuevo_bitmap = (nueva_cantidad + 7) / 8;
+
+    //realloc del buffer
+    char* nuevo_buffer = realloc(swap_admin.bitmap_swap_buffer, bytes_nuevo_bitmap);
+    if (!nuevo_buffer) {
+        log_error(logger, "No se pudo ampliar el buffer del bitmap de swap");
         abort();
     }
 
-    // Inicializar la nueva parte del bitmap en false
-    memset(nuevo_bitmap + swap_admin.cantidad_marcos, 0, nuevos_marcos * sizeof(bool));
-    
-    swap_admin.bitmap = nuevo_bitmap;
+    //limpio la nueva parte del buffer
+    int bytes_viejos = (swap_admin.cant_marcos + 7) / 8;
+    memset(nuevo_buffer +bytes_viejos, 0, bytes_nuevo_bitmap-bytes_viejos); //inicio en 0 
+
+
+    //actualizo puntero al buffer
+    swap_admin.bitmap_swap_buffer=nuevo_buffer;
+
+    //destruir bitarray anterior
+    bitarray_destroy(swap_admin.bitmap_swap);
+    swap_admin.bitmap_swap = bitarray_create_with_mode(swap_admin.bitmap_swap_buffer, bytes_nuevo_bitmap, LSB_FIRST);
+    if (!swap_admin.bitmap_swap) {
+        log_error(logger, "No se pudo recrear el bitarray de swap tras la expansión");
+        abort();
+    }
+
     swap_admin.cantidad_marcos = nueva_cantidad;
 
     log_debug(logger, "SWAP ampliado a %d marcos (%d bytes)\n", nueva_cantidad, nuevo_tam_archivo);
-
 }
 
 
@@ -70,8 +95,8 @@ void expandir_swap(){
 
 int asignar_marco_libre_swap(){
     for(int i=0; i< swap_admin.cant_marcos;i++){
-        if(!swap_admin.bitmap_swap[i]){     //itero hasta encontrar uno libre
-            swap_admin.bitmap_swap[i]= true;    //reservo el espacio
+        if(!bitarray_test_bit(swap_admin.bitmap_swap, i)){     //itero hasta encontrar uno libre
+            bitarray_set_bit(swap_admin.bitmap_swap,i);    //reservo el espacio
             return i;
         }
     }
@@ -81,8 +106,8 @@ int asignar_marco_libre_swap(){
     expandir_swap();
 
     for(int i=0; i< swap_admin.cant_marcos;i++){
-        if(!swap_admin.bitmap_swap[i]){     //itero hasta encontrar uno libre
-            swap_admin.bitmap_swap[i]= true;    //reservo el espacio
+        if(!bitarray_test_bit(swap_admin.bitmap_swap, i)){     //itero hasta encontrar uno libre
+            bitarray_set_bit(swap_admin.bitmap_swap,i);    //reservo el espacio
             return i;
         }
     }
@@ -106,7 +131,7 @@ void leer_pagina_de_swap(int marco_swap, void* destino){
 
 void liberar_marco_de_swap(int marco_swap){
     if(marco_swap>=0 &&marco_swap<swap_admin.cant_marcos){
-        swap_admin.bitmap_swap[marco_swap] = false;
+        bitarray_clean_bit(swap_admin.bitmap_swap, marco_swap); //valor de marco de swap en 0
     }
 }
 
@@ -149,7 +174,7 @@ void suspender_tabla(t_PCB* pcb) {
                 entrada->marco = marco_swap;
 
                 // Liberar marco de memoria
-                bitmap_marcos[marco_memoria] = false;
+                bitarray_clean_bit(bitmap_marcos, marco_memoria);
 
                 // Métricas
                 pcb->bajadas_swap++;
@@ -177,7 +202,7 @@ void desuspender_proceso(t_PCB* pcb) {
     //pcb->status = LISTO;  idem anterior
 }
 
-
+//lock(archivo); 
 void desuspender_tabla(t_PCB* pcb) {
     tabla_nivel_t* tabla = pcb->tabla_raiz;
     if (tabla->nivel == cantidad_niveles) {
