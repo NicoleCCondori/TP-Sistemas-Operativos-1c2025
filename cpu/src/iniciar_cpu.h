@@ -63,4 +63,6 @@ void iniciar_lists();
 void conectar_kernel_dispatch(uint8_t id);
 void conectar_kernel_interrupt(uint8_t id);
 
+void retardo_cache();
+
 #endif
