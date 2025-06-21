@@ -75,6 +75,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     memcpy(entrada_cache->contenido + desplazamiento_write, dato, strlen(dato) + 1);
                     entrada_cache->bit_modificado = true; //ya que se escribe encima
                     actualizar_uso_cache(entrada_cache);
+                    retardo_cache();
                     resolvio_cache = true;
                 } else {
                     log_warning(cpu_logger, "pid <%d> , excede el tamanio de la pagina de cache", PID);
@@ -121,6 +122,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                         memcpy(entrada_actualizada->contenido + desplazamiento_write, dato, strlen(dato) + 1);
                         entrada_actualizada->bit_modificado = true;
                         actualizar_uso_cache(entrada_actualizada);
+                        retardo_cache();
                     } else {
                         log_error(cpu_logger, "pid: <%d> excede el tamanio de la pagina de cache para escribir", PID);
                     }
@@ -163,6 +165,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     memcpy(valor_leido, entrada_cache->contenido + desplazamiento_read, tamanio);
                     valor_leido[tamanio] = '\0';
                     actualizar_uso_cache(entrada_cache);
+                    retardo_cache();
                 } else {
                     log_warning(cpu_logger, "pid: <%d> - excede el tamanio de la pagina de cache para leer ", PID);
                 }
@@ -211,7 +214,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                      memcpy(valor_leido, pagina_completa_desde_memoria + desplazamiento_read, tamanio); 
                 }
                 valor_leido[tamanio] = '\0'; 
-                
+                retardo_cache();
                 free(pagina_completa_desde_memoria);
             } else {
                 // Cache deshabilitada 

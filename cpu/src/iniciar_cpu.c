@@ -166,3 +166,8 @@ void dict_memory_inst()
     dictionary_put(alg_cache_term, "CLOCK", (int *)CLOCK);
     dictionary_put(alg_cache_term, "CLOCK_M", (int *)CLOCK_M);
 }
+
+void retardo_cache()
+{
+    usleep((useconds_t)config_get_int_value(cpu_config, "RETARDO_CACHE") * 1000);
+}
