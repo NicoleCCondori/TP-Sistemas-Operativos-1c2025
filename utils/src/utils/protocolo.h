@@ -50,11 +50,12 @@ typedef enum
     OP_GOTO,
     OP_GET_EXECUTION_CONTEXT,
     OP_UPDATE_CONTEXT,
+    OP_MARCO,
+    OP_PEDIR_PAGINA_COMPLETA,
 
     // ──────────────── Kernel → Memoria ────────────────
     OP_FINALIZAR_PROC,
     OP_SUSPENDER_PROC,
-    OP_MARCO,
 
     // ──────────────── IO → Kernel ────────────────
     OP_IO_COMPLETADA,
@@ -77,7 +78,9 @@ typedef enum{
     FIFO,
     SJF,
     SRT,
-    LRU
+    LRU,
+    CLOCK,
+    CLOCK_M
 } op_algorythm;
 
 typedef enum
@@ -107,6 +110,16 @@ typedef struct
     uint32_t pid;
     uint32_t contadorLRU;
 } t_TLB;
+
+typedef struct
+{
+    uint32_t nro_pagina;
+    char* contenido;
+    uint32_t pid;
+    bool bit_uso; //para ambos algoritmos
+    bool bit_modificado; // solo para el alg modificado
+    uint32_t marco_asociado;
+} t_CACHE_PAG;
 
 typedef struct
 {

@@ -44,6 +44,12 @@ extern t_list *tlb_list;
 extern op_algorythm algoritmo_sustitucion;
 extern t_dictionary *alg_sustitucion_term;
 extern uint32_t LRU_counter;
+
+extern t_list *cache_list;
+extern op_algorythm algoritmo_cache;
+extern t_dictionary *alg_cache_term;
+extern uint32_t clock_puntero;
+
 extern pthread_mutex_t mutex_cpu;
 
 void iniciar_cpu(uint32_t id);
@@ -52,6 +58,7 @@ void iniciar_configs();
 void mostrar_configs();
 void iniciar_configs_memoria();
 void dict_memory_inst();
+void iniciar_lists();
 
 void conectar_kernel_dispatch(uint8_t id);
 void conectar_kernel_interrupt(uint8_t id);

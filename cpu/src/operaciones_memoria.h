@@ -11,4 +11,11 @@ void agregar_a_tlb(uint32_t pid, uint32_t nro_pagina, uint32_t marco);
 void algoritmo_de_sustitucion(uint32_t pid, uint32_t nro_pagina, uint32_t marco);
 uint32_t mmu(uint32_t PID, uint32_t dir_logica);
 
+t_CACHE_PAG *encontrar_victima_cache();
+t_CACHE_PAG* buscar_en_cache(uint32_t pid, uint32_t nro_pagina);
+void actualizar_uso_cache(t_CACHE_PAG* entrada);
+void desalojar_pagina_cache(t_CACHE_PAG* entrada);
+void free_cache_entrada(t_CACHE_PAG* entrada);
+void agregar_o_reemplazar_en_cache(uint32_t pid, uint32_t nro_pagina, uint32_t marco, char* contenido_pagina);
+
 #endif

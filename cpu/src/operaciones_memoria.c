@@ -138,7 +138,9 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
     if(retorno_tlb != NULL)
     {
         log_info(cpu_logger, "PID: <%d> - TLB HIT - Pagina: <%d>", PID, nro_pagina);
-        retorno_tlb->contadorLRU = LRU_counter++;
+        if (strcmp(REEMPLAZO_TLB, "LRU") == 0) {
+            retorno_tlb->contadorLRU = LRU_counter++; 
+        }
         dir_fisica = retorno_tlb->marco * tamanio_pagina + desplazamiento;
     } else{
         log_info(cpu_logger, "PID: <%d> - TLB MISS - Pagina: <%d>", PID, nro_pagina);
@@ -171,4 +173,179 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
         dir_fisica = marco_de_memoria * tamanio_pagina + desplazamiento;
     }
     return dir_fisica;
+}
+
+
+t_CACHE_PAG *encontrar_victima_cache()
+{
+    switch(algoritmo_cache)
+    {
+        case CLOCK:
+            while (true)
+            {
+                t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
+                if (candidato->bit_uso == false)
+                {
+                    return candidato;
+                } else {
+                    candidato->bit_uso = false; 
+                    //2do intento
+                    clock_puntero = (clock_puntero + 1) % list_size(cache_list);
+                }
+            }
+            break;
+        case CLOCK_M:
+            // 1ra vuelta --> buscar (0,0)
+            int inicio_pasada = clock_puntero;
+            while (true)
+            {
+                t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
+                if (candidato->bit_uso == false && candidato->bit_modificado == false)
+                {
+                    return candidato;
+                }
+                clock_puntero = (clock_puntero + 1) % list_size(cache_list);
+                if (clock_puntero == inicio_pasada) break; 
+            }
+
+            //2da vuelta --> buscar (0,1) y resetear bit_uso
+            inicio_pasada = clock_puntero;
+            while (true) {
+                t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
+                if (candidato->bit_uso == false && candidato->bit_modificado == true)
+                {
+                    return candidato;
+                }
+                candidato->bit_uso = false; // Resetear bit de uso
+                clock_puntero = (clock_puntero + 1) % list_size(cache_list);
+                if (clock_puntero == inicio_pasada) break; 
+            }
+            
+            //3ra vuelta --> buscar de nuevo (0,0) o (0,1).
+            while (true)
+            {
+                t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
+                if (candidato->bit_uso == false) 
+                { 
+                    return candidato;
+                }
+                candidato->bit_uso = false; //por las dudas
+                clock_puntero = (clock_puntero + 1) % list_size(cache_list);
+            }
+            break;
+        default:
+            log_error(cpu_logger, "Error con el algoritmo de cache\n");
+            abort();
+            break;
+    }
+}
+
+t_CACHE_PAG* buscar_en_cache(uint32_t pid, uint32_t nro_pagina)
+{
+    bool _es_misma_entrada(void *ptr) 
+    {
+        t_CACHE_PAG *entrada = (t_CACHE_PAG *)ptr;
+        return (entrada->pid == pid && entrada->nro_pagina == nro_pagina);
+    }
+
+    t_CACHE_PAG* entrada_encontrada = list_find(cache_list, _es_misma_entrada);
+
+    if (entrada_encontrada != NULL) 
+    {
+        actualizar_uso_cache(entrada_encontrada);
+    }
+    return entrada_encontrada;
+}
+
+void actualizar_uso_cache(t_CACHE_PAG* entrada)
+{
+        entrada->bit_uso = true;
+}
+
+
+void desalojar_pagina_cache(t_CACHE_PAG* entrada) 
+{
+    if (entrada->bit_modificado) 
+    {
+        log_info(cpu_logger, "PID: <%d> - Memory Update - Página: <%d> - Marco: <%d>",
+                 entrada->pid, entrada->nro_pagina, entrada->marco_asociado);
+        
+        // Enviar a Memoria para que escriba los cambios
+        t_paquete *paquete_write_back = crear_paquete(OP_WRITE_MEM);
+        t_buffer *buffer_write_back = buffer_create(sizeof(uint32_t) * 2 + tamanio_pagina);
+        buffer_add_uint32(buffer_write_back, entrada->pid);
+        buffer_add_uint32(buffer_write_back, entrada->marco_asociado * tamanio_pagina); 
+        buffer_add(buffer_write_back, entrada->contenido, tamanio_pagina); 
+        buffer_write_back->offset = 0;
+
+        paquete_write_back->buffer = buffer_write_back;
+        enviar_paquete(paquete_write_back, fd_memoria);
+        eliminar_paquete(paquete_write_back);
+    }
+    //Aca elimino la entrada de la lista 
+    bool _es_misma_entrada(void *ptr) {
+        t_CACHE_PAG *e = (t_CACHE_PAG *)ptr;
+        return (e->pid == entrada->pid && e->nro_pagina == entrada->nro_pagina);
+    }
+    list_remove_and_destroy_by_condition(cache_list, _es_misma_entrada, (void (*)(void *))free_cache_entrada);
+}
+
+
+void free_cache_entrada(t_CACHE_PAG* entrada)
+{
+    if (entrada->contenido != NULL) 
+    {
+        free(entrada->contenido);
+    }
+    free(entrada);
+}
+
+
+void agregar_o_reemplazar_en_cache(uint32_t pid, uint32_t nro_pagina, uint32_t marco, char* contenido_pagina)
+{
+    //Primero creo la nueva entrada para la cache de pagina
+    t_CACHE_PAG *nueva_entrada = malloc(sizeof(t_CACHE_PAG));
+    if (nueva_entrada == NULL) 
+    {
+        log_error(cpu_logger, "Error al asignar memoria para la nueva entrada en cache de pagina.");
+        return;
+    }
+
+    nueva_entrada->pid = pid;
+    nueva_entrada->nro_pagina = nro_pagina;
+    nueva_entrada->marco_asociado = marco;
+
+    nueva_entrada->contenido = malloc(tamanio_pagina);
+    if (nueva_entrada->contenido == NULL) 
+    {
+        log_error(cpu_logger, "Error al asignar memoria para el contenido de la página en cache.");
+        free(nueva_entrada);
+        return;
+    }
+
+    memcpy(nueva_entrada->contenido, contenido_pagina, tamanio_pagina);
+    nueva_entrada->bit_uso = true;
+    nueva_entrada->bit_modificado = false;
+
+
+    //Ahora veo si hay espacio en la cache de paginas para poder asignar la nueva entrada
+    if (list_size(cache_list) < ENTRADAS_CACHE)
+    {
+        list_add(cache_list, nueva_entrada);
+        log_info(cpu_logger, "PID <%d> - Cache Add - Pagina: <%d> - Marco: <%d>", pid, nro_pagina, marco);
+    } else {
+        // Si esta llena debo buscar una victima para cederle el lugar--> algoritmo CLOCK o clock modificado       
+        t_CACHE_PAG* victima = encontrar_victima_cache();
+        if (victima != NULL) 
+        {
+            log_info(cpu_logger, "hay una victima con pid: <%d> y pagina: <%d>", victima->pid, victima->nro_pagina);
+            desalojar_pagina_cache(victima);
+            //aca recien se agrega a la cache
+            list_add(cache_list, nueva_entrada);
+            log_info(cpu_logger, "PID <%d> - Cache Add - Pagina: <%d> - Marco: <%d>", pid, nro_pagina, marco);
+        } else {
+            log_error(cpu_logger, "uhh cache llena y sin encontrar una victima ");
+            free_cache_entrada(nueva_entrada); 
+        }
+    }
 }

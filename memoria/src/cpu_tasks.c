@@ -35,12 +35,17 @@ void atenderCpu(void *void_args)
         case OP_MARCO:
             log_info(logger, "Recibido OP_MARCO de CPU");
             // recibir pid y numero de pagina para dsp enviarle el marco correspondiente
-            get_entradas_nivel(*socket_cpu_mem);
+            get_entradas_nivel(*socket_cpu_mem); //--> aca recibo la cantidad de entradas a los niveles, los calculos los hizo el mmu
             // Buscar el marco 1ro en la memoria -> si no esta entonces en 2)SWAP
             //Entregarle el marco a cpu
             uint32_t marco_a_cpu;
             send(*socket_cpu_mem, &marco_a_cpu, SIZEOF_UINT32,0);
            
+            break;
+        case OP_PEDIR_PAGINA_COMPLETA:
+            log_info(logger, "Recibido OP_PEDIR_PAGINA_COMPLETA de CPU");
+            //Lo uso para la cache, esto aparece en el write y read
+            //Me debe pasar la pagina completa asi lo puedo poner en la cache de paginas e ir modificandp de ahi
             break;
 
         default:

@@ -35,16 +35,24 @@ t_list *tlb_list;
 op_algorythm algoritmo_sustitucion;
 t_dictionary *alg_sustitucion_term;
 uint32_t LRU_counter = 0; //sirve para el LRU
+
+t_list *cache_list;
+op_algorythm algoritmo_cache;
+t_dictionary *alg_cache_term;
+uint32_t clock_puntero = 0; //para los alg de la cache
+
 pthread_mutex_t mutex_cpu;
 
 void iniciar_cpu(uint32_t id)
 {
     iniciar_configs();
     iniciar_configs_memoria();
+    iniciar_lists();
     iniciar_logger(id);
     // mostrar_configs();
     dict_memory_inst();
     algoritmo_sustitucion = (op_algorythm)dictionary_get(alg_sustitucion_term, REEMPLAZO_TLB);
+    algoritmo_cache = (op_algorythm)dictionary_get(alg_cache_term, REEMPLAZO_CACHE);
     pthread_mutex_init(&mutex_cpu, NULL);
 }
 
@@ -98,6 +106,12 @@ void iniciar_configs_memoria() // me sirve para traducir la direccion logica a f
     cant_niveles = config_get_int_value(memoria_config, "CANTIDAD_NIVELES");
 }
 
+void iniciar_lists()
+{
+    tlb_list = list_create();
+    cache_list = list_create();
+}
+
 void conectar_kernel_dispatch(uint8_t id)
 {
     // Cliente CPU a kernel_dispatch
@@ -148,4 +162,7 @@ void dict_memory_inst()
     dictionary_put(alg_sustitucion_term, "FIFO", (int *)FIFO);
     dictionary_put(alg_sustitucion_term, "LRU", (int *)LRU);
 
+    alg_cache_term = dictionary_create();
+    dictionary_put(alg_cache_term, "CLOCK", (int *)CLOCK);
+    dictionary_put(alg_cache_term, "CLOCK_M", (int *)CLOCK_M);
 }
