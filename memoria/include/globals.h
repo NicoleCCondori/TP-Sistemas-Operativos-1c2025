@@ -19,6 +19,10 @@ extern t_log *logger;
 extern t_config *config;
 extern t_list *process_list;
 extern pthread_mutex_t mutex_process_list;
+extern pthread_mutex_t mutex_swapfile;
+extern pthread_mutex_t mutex_bitmap_marcos;
+
+
 
 typedef struct{
     char* path_swap;

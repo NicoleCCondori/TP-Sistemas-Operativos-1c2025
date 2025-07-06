@@ -41,7 +41,8 @@ bool crear_tablas_para_proceso(t_PCB* pcb) {
 
     int paginas_restantes = pcb->cant_pag;
 
-    pcb->tabla_raiz = crear_tabla_recursiva(1, &paginas_restantes, 0);
+    int nro_pagina_base;
+    pcb->tabla_raiz = crear_tabla_recursiva(1, &paginas_restantes, &nro_pagina_base);
     return pcb->tabla_raiz != NULL;
 }
 
@@ -75,8 +76,8 @@ nivel 1: tabla_raiz
 └── [3] → NULL
 
 */
-tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, int nro_pagina_base) {
-    tabla_nivel_t* tabla = malloc(sizeof(tabla_nivel_t));   //esta bien usar malloc por que despues asigno valor a cada campo
+tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, int* nro_pagina_base) {
+    tabla_nivel_t* tabla = malloc(sizeof(tabla_nivel_t));   
     tabla->nivel = nivel_actual;
     tabla->entradas = calloc(entradas_tabla, sizeof(void*));    //inicio cada puntero en null, necesario para que no quede ningun puntero sin uso con algun valor
 
@@ -87,7 +88,7 @@ tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, i
             entrada->presente = false;         // marco aun no asignado
             entrada->marco = -1;
             entrada->en_swap = false;
-            entrada->nro_pagina = nro_pagina_base++;  // la identificamos
+            entrada->nro_pagina = *(nro_pagina_base)++;  // la identificamos de 0 a n
 
             tabla->entradas[i] = entrada;
 
@@ -145,6 +146,27 @@ void asignar_marcos_a_paginas(tabla_nivel_t* tabla) {
     }
 }
 
+void liberar_marcos_memoria(tabla_nivel_t* tabla) {
+    if (tabla == NULL) return;
+
+    for (int i = 0; i < entradas_tabla; i++) {
+        if (tabla->entradas[i] == NULL) continue;
+
+        if (tabla->nivel == cantidad_niveles) {
+            entrada_pagina_t* entrada = (entrada_pagina_t*) tabla->entradas[i];
+
+            if (entrada->presente && entrada->marco != -1) {
+               
+                bitarray_clean_bit(bitmap_marcos, entrada->marco);
+
+                memset(memoria_usuario + entrada->marco * tamanio_pagina, 0, tamanio_pagina); // opcional
+            }
+
+        } else {
+            liberar_marcos_memoria((tabla_nivel_t*) tabla->entradas[i]);
+        }
+    }
+}
 
 /*
 al iniciar un proceso en memoria deberia tener algo como:
@@ -157,3 +179,27 @@ if((crear_tabla_para_proceso)){
 }
 mutex_unlock(&bitmap_marcos)
 */
+
+
+void liberar_tabla_recursiva(tabla_nivel_t* tabla) {
+    if (tabla == NULL) return;
+
+    for (int i = 0; i < entradas_tabla; i++) {
+        if (tabla->entradas[i] == NULL) continue;
+
+        if (tabla->nivel == cantidad_niveles) {
+            // Último nivel: liberar entrada de página
+            entrada_pagina_t* entrada = (entrada_pagina_t*) tabla->entradas[i];
+            free(entrada);
+        } else {
+            // Nivel intermedio: liberar subtabla recursivamente
+            tabla_nivel_t* subtabla = (tabla_nivel_t*) tabla->entradas[i];
+            liberar_tabla_recursiva(subtabla);
+        }
+    }
+
+    // Liberar el array de entradas y la tabla misma
+    free(tabla->entradas);
+    free(tabla);
+}
+

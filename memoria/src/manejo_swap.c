@@ -138,9 +138,15 @@ void liberar_marco_de_swap(int marco_swap){
 
 //validar antes de usar que haya espacio suficiente en swap para la cantidad de paginas del proceso
 void mover_proceso_a_swap(t_PCB* pcb){
+    pthread_mutex_lock(&mutex_bitmap_marcos);
+    pthread_mutex_lock(&mutex_swapfile);
+
     suspender_tabla(pcb);
+    pcb->valido= false;
 
     //pcb->status = SUSPENDIDO; ===>>>discutir si agregar un estado SUSPENDIDO, o alcanza con indicar que las paginas esten en swap o agregar una lista de procesos en swap???
+    pthread_mutex_unlock(mutex_bitmap_marcos);
+    pthread_mutex_unlock(mutex_swapfile);
 }
 
 void suspender_tabla(t_PCB* pcb) {
@@ -240,5 +246,42 @@ void desuspender_tabla(t_PCB* pcb) {
             }
         }
     }
+}
+
+void liberar_marcos_swap(tabla_nivel_t* tabla) {
+    if (tabla == NULL) return;
+
+    for (int i = 0; i < entradas_tabla; i++) {
+        if (tabla->entradas[i] == NULL) continue;
+
+        if (tabla->nivel == cantidad_niveles) {
+            entrada_pagina_t* entrada = (entrada_pagina_t*) tabla->entradas[i];
+
+            if (entrada->en_swap && entrada->marco != -1) {
+               
+                bitarray_clean_bit(swap_admin->bitmap_swap, entrada->marco);
+
+                limpiar_marco_en_swap(entrada->marco); // borro el contenido en el marco de swap
+            }
+
+        } else {
+            liberar_marcos_swap((tabla_nivel_t*) tabla->entradas[i]);
+        }
+    }
+}
+
+void limpiar_marco_en_swap(int marco_swap) {
+    FILE* swapfile = fopen("swapfile.bin", "r+b");
+    if (!swapfile) {
+        log_error(logger, "No se pudo abrir swapfile.bin para limpiar marco %d", marco_swap);
+        return;
+    }
+
+    fseek(swapfile, marco_swap * tamanio_pagina, SEEK_SET);
+    char* buffer = calloc(tamanio_pagina, 1);
+    fwrite(buffer, tamanio_pagina, 1, swapfile);
+    free(buffer);
+
+    fclose(swapfile);
 }
 

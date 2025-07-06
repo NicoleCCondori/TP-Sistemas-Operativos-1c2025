@@ -30,7 +30,8 @@ void *atenderKernel(void *void_args)
 
     case OP_SUSPENDER_PROC:
     {
-        log_info(logger, "Recibido SUSPENDER_PROC ");
+        log_trace(logger, "Recibido SUSPENDER_PROC ");
+        suspender_proceso(*socket_kernel_mem);
         break;
     }
 
@@ -70,6 +71,24 @@ void process_create(int socket_kernel_mem)
     t_PCB *pcb = process_initiate(pid, size, path_file);
 
     // Todo lo que hay que hacer para la tercera entrega iría por acá
+    //Intento crear tablas
+    pthread_mutex_lock(&mutex_bitmap_marcos);
+
+    if(!crear_tablas_para_proceso(pcb)){
+        liberar_pcb(pcb);
+
+        log_error(logger, "Fallo al crear el proceso PID %d: sin memoria suficiente o fuera de límites.", pid);
+
+        uint8_t res = FAILURE;
+        send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
+        return;
+    }
+
+    asignar_marcos_a_paginas(pcb->tabla_raiz);
+
+    pthread_mutex_unlock(&mutex_bitmap_marcos);
+
+    pcb->valido = true;
 
     safe_pcb_add(process_list, pcb, &mutex_process_list);
 
@@ -81,6 +100,12 @@ void process_create(int socket_kernel_mem)
     uint8_t res = SUCCESS;
     send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
 }
+
+void liberar_pcb(t_PCB* pcb) {
+    list_destroy_and_destroy_elements(pcb->instructions, free);
+    free(pcb);
+}
+
 
 void finalizar_proceso(int socket_kernel_mem)
 {
@@ -95,6 +120,56 @@ void finalizar_proceso(int socket_kernel_mem)
     eliminar_paquete(paquete);
     t_PCB *pcb_to_remove = safe_pcb_remove(process_list, pid, &mutex_process_list);
 
+    //libero contenido de cada pagina
+    if (pcb_to_remove->valido) {
+        pthread_mutex_lock(&mutex_bitmap_marcos);
+        liberar_marcos_memoria(pcb_to_remove->tabla_raiz);
+        pthread_mutex_unlock(&mutex_bitmap_marcos);
+    } else {
+        pthread_mutex_lock(&mutex_swapfile);
+        liberar_marcos_swap(pcb_to_remove->tabla_raiz);
+        pthread_mutex_unlock(&mutex_swapfile);
+    }
+
+    // 3. Liberar estructura de tabla multinivel
+    liberar_tabla_recursiva(pcb_to_remove->tabla_raiz);
+
     list_destroy_and_destroy_elements(pcb_to_remove->instructions, free_instructions);
+
+    // 5. Log de metricas
+    log_metricas_de_proceso(pcb_to_remove);
+
     free(pcb_to_remove);
+}
+
+void loguear_metricas_proceso(t_PCB* pcb) {
+    log_info(logger, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+             pcb->PID,
+             pcb->acceso_tabla,
+             pcb->instrucciones_solicitadas,
+             pcb->bajadas_swap,
+             pcb->subidas_memoria,
+             pcb->lecturas,
+             pcb->escrituras);
+}
+
+
+void suspender_proceso(int socket_kernel_mem){
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    eliminar_paquete(paquete);
+    t_PCB *pcb_to_suspend = get_PCB(pid);
+
+    if(pcb_to_suspend->valido){
+        mover_proceso_a_swap(pcb_to_suspend);
+    }else{
+        log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pcb_to_suspend);
+    }
+
 }

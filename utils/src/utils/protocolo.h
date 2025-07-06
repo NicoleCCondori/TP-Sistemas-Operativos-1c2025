@@ -149,7 +149,7 @@ typedef struct
 
     //memoria
     int cant_pag;
-   // tabla_nivel_t* tabla_raiz;  //puntero a la tabla inicial
+    tabla_nivel_t* tabla_raiz;  //puntero a la tabla inicial
     //metricas memoria
     int acceso_tabla;
     int instrucciones_solicitadas;
@@ -157,6 +157,7 @@ typedef struct
     int subidas_memoria;
     int lecturas;
     int escrituras;
+    bool valido;    //indica que esta cargado en memoria principal
 } t_PCB;
 
 

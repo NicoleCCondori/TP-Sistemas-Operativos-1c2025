@@ -10,5 +10,7 @@ void process_create(int);
  * 
  */
 void finalizar_proceso(int);
+void liberar_tabla_recursiva(tabla_nivel_t* tabla);
+
 
 #endif
