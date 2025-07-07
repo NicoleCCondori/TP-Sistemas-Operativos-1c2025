@@ -45,6 +45,7 @@ extern int entradas_tabla;
 extern int cantidad_niveles;
 extern int cantidad_marcos;
 extern char* path_swapfile;
+extern char* dump_path;
 
 
 void init_globals();

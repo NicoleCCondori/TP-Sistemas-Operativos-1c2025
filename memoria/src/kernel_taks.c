@@ -38,6 +38,8 @@ void *atenderKernel(void *void_args)
     case OP_DUMP_MEMORY:
     {
         log_info(logger, "Recibido DUMP_MEMORY ");
+        dump_memory(*socket_kernel_mem);
+
         break;
     }
 
@@ -229,4 +231,67 @@ void desuspender_proc(int socket_kernel_mem){
         send(socket_kernel_mem, &res, sizeof(int), 0);
 
     }
+}
+
+
+void dump_memory(int socket_kernel_mem){
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: <%u> - Memory Dump solicitado", pid);
+
+    t_PCB *pcb = get_PCB(pid);
+
+    
+    int res = FAILURE;
+
+    if (!pcb || !pcb->valido) {
+        log_error(logger, "No se encontró el PCB o no está en memoria para PID <%u>", pid);
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+        return;
+    }
+
+    // Calcular tamaño total
+    size_t size_total = pcb->cant_pag * tamanio_pagina;
+    char* buffer = malloc(size_total);
+
+    if (!buffer) {
+        log_error(logger, "No se pudo reservar memoria para el dump del PID <%u>", pid);
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+        return;
+    }
+
+    // Copiar contenido de memoria
+    //tengo dudas sobre el mutex, si ningun otro proceso puede acceder al espacio de este proceso no seria necesario???
+    pthread_mutex_lock(&mutex_memoria_usuario);
+    size_t offset = 0;
+    copiar_paginas_a_buffer(pcb->tabla_raiz, buffer, &offset);
+    pthread_mutex_unlock(&mutex_memoria_usuario);
+
+    // Crear nombre de archivo
+    time_t now = time(NULL);
+    char path_final[256];
+    snprintf(path_final, sizeof(path_final), "%s/%u-%ld.dmp", dump_path, pid, now);
+
+    FILE* archivo = fopen(path_final, "wb");
+    if (!archivo) {
+        log_error(logger, "No se pudo crear el archivo dump para PID <%u>", pid);
+        free(buffer);
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+        return;
+    }
+
+    fwrite(buffer, size_total, 1, archivo);
+    fclose(archivo);
+    free(buffer);
+
+    res = SUCCESS;
+    send(socket_kernel_mem, &res, sizeof(int), 0);
 }

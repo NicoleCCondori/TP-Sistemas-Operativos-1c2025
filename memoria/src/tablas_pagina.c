@@ -224,3 +224,27 @@ int obtener_marco_desde_tabla(tabla_nivel_t* tabla_raiz, uint32_t* entradas_nive
 
     return -1;  // En caso de error inesperado
 }
+
+
+void copiar_paginas_a_buffer(tabla_nivel_t* tabla, char* buffer, size_t* offset) {
+    if (tabla->nivel == cantidad_niveles) {
+        for (int i = 0; i < entradas_tabla; i++) {
+            if (tabla->entradas[i] == NULL) continue;
+
+            entrada_pagina_t* entrada = (entrada_pagina_t*)tabla->entradas[i];
+
+            if (entrada->presente) {
+                void* origen = memoria_usuario + entrada->marco * tamanio_pagina;
+                memcpy(buffer + *offset, origen, tamanio_pagina);
+                *offset += tamanio_pagina;
+            }
+        }
+    } else {
+        for (int i = 0; i < entradas_tabla; i++) {
+            if (tabla->entradas[i] != NULL) {
+                copiar_paginas_a_buffer((tabla_nivel_t*)tabla->entradas[i], buffer, offset);
+            }
+        }
+    }
+}
+
