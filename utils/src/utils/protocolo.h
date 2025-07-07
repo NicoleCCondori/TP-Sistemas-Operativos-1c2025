@@ -56,6 +56,7 @@ typedef enum
     // ──────────────── Kernel → Memoria ────────────────
     OP_FINALIZAR_PROC,
     OP_SUSPENDER_PROC,
+    OP_DESUSPENDER_PROC,
 
     // ──────────────── IO → Kernel ────────────────
     OP_IO_COMPLETADA,

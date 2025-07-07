@@ -41,6 +41,13 @@ void *atenderKernel(void *void_args)
         break;
     }
 
+    case OP_DESUSPENDER_PROC:
+    {
+        log_info(logger, "Recibido DESUSPENDER_PROC");
+        desuspender_proc(*socket_kernel_mem);
+        break;
+    }
+
     default:
         log_warning(logger, "Código de operación desconocido: %d", cod_op);
         break;
@@ -169,7 +176,57 @@ void suspender_proceso(int socket_kernel_mem){
     if(pcb_to_suspend->valido){
         mover_proceso_a_swap(pcb_to_suspend);
     }else{
-        log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pcb_to_suspend);
+        log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pid);
     }
 
+}
+
+
+void desuspender_proc(int socket_kernel_mem){
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    eliminar_paquete(paquete);
+    t_PCB *pcb = get_PCB(pid);
+
+    int res = FAILURE;
+
+    if (!pcb) {
+        log_error(logger, "PID %u no encontrado para desuspender", pid);
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+        return;
+    }
+
+    if(!pcb->valido){
+
+        pthread_mutex_lock(&mutex_bitmap_marcos);
+        int libres = contar_marcos_libres();
+        if (libres < pcb->cant_pag) {
+            log_warn(logger, "PID <%u>: No hay marcos libres suficientes para desuspender (%d disponibles, %d requeridos)", pid, libres, pcb->cant_pag);
+            send(socket_kernel_mem, &res, sizeof(int), 0);
+            pthread_mutex_unlock(&mutex_bitmap_marcos);
+            return;
+        }
+        pthread_mutex_lock(&mutex_swapfile);
+        pthread_mutex_lock(&mutex_memoria_usuario);
+        desuspender_proceso(pcb);
+        pthread_mutex_unlock(&mutex_memoria_usuario);
+        pthread_mutex_unlock(&mutex_swapfile);
+        pthread_mutex_unlock(&mutex_bitmap_marcos);
+
+        pcb->valido = true;
+        log_info(logger, "PID <%u>: Proceso desuspendido correctamente", pid);
+        res = SUCCESS;
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+
+    }else{
+        log_debug(logger, "El proceso de PID <%d> ya se encuentra en memoria principal.", pid);
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+
+    }
 }

@@ -185,7 +185,7 @@ void write_mem(int socket_cpu_mem){
         memcpy(memoria_usuario + direccion_fisica, valor, longitud);
         pthread_mutex_unlock(&mutex_memoria_usuario);
         log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
-        send(socket_cpu_mem, "OK", 2, 0);  // OK
+        send(socket_cpu_mem, "OK", 2, 0);  // OK O SUCCES
     }
 
     free(valor);

@@ -200,8 +200,10 @@ void suspender_tabla(t_PCB* pcb) {
 
 //validar antes de usar que haya espacio suficiente para la cantidad de paginas del proceso
 void desuspender_proceso(t_PCB* pcb) {
-    
+
     desuspender_tabla(pcb);
+
+    
     //metrica
     pcb->subidas_memoria += pcb->cant_pag;
 
