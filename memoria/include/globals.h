@@ -21,6 +21,7 @@ extern t_list *process_list;
 extern pthread_mutex_t mutex_process_list;
 extern pthread_mutex_t mutex_swapfile;
 extern pthread_mutex_t mutex_bitmap_marcos;
+extern pthread_mutex_t mutex_memoria_usuario;
 
 
 

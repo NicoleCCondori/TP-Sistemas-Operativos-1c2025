@@ -27,6 +27,7 @@ void atenderCpu(void *void_args)
         case OP_READ_MEM:
             log_info(logger, "Recibido READ_MEM desde CPU");
             // recibir dirección + tamaño, devolver contenido
+            read_mem(*socket_cpu_mem);
             break;
         case OP_WRITE_MEM:
             log_info(logger, "Recibido WRITE_MEM desde CPU");
@@ -47,6 +48,7 @@ void atenderCpu(void *void_args)
             log_info(logger, "Recibido OP_PEDIR_PAGINA_COMPLETA de CPU");
             //Lo uso para la cache, esto aparece en el write y read
             //Me debe pasar la pagina completa asi lo puedo poner en la cache de paginas e ir modificandp de ahi
+            pedir_pagina_completa(*socket_cpu_mem);
             break;
 
         default:
@@ -179,11 +181,82 @@ void write_mem(int socket_cpu_mem){
         log_error(logger, "Escritura fuera de rango: dirección %u, tamaño %u", direccion_fisica, longitud);
         send(socket_cpu_mem, "ER", 2, 0);  // Error
     } else {
+        pthread_mutex_lock(&mutex_memoria_usuario);
         memcpy(memoria_usuario + direccion_fisica, valor, longitud);
+        pthread_mutex_unlock(&mutex_memoria_usuario);
         log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
         send(socket_cpu_mem, "OK", 2, 0);  // OK
     }
 
     free(valor);
+    eliminar_paquete(paquete);
+}
+
+void read_mem(int socket_cpu_mem) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
+    uint32_t tamanio = buffer_read_uint32(paquete->buffer);
+
+    char *valor = malloc(tamanio + 1);
+    pthread_mutex_lock(&mutex_memoria_usuario);
+    memcpy(valor, memoria_usuario + direccion_fisica, tamanio);
+    pthread_mutex_unlock(&mutex_memoria_usuario);
+    valor[tamanio] = '\0';
+
+    // Log exacto solicitado
+    log_info(logger, "## PID: <%d> - Lectura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio);
+
+    send(socket_cpu_mem, valor, tamanio, 0);
+
+    free(valor);
+    eliminar_paquete(paquete);
+}
+
+
+void pedir_pagina_completa(int socket_cpu_mem) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    // recibo tamanio y stream del paquete
+    recv(socket_cpu_mem,&paquete->buffer->size, sizeof(uint32_t), 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_cpu_mem, paquete->buffer->stream,paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    uint32_t dir_fisica_base = buffer_read_uint32(paquete->buffer);
+
+    // validar que la direccion esta dentro del espacio de memoria usuario(manejar posibles errores y avisar a cpu???)
+    if (dir_fisica_base + tamanio_pagina > cantidad_marcos * tamanio_pagina) {
+        log_error(logger, "PID: <%u> - Pedido de página completa con dirección fuera de rango: %u", pid, dir_fisica_base);
+        eliminar_paquete(paquete);
+        return;
+    }
+
+    char* pagina_completa = malloc(tamanio_pagina);
+    if (!pagina_completa) {
+        log_error(logger, "PID: <%u> - No se pudo asignar memoria para la página completa", pid);
+        eliminar_paquete(paquete);
+        return;
+    }
+
+    pthread_mutex_lock(&mutex_memoria_usuario);
+    memcpy(pagina_completa, memoria_usuario + dir_fisica_base, tamanio_pagina);
+    pthread_mutex_unlock(&mutex_memoria_usuario);
+
+    // Loguear lectura en espacio de usuario con el formato pedido
+    log_info(logger, "## PID: <%u> - Lectura - Dir. Física: <%u> - Tamaño: <%u>", pid, dir_fisica_base, tamanio_pagina);
+
+    // Enviar página completa al CPU
+    send(socket_cpu_mem, pagina_completa, tamanio_pagina, 0);
+
+    // Liberar recursos
+    free(pagina_completa);
     eliminar_paquete(paquete);
 }

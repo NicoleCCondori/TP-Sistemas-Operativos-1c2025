@@ -135,12 +135,25 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%u> - Valor: <%s>", PID, dir_fisica_write, dato);
                 t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
                 t_buffer *buffer_write = buffer_create(sizeof(uint32_t) * 2 + strlen(dato) + 1);
+
                 buffer_add_uint32(buffer_write, PID);
                 buffer_add_uint32(buffer_write, dir_fisica_write);
                 buffer_add_string(buffer_write, dato);
                 paquete_write->buffer = buffer_write;
                 enviar_paquete(paquete_write, fd_memoria);
                 eliminar_paquete(paquete_write);
+
+                //ESPERAR CONFIRMACION
+                char respuesta[3] = {0};  // 2 caracteres + '\0'
+                recv(fd_memoria, respuesta, sizeof(respuesta) - 1, 0);  // Leer máximo 2 caracteres
+                respuesta[2] = '\0'; // Seguridad
+
+                if (strcmp(respuesta, "OK") != 0) {
+                    log_error(cpu_logger, "Error al escribir en Memoria: respuesta '%s'", respuesta);
+                } else {
+                    log_info(cpu_logger, "Escritura en Memoria confirmada correctamente.");
+                }
+
             }
         }
         break;

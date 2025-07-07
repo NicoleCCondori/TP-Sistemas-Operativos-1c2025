@@ -6,7 +6,7 @@ t_list *process_list;
 pthread_mutex_t mutex_process_list;
 pthread_mutex_t mutex_swapfile;
 pthread_mutex_t mutex_bitmap_marcos;
-
+pthread_mutex_t mutex_memoria_usuario;
 
 void init_globals(){
     config = levantar_config(getcwd(NULL,0), "memoria");
@@ -23,4 +23,5 @@ void init_globals(){
     pthread_mutex_init(&mutex_process_list, NULL);
     pthread_mutex_init(&mutex_swapfile, NULL);
     pthread_mutex_init(&mutex_bitmap_marcos, NULL);
+    pthread_mutex_init(&mutex_memoria_usuario,NULL);
 }
