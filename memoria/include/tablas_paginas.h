@@ -3,7 +3,7 @@
 
 #include "globals.h"
 
-tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, int nro_pagina_base);
+tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, int* nro_pagina_base);
 bool crear_tablas_para_proceso(t_PCB* pcb);
 void iniciar_memoria_usuario();
 

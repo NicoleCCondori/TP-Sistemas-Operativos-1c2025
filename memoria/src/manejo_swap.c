@@ -8,7 +8,7 @@ void iniciar_swap(){
     swap_admin.tam_pagina = tamanio_pagina;
     swap_admin.cant_marcos = cantidad_marcos * FACTOR_SWAP;
     
-    int tamanio_inicial = swap_admin.cantidad_marcos * tamanio_pagina;
+    int tamanio_inicial = swap_admin.cant_marcos * tamanio_pagina;
     swap_admin.archivo_swap = fopen(path_swapfile, "w+b");
 
     if (!swap_admin.archivo_swap) {
@@ -41,7 +41,7 @@ void iniciar_swap(){
     
 
     log_debug(logger, "SWAP inicializado con %d marcos (%d bytes)\n",
-           swap_admin.cantidad_marcos, tamanio_inicial);
+           swap_admin.cant_marcos, tamanio_inicial);
 
 }
 
@@ -49,8 +49,8 @@ void iniciar_swap(){
 //en caso de que se llene el espacio en swap(raro que pase pero por las dudas)
 //mutex(bitmap_swap) antes y despues de llamar
 void expandir_swap(){
-    int nuevos_marcos = swap_admin.cantidad_marcos;  // Duplicamos
-    int nueva_cantidad = swap_admin.cantidad_marcos + nuevos_marcos;
+    int nuevos_marcos = swap_admin.cant_marcos;  // Duplicamos
+    int nueva_cantidad = swap_admin.cant_marcos + nuevos_marcos;
 
     // redimensiono el archivo con ftruncate
     int nuevo_tam_archivo = nueva_cantidad * swap_admin.tam_pagina;
@@ -85,7 +85,7 @@ void expandir_swap(){
         abort();
     }
 
-    swap_admin.cantidad_marcos = nueva_cantidad;
+    swap_admin.cant_marcos = nueva_cantidad;
 
     log_debug(logger, "SWAP ampliado a %d marcos (%d bytes)\n", nueva_cantidad, nuevo_tam_archivo);
 }
@@ -141,16 +141,16 @@ void mover_proceso_a_swap(t_PCB* pcb){
     pthread_mutex_lock(&mutex_bitmap_marcos);
     pthread_mutex_lock(&mutex_swapfile);
 
-    suspender_tabla(pcb);
+    suspender_tabla(pcb->tabla_raiz,pcb );
     pcb->valido= false;
 
     //pcb->status = SUSPENDIDO; ===>>>discutir si agregar un estado SUSPENDIDO, o alcanza con indicar que las paginas esten en swap o agregar una lista de procesos en swap???
-    pthread_mutex_unlock(mutex_bitmap_marcos);
-    pthread_mutex_unlock(mutex_swapfile);
+    pthread_mutex_unlock(&mutex_bitmap_marcos);
+    pthread_mutex_unlock(&mutex_swapfile);
 }
 
-void suspender_tabla(t_PCB* pcb) {
-    tabla_nivel_t* tabla = pcb->tabla_raiz;
+void suspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
+    //tabla_nivel_t* tabla = pcb->tabla_raiz;
     if (tabla->nivel == cantidad_niveles) {
         for (int i = 0; i < entradas_tabla; i++) {
             entrada_pagina_t* entrada = tabla->entradas[i];
@@ -201,7 +201,7 @@ void suspender_tabla(t_PCB* pcb) {
 //validar antes de usar que haya espacio suficiente para la cantidad de paginas del proceso
 void desuspender_proceso(t_PCB* pcb) {
 
-    desuspender_tabla(pcb);
+    desuspender_tabla(pcb->tabla_raiz,pcb);
 
     
     //metrica
@@ -211,8 +211,8 @@ void desuspender_proceso(t_PCB* pcb) {
 }
 
 //lock(archivo); 
-void desuspender_tabla(t_PCB* pcb) {
-    tabla_nivel_t* tabla = pcb->tabla_raiz;
+void desuspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
+    //tabla_nivel_t* tabla = pcb->tabla_raiz;
     if (tabla->nivel == cantidad_niveles) {
         for (int i = 0; i < entradas_tabla; i++) {
             if (tabla->entradas[i] == NULL) continue;
@@ -244,7 +244,7 @@ void desuspender_tabla(t_PCB* pcb) {
     } else {
         for (int i = 0; i < entradas_tabla; i++) {
             if (tabla->entradas[i] != NULL) {
-                desuspender_tabla((tabla_nivel_t*) tabla->entradas[i]);
+                desuspender_tabla((tabla_nivel_t*) tabla->entradas[i],pcb);
             }
         }
     }
@@ -261,7 +261,7 @@ void liberar_marcos_swap(tabla_nivel_t* tabla) {
 
             if (entrada->en_swap && entrada->marco != -1) {
                
-                bitarray_clean_bit(swap_admin->bitmap_swap, entrada->marco);
+                bitarray_clean_bit(swap_admin.bitmap_swap, entrada->marco);
 
                 limpiar_marco_en_swap(entrada->marco); // borro el contenido en el marco de swap
             }

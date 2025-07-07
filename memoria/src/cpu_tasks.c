@@ -157,7 +157,7 @@ void get_entradas_nivel(int socket_cpu_mem)
         return;    
     }
 
-    int marco = obtener_marco(pcb->tabla_raiz, entradas_nivel);
+    int marco = obtener_marco_desde_tabla(pcb->tabla_raiz, entradas_nivel);
     send(socket_cpu_mem, &marco, SIZEOF_UINT32, 0);
 
 }

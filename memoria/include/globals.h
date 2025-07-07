@@ -13,6 +13,7 @@
 #include <semaphore.h>
 #include <string.h>
 #include "tablas_paginas.h"
+#include "manejo_swap.h"
 #include <commons/bitarray.h>
 
 extern t_log *logger;
@@ -38,7 +39,7 @@ typedef struct{
 
 extern swap_admin_t swap_admin;
 extern void* memoria_usuario;
-extern bool bitmap_marcos;
+extern t_bitarray* bitmap_marcos;
 extern int tamanio_memoria;
 extern int tamanio_pagina;
 extern int entradas_tabla;

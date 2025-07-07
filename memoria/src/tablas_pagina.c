@@ -25,14 +25,25 @@ void iniciar_memoria_usuario(){
     log_debug(logger, "Memoria de usuario inicializada con %d marcos de %d bytes\n", cantidad_marcos, tamanio_pagina);
 }
 
+int contar_marcos_libres(){
+    int libres = 0;
+    for(int i=0;i <cantidad_marcos; i++){
+        if (!bitarray_test_bit(bitmap_marcos, i)) libres++;
+    }
+    return libres;
+}
 
+
+int calcular_cantidad_paginas(uint32_t size_proceso) {
+    return (size_proceso + tamanio_pagina - 1) / tamanio_pagina;  //calculo que permite redondear al valor entero superior
+}
 
 bool crear_tablas_para_proceso(t_PCB* pcb) { 
     pcb->cant_pag = calcular_cantidad_paginas(pcb->size);
 
     //verifico de no recibir un proceso cuyo tamanio sea mayor a la memoria disponible
     if(pcb->cant_pag > pow(entradas_tabla,cantidad_niveles)){
-        log_error(logger, "El proceso requiere más páginas (%d) que las posibles (%d)", pcb->cant_pag, pow(entradas_tabla,cantidad_niveles));
+        log_error(logger, "El proceso requiere más páginas (%d) que las posibles (%f)", pcb->cant_pag, pow(entradas_tabla,cantidad_niveles));
     return false;
     }
 
@@ -46,17 +57,8 @@ bool crear_tablas_para_proceso(t_PCB* pcb) {
     return pcb->tabla_raiz != NULL;
 }
 
-int calcular_cantidad_paginas(uint32_t size_proceso) {
-    return (size_proceso + tamanio_pagina - 1) / tamanio_pagina;  //calculo que permite redondear al valor entero superior
-}
 
-int contar_marcos_libres(){
-    int libres = 0;
-    for(int i=0;i <cantidad_marcos; i++){
-        if (!bitarray_test_bit(bitmap_marcos, i)) libres++;
-    }
-    return libres;
-}
+
 
 
 

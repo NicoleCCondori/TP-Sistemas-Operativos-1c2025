@@ -122,6 +122,19 @@ typedef struct
     uint32_t marco_asociado;
 } t_CACHE_PAG;
 
+typedef struct{
+    bool presente;
+    int marco;
+    bool en_swap;
+    int nro_pagina; //ver si es util
+} entrada_pagina_t;
+
+typedef struct{
+    void ** entradas; //apunta a otras tablas o a las entrada(ultimo nivel)
+    int nivel;
+} tabla_nivel_t;
+
+
 typedef struct
 {
     // Sobre el proceso en sí.
@@ -160,20 +173,6 @@ typedef struct
     int escrituras;
     bool valido;    //indica que esta cargado en memoria principal
 } t_PCB;
-
-
-typedef struct{
-    void ** entradas; //apunta a otras tablas o a las entrada(ultimo nivel)
-    int nivel;
-} tabla_nivel_t;
-
-typedef struct{
-    bool presente;
-    int marco;
-    bool en_swap;
-    int nro_pagina; //ver si es util
-} entrada_pagina_t;
-
 
 
 typedef struct

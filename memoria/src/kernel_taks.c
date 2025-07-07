@@ -146,7 +146,7 @@ void finalizar_proceso(int socket_kernel_mem)
     list_destroy_and_destroy_elements(pcb_to_remove->instructions, free_instructions);
 
     // 5. Log de metricas
-    log_metricas_de_proceso(pcb_to_remove);
+    loguear_metricas_proceso(pcb_to_remove);
 
     free(pcb_to_remove);
 }
@@ -209,7 +209,7 @@ void desuspender_proc(int socket_kernel_mem){
         pthread_mutex_lock(&mutex_bitmap_marcos);
         int libres = contar_marcos_libres();
         if (libres < pcb->cant_pag) {
-            log_warn(logger, "PID <%u>: No hay marcos libres suficientes para desuspender (%d disponibles, %d requeridos)", pid, libres, pcb->cant_pag);
+            log_warning(logger, "PID <%u>: No hay marcos libres suficientes para desuspender (%d disponibles, %d requeridos)", pid, libres, pcb->cant_pag);
             send(socket_kernel_mem, &res, sizeof(int), 0);
             pthread_mutex_unlock(&mutex_bitmap_marcos);
             return;

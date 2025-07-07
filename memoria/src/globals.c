@@ -8,6 +8,17 @@ pthread_mutex_t mutex_swapfile;
 pthread_mutex_t mutex_bitmap_marcos;
 pthread_mutex_t mutex_memoria_usuario;
 
+swap_admin_t swap_admin;
+void* memoria_usuario = NULL;
+t_bitarray* bitmap_marcos = NULL;
+int tamanio_memoria = 0;
+int tamanio_pagina = 0;
+int entradas_tabla = 0;
+int cantidad_niveles = 0;
+int cantidad_marcos = 0;
+char* path_swapfile =  NULL;
+char* dump_path = NULL;
+
 void init_globals(){
     config = levantar_config(getcwd(NULL,0), "memoria");
     logger = levantar_log(getcwd(NULL,0), "memoria", config_get_string_value(config,"LOG_LEVEL"));
