@@ -31,6 +31,7 @@ void atenderCpu(void *void_args)
         case OP_WRITE_MEM:
             log_info(logger, "Recibido WRITE_MEM desde CPU");
             // recibir dirección + tamaño + buffer, escribir y responder OK
+            write_mem(*socket_cpu_mem);
             break;
         case OP_MARCO:
             log_info(logger, "Recibido OP_MARCO de CPU");
@@ -38,8 +39,8 @@ void atenderCpu(void *void_args)
             get_entradas_nivel(*socket_cpu_mem); //--> aca recibo la cantidad de entradas a los niveles, los calculos los hizo el mmu
             // Buscar el marco 1ro en la memoria -> si no esta entonces en 2)SWAP
             //Entregarle el marco a cpu
-            uint32_t marco_a_cpu;
-            send(*socket_cpu_mem, &marco_a_cpu, SIZEOF_UINT32,0);
+            //uint32_t marco_a_cpu;
+            //send(*socket_cpu_mem, &marco_a_cpu, SIZEOF_UINT32,0);
            
             break;
         case OP_PEDIR_PAGINA_COMPLETA:
@@ -145,4 +146,44 @@ void get_entradas_nivel(int socket_cpu_mem)
      eliminar_paquete(paquete_recv);
 
     //buscar el marco...
+    t_PCB* pcb = get_PCB(PID);
+
+    if(pcb == NULL){
+        log_error(logger, "PID %d no encontrado.", PID);
+        uint32_t marco_invalido = -1;
+        send(socket_cpu_mem, &marco_invalido, SIZEOF_UINT32, 0);
+        return;    
+    }
+
+    int marco = obtener_marco(pcb->tabla_raiz, entradas_nivel);
+    send(socket_cpu_mem, &marco, SIZEOF_UINT32, 0);
+
+}
+
+
+void write_mem(int socket_cpu_mem){
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    crear_buffer(paquete);
+
+    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), 0);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    uint32_t pid = buffer_read_uint32(paquete->buffer);
+    uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
+
+    uint32_t longitud;
+    char *valor = buffer_read_string(paquete->buffer, &longitud);
+
+    if (direccion_fisica + longitud > tamanio_memoria) {
+        log_error(logger, "Escritura fuera de rango: dirección %u, tamaño %u", direccion_fisica, longitud);
+        send(socket_cpu_mem, "ER", 2, 0);  // Error
+    } else {
+        memcpy(memoria_usuario + direccion_fisica, valor, longitud);
+        log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
+        send(socket_cpu_mem, "OK", 2, 0);  // OK
+    }
+
+    free(valor);
+    eliminar_paquete(paquete);
 }

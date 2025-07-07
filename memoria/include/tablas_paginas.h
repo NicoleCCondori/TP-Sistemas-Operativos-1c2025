@@ -12,4 +12,5 @@ int obtener_marco_libre();
 void asignar_marcos_a_paginas(tabla_nivel_t* tabla);
 void liberar_marcos_memoria(tabla_nivel_t* tabla);
 void liberar_tabla_recursiva(tabla_nivel_t* tabla);
+int obtener_marco_desde_tabla(tabla_nivel_t* tabla_raiz, uint32_t* entradas_nivel);
 #endif

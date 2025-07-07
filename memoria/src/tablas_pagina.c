@@ -203,3 +203,24 @@ void liberar_tabla_recursiva(tabla_nivel_t* tabla) {
     free(tabla);
 }
 
+
+int obtener_marco_desde_tabla(tabla_nivel_t* tabla_raiz, uint32_t* entradas_nivel) {
+    tabla_nivel_t* actual = tabla_raiz;
+
+    for (int nivel = 0; nivel < cantidad_niveles; nivel++) {
+        uint32_t indice = entradas_nivel[nivel];
+        if (indice >= entradas_tabla || actual->entradas[indice] == NULL) {
+            log_error(logger, "Acceso inválido: índice fuera de rango o entrada nula en nivel %d", nivel + 1);
+            return -1;
+        }
+
+        if (nivel == cantidad_niveles - 1) {
+            entrada_pagina_t* entrada = (entrada_pagina_t*) actual->entradas[indice];
+            return entrada->marco;
+        } else {
+            actual = (tabla_nivel_t*) actual->entradas[indice];
+        }
+    }
+
+    return -1;  // En caso de error inesperado
+}
