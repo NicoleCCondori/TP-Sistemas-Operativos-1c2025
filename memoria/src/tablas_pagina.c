@@ -118,11 +118,15 @@ int obtener_marco_libre() {
     return -1; // no hay marco libre
 }
 
-void asignar_marcos_a_paginas(tabla_nivel_t* tabla) {
+void asignar_marcos_a_paginas(t_PCB* pcb, tabla_nivel_t* tabla) {
+    
+    retardo_respuesta();
+    pcb->acceso_tabla++;
+
     if (tabla->nivel == cantidad_niveles) {
         // Estamos en el ultimo nivel: asignar marcos
         for (int i = 0; i < entradas_tabla; i++) {
-            if (tabla->entradas[i] == NULL) continue;
+            if (tabla->entradas[i] == NULL) continue;       //solo asigno hasta la cantidad de paginas que solicite al crear la tabla
 
             entrada_pagina_t* entrada = (entrada_pagina_t*) tabla->entradas[i];
             int marco = obtener_marco_libre();
@@ -142,13 +146,14 @@ void asignar_marcos_a_paginas(tabla_nivel_t* tabla) {
         // Nivel intermedio: seguir bajando
         for (int i = 0; i < entradas_tabla; i++) {
             if (tabla->entradas[i] != NULL) {
-                asignar_marcos_a_paginas((tabla_nivel_t*) tabla->entradas[i]);
+                asignar_marcos_a_paginas(pcb, (tabla_nivel_t*) tabla->entradas[i]);
             }
         }
     }
 }
 
 void liberar_marcos_memoria(tabla_nivel_t* tabla) {
+    retardo_respuesta();
     if (tabla == NULL) return;
 
     for (int i = 0; i < entradas_tabla; i++) {
@@ -206,10 +211,12 @@ void liberar_tabla_recursiva(tabla_nivel_t* tabla) {
 }
 
 
-int obtener_marco_desde_tabla(tabla_nivel_t* tabla_raiz, uint32_t* entradas_nivel) {
+int obtener_marco_desde_tabla(t_PCB* pcb, tabla_nivel_t* tabla_raiz, uint32_t* entradas_nivel) {
     tabla_nivel_t* actual = tabla_raiz;
 
     for (int nivel = 0; nivel < cantidad_niveles; nivel++) {
+        pcb->acceso_tabla++;          // Contar acceso a tabla en cada nivel
+        retardo_respuesta();          // Simular retardo por acceso a tabla
         uint32_t indice = entradas_nivel[nivel];
         if (indice >= entradas_tabla || actual->entradas[indice] == NULL) {
             log_error(logger, "Acceso inválido: índice fuera de rango o entrada nula en nivel %d", nivel + 1);
@@ -228,7 +235,7 @@ int obtener_marco_desde_tabla(tabla_nivel_t* tabla_raiz, uint32_t* entradas_nive
 }
 
 
-void copiar_paginas_a_buffer(tabla_nivel_t* tabla, char* buffer, size_t* offset) {
+void copiar_paginas_a_buffer(t_PCB* pcb, tabla_nivel_t* tabla, char* buffer, size_t* offset) {
     if (tabla->nivel == cantidad_niveles) {
         for (int i = 0; i < entradas_tabla; i++) {
             if (tabla->entradas[i] == NULL) continue;
@@ -236,6 +243,8 @@ void copiar_paginas_a_buffer(tabla_nivel_t* tabla, char* buffer, size_t* offset)
             entrada_pagina_t* entrada = (entrada_pagina_t*)tabla->entradas[i];
 
             if (entrada->presente) {
+                pcb->lecturas++;
+                retardo_respuesta();
                 void* origen = memoria_usuario + entrada->marco * tamanio_pagina;
                 memcpy(buffer + *offset, origen, tamanio_pagina);
                 *offset += tamanio_pagina;
@@ -244,7 +253,7 @@ void copiar_paginas_a_buffer(tabla_nivel_t* tabla, char* buffer, size_t* offset)
     } else {
         for (int i = 0; i < entradas_tabla; i++) {
             if (tabla->entradas[i] != NULL) {
-                copiar_paginas_a_buffer((tabla_nivel_t*)tabla->entradas[i], buffer, offset);
+                copiar_paginas_a_buffer(pcb, (tabla_nivel_t*)tabla->entradas[i], buffer, offset);
             }
         }
     }

@@ -141,6 +141,8 @@ void mover_proceso_a_swap(t_PCB* pcb){
     pthread_mutex_lock(&mutex_bitmap_marcos);
     pthread_mutex_lock(&mutex_swapfile);
 
+    retardo_swap();
+    pcb->bajadas_swap++;
     suspender_tabla(pcb->tabla_raiz,pcb );
     pcb->valido= false;
 
@@ -201,6 +203,8 @@ void suspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
 //validar antes de usar que haya espacio suficiente para la cantidad de paginas del proceso
 void desuspender_proceso(t_PCB* pcb) {
 
+    retardo_swap();
+    pcb->subidas_memoria++;
     desuspender_tabla(pcb->tabla_raiz,pcb);
 
     
@@ -251,6 +255,7 @@ void desuspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
 }
 
 void liberar_marcos_swap(tabla_nivel_t* tabla) {
+    retardo_swap();
     if (tabla == NULL) return;
 
     for (int i = 0; i < entradas_tabla; i++) {

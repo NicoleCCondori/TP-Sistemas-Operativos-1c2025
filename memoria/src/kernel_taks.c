@@ -93,7 +93,7 @@ void process_create(int socket_kernel_mem)
         return;
     }
 
-    asignar_marcos_a_paginas(pcb->tabla_raiz);
+    asignar_marcos_a_paginas(pcb, pcb->tabla_raiz);
 
     pthread_mutex_unlock(&mutex_bitmap_marcos);
 
@@ -101,8 +101,8 @@ void process_create(int socket_kernel_mem)
 
     safe_pcb_add(process_list, pcb, &mutex_process_list);
 
-    // Demorar tiempo y responder
-    retardo_respuesta();
+    // Demorar tiempo y responder : el retardo se ubica cada vez que se accede a una tabla de paginas(en este caso en asignar_marcos_a_pagina())
+    //retardo_respuesta();
     // log obligatorio
     log_info(logger, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", pid, size);
 
@@ -128,7 +128,7 @@ void finalizar_proceso(int socket_kernel_mem)
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     eliminar_paquete(paquete);
     t_PCB *pcb_to_remove = safe_pcb_remove(process_list, pid, &mutex_process_list);
-
+    pcb_to_remove->instrucciones_solicitadas++;
     //libero contenido de cada pagina
     if (pcb_to_remove->valido) {
         pthread_mutex_lock(&mutex_bitmap_marcos);
@@ -175,6 +175,9 @@ void suspender_proceso(int socket_kernel_mem){
     eliminar_paquete(paquete);
     t_PCB *pcb_to_suspend = get_PCB(pid);
 
+    pcb_to_suspend->instrucciones_solicitadas++;
+    
+    
     if(pcb_to_suspend->valido){
         mover_proceso_a_swap(pcb_to_suspend);
     }else{
@@ -195,7 +198,7 @@ void desuspender_proc(int socket_kernel_mem){
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     eliminar_paquete(paquete);
     t_PCB *pcb = get_PCB(pid);
-
+    pcb->instrucciones_solicitadas++;
     int res = FAILURE;
 
     if (!pcb) {
@@ -248,7 +251,7 @@ void dump_memory(int socket_kernel_mem){
     log_info(logger, "## PID: <%u> - Memory Dump solicitado", pid);
 
     t_PCB *pcb = get_PCB(pid);
-
+    pcb->instrucciones_solicitadas++;
     
     int res = FAILURE;
 
@@ -272,14 +275,17 @@ void dump_memory(int socket_kernel_mem){
     //tengo dudas sobre el mutex, si ningun otro proceso puede acceder al espacio de este proceso no seria necesario???
     pthread_mutex_lock(&mutex_memoria_usuario);
     size_t offset = 0;
-    copiar_paginas_a_buffer(pcb->tabla_raiz, buffer, &offset);
+    copiar_paginas_a_buffer(pcb, pcb->tabla_raiz, buffer, &offset);
     pthread_mutex_unlock(&mutex_memoria_usuario);
 
     // Crear nombre de archivo
-    time_t now = time(NULL);
+    //time_t now = time(NULL);
+    char* timestamp = temporal_get_string_time("%d-%m-%y_%H-%M-%S-%MS");    
     char path_final[256];
-    snprintf(path_final, sizeof(path_final), "%s/%u-%ld.dmp", dump_path, pid, now);
+    snprintf(path_final, sizeof(path_final),  "%s/%u-%s.dmp", dump_path, pid, timestamp);
 
+    free(timestamp);
+    
     FILE* archivo = fopen(path_final, "wb");
     if (!archivo) {
         log_error(logger, "No se pudo crear el archivo dump para PID <%u>", pid);

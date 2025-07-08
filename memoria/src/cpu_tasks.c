@@ -77,7 +77,7 @@ void execution_context(int socket)
 
     // Buscar PC en la memoria y devolverlo
     t_PCB *pcb_aux = safe_pcb_get(PID);
-
+    pcb_aux->instrucciones_solicitadas++;
     send(socket, &pcb_aux->PC, SIZEOF_UINT32, 0);
 }
 
@@ -96,6 +96,7 @@ void get_instruction(int socket)
     eliminar_paquete(paquete_recv);
 
     t_PCB *pcb_aux = get_PCB(PID);
+    pcb_aux->instrucciones_solicitadas++;
     char *instruction = list_get(pcb_aux->instructions, PC);
     //                                        Tamaño PL + tamaño del string  + "\0"
     t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 + strlen(instruction) + 1);
@@ -103,7 +104,8 @@ void get_instruction(int socket)
     buffer_add_string(buffer_send, instruction);
     buffer_send->offset = 0;
 
-    retardo_respuesta();
+
+    //retardo_respuesta(); //no se accede a mmemoria de usuario se obtiene del pcb
 
     enviar_buffer(buffer_send, socket);
 
@@ -128,6 +130,7 @@ void update_context(int socket_cpu_mem)
 
     t_PCB *pcb_aux = safe_pcb_get(PID);
     pcb_aux->PC = PC;
+    pcb_aux->instrucciones_solicitadas++;
 }
 
 void get_entradas_nivel(int socket_cpu_mem)
@@ -149,7 +152,7 @@ void get_entradas_nivel(int socket_cpu_mem)
 
     //buscar el marco...
     t_PCB* pcb = get_PCB(PID);
-
+    pcb->instrucciones_solicitadas++;
     if(pcb == NULL){
         log_error(logger, "PID %d no encontrado.", PID);
         uint32_t marco_invalido = -1;
@@ -157,7 +160,7 @@ void get_entradas_nivel(int socket_cpu_mem)
         return;    
     }
 
-    int marco = obtener_marco_desde_tabla(pcb->tabla_raiz, entradas_nivel);
+    int marco = obtener_marco_desde_tabla(pcb, pcb->tabla_raiz, entradas_nivel);
     send(socket_cpu_mem, &marco, SIZEOF_UINT32, 0);
 
 }
@@ -176,13 +179,16 @@ void write_mem(int socket_cpu_mem){
 
     uint32_t longitud;
     char *valor = buffer_read_string(paquete->buffer, &longitud);
-
+    t_PCB* pcb = get_PCB(pid);
+    pcb->instrucciones_solicitadas++;
     if (direccion_fisica + longitud > tamanio_memoria) {
         log_error(logger, "Escritura fuera de rango: dirección %u, tamaño %u", direccion_fisica, longitud);
         send(socket_cpu_mem, "ER", 2, 0);  // Error
     } else {
         pthread_mutex_lock(&mutex_memoria_usuario);
-        memcpy(memoria_usuario + direccion_fisica, valor, longitud);
+        pcb->escrituras++;
+        retardo_respuesta();
+        memcpy(memoria_usuario + direccion_fisica, valor, longitud);    //escribir
         pthread_mutex_unlock(&mutex_memoria_usuario);
         log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
         send(socket_cpu_mem, "OK", 2, 0);  // OK O SUCCES
@@ -204,8 +210,13 @@ void read_mem(int socket_cpu_mem) {
     uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
     uint32_t tamanio = buffer_read_uint32(paquete->buffer);
 
+    t_PCB* pcb = get_PCB(pid);
+    pcb->instrucciones_solicitadas++;
+
     char *valor = malloc(tamanio + 1);
     pthread_mutex_lock(&mutex_memoria_usuario);
+    pcb->lecturas++;
+    retardo_respuesta();
     memcpy(valor, memoria_usuario + direccion_fisica, tamanio);
     pthread_mutex_unlock(&mutex_memoria_usuario);
     valor[tamanio] = '\0';
@@ -232,6 +243,9 @@ void pedir_pagina_completa(int socket_cpu_mem) {
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t dir_fisica_base = buffer_read_uint32(paquete->buffer);
 
+    t_PCB* pcb = get_PCB(pid);
+    pcb->instrucciones_solicitadas++;
+
     // validar que la direccion esta dentro del espacio de memoria usuario(manejar posibles errores y avisar a cpu???)
     if (dir_fisica_base + tamanio_pagina > cantidad_marcos * tamanio_pagina) {
         log_error(logger, "PID: <%u> - Pedido de página completa con dirección fuera de rango: %u", pid, dir_fisica_base);
@@ -247,6 +261,8 @@ void pedir_pagina_completa(int socket_cpu_mem) {
     }
 
     pthread_mutex_lock(&mutex_memoria_usuario);
+    retardo_respuesta();
+    pcb->lecturas++;
     memcpy(pagina_completa, memoria_usuario + dir_fisica_base, tamanio_pagina);
     pthread_mutex_unlock(&mutex_memoria_usuario);
 
