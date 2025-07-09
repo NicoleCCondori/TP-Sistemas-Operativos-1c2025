@@ -20,6 +20,8 @@ char* path_swapfile =  NULL;
 char* dump_path = NULL;
 
 void init_globals(){
+
+    
     config = levantar_config(getcwd(NULL,0), "memoria");
     logger = levantar_log(getcwd(NULL,0), "memoria", config_get_string_value(config,"LOG_LEVEL"));
     process_list = list_create();
@@ -31,7 +33,8 @@ void init_globals(){
     path_swapfile = config_get_string_value(config, "PATH_SWAPFILE");
     dump_path = strdup(config_get_string_value(config, "DUMP_PATH"));
 
-    
+    iniciar_memoria_usuario();
+    iniciar_swap();
     // MUTEX
     pthread_mutex_init(&mutex_process_list, NULL);
     pthread_mutex_init(&mutex_swapfile, NULL);

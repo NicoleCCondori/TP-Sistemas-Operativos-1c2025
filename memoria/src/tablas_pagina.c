@@ -52,7 +52,7 @@ bool crear_tablas_para_proceso(t_PCB* pcb) {
 
     int paginas_restantes = pcb->cant_pag;
 
-    int nro_pagina_base;
+    int nro_pagina_base = 0;
     pcb->tabla_raiz = crear_tabla_recursiva(1, &paginas_restantes, &nro_pagina_base);
     return pcb->tabla_raiz != NULL;
 }
@@ -90,7 +90,7 @@ tabla_nivel_t* crear_tabla_recursiva(int nivel_actual, int* paginas_restantes, i
             entrada->presente = false;         // marco aun no asignado
             entrada->marco = -1;
             entrada->en_swap = false;
-            entrada->nro_pagina = *(nro_pagina_base)++;  // la identificamos de 0 a n
+            entrada->nro_pagina = (*nro_pagina_base)++;  // la identificamos de 0 a n
 
             tabla->entradas[i] = entrada;
 

@@ -23,8 +23,8 @@ void *atenderKernel(void *void_args)
         log_trace(logger, "Recibido FINALIZAR_PROC ");
         finalizar_proceso(*socket_kernel_mem);
         //envio confirmacion de operacion
-        int confirmacion = 0;
-        enviar_int_mensaje(confirmacion,socket_kernel_mem);
+        //int confirmacion = 0;
+        //enviar_int_mensaje(confirmacion,socket_kernel_mem);
         break;
     }
 
@@ -149,6 +149,9 @@ void finalizar_proceso(int socket_kernel_mem)
     loguear_metricas_proceso(pcb_to_remove);
 
     free(pcb_to_remove);
+
+    uint8_t res = SUCCESS;
+    send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
 }
 
 void loguear_metricas_proceso(t_PCB* pcb) {
@@ -177,13 +180,14 @@ void suspender_proceso(int socket_kernel_mem){
 
     pcb_to_suspend->instrucciones_solicitadas++;
     
-    
+    uint8_t res = SUCCESS;
     if(pcb_to_suspend->valido){
         mover_proceso_a_swap(pcb_to_suspend);
     }else{
         log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pid);
+        res = FAILURE;
     }
-
+    send(socket_kernel_mem, &res, SIZEOF_UINT8 , 0);
 }
 
 

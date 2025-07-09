@@ -128,12 +128,14 @@ void io_response(void *args)
     uint8_t respuesta;
     recv(direccion_io, &respuesta, SIZEOF_UINT8, MSG_WAITALL);
 
+    pthread_mutex_lock(&pcb->process_mutex);
+
     if (respuesta == -1)
     {
         // se corta la conexion ==> envio el proceso a exit - Falta implementar
         log_error(kernel_logger, "Perdida de conexion");
         metrics_update(pcb, pcb->status, EXIT);
-
+        finalizar_proceso(pcb);
         // cerrar el socket del IO y eliminar IO
         manejar_desconexion_io(io_module, io);
     }
@@ -142,7 +144,7 @@ void io_response(void *args)
         queue_push(io_module->cola_IO_dispositivos, io); // Vuelve a estar disponible el IO
         sem_post(&io_module->signal_free_IO);
         pthread_cancel(pcb->IO_counting_thread);
-        pthread_mutex_lock(&pcb->process_mutex);
+        
         if (pcb->status == SUSP_BLOCKED)
         {
             metrics_update(pcb, pcb->status, SUSP_READY);
@@ -162,12 +164,13 @@ void io_response(void *args)
             // Log obligatorio
             log_info(kernel_logger, "## (<%d>) finalizó IO y pasa a READY", pcb->PID);
         }
-        pthread_mutex_unlock(&pcb->process_mutex);
     }
     else
     {
         log_error(kernel_logger, "La respuesta de IO fue rara");
     }
+    
+    pthread_mutex_unlock(&pcb->process_mutex);
 
     buffer_destroy(buffer);
 }

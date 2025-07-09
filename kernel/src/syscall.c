@@ -16,6 +16,22 @@ void suspend_process(uint32_t PID)
     enviar_paquete(paquete_send, socket_cliente);
     eliminar_paquete(paquete_send);
 
+    uint8_t res = SUCCESS;
+    
+    recv(socket_cliente, &res, SIZEOF_UINT8, MSG_WAITALL);
+
+    if (res == SUCCESS)
+    {
+        log_debug(kernel_logger, "Memoria confirma suspensión exitosa del proceso PID <%d>", PID);
+    }
+    else
+    {
+        log_warning(kernel_logger, "Memoria NO pudo suspender el proceso PID <%d>", PID);
+        // Según cómo manejes esto, podrías reintentar o abortar
+    }
+
+    close(socket_cliente);
+
     sem_post(&signal_ready_suspend); // Avisa al planificador de mediano plazo que se liberó memoria
 }
 
@@ -23,16 +39,19 @@ void *counting_blocked_time(void *args)
 {
     t_PCB *pcb = (t_PCB *)args;
     usleep(TIEMPO_SUSPENSION);
-
     pthread_mutex_lock(&pcb->process_mutex);
-    pthread_cleanup_push((void (*)(void *))pthread_mutex_unlock, &pcb->process_mutex);
+    
     if (pcb->status == BLOCKED)
     {
         // El proceso sigue bloqueado, por lo que hay que pasarlo a SUSP/BLOCKED
         suspend_process(pcb->PID);
         metrics_update(pcb, BLOCKED, SUSP_BLOCKED);
     }
-    pthread_cleanup_pop(1);
+
+    if (pcb->status != BLOCKED) {
+        log_debug(kernel_logger, "Timer expiró pero el proceso <%d> ya no está en BLOCKED.", pcb->PID);
+    }
+    pthread_mutex_unlock(&pcb->process_mutex);
 
     return NULL;
 }
@@ -73,14 +92,37 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
 }
 
 void finalizar_proceso(t_PCB *pcb)
-{                                                           
-    bool exito = informar_finalizacion_a_memoria(pcb->PID); // deberia enviar a memoria y esperar confirmacion
+{                         
 
-    if (!exito)
+    int socket_memoria = connect_to_memory();
+    if (socket_memoria == -1)
+    {
+        log_error(kernel_logger, "Fallo al conectarse para finalizar proceso PID <%d>", pcb->PID);
+        abort(); // o manejar de otro modo si querés evitar abort
+    }
+
+
+    t_paquete *paquete = crear_paquete(OP_FINALIZAR_PROC);
+    t_buffer *buffer = buffer_create(SIZEOF_UINT32);
+    buffer_add_uint32(buffer, pcb->PID);
+    buffer->offset = 0;
+    paquete->buffer = buffer;  
+
+    enviar_paquete(paquete, socket_memoria);
+    eliminar_paquete(paquete);
+
+    uint8_t res; 
+    recv(socket_memoria, &res, SIZEOF_UINT8, MSG_WAITALL);
+
+   
+    if (res != SUCCESS)
     { // no estoy seguro que se hace en este caso (por ahora reintento)
         log_warning(kernel_logger, "Reintentando finalizacion del proceso PID <%d>", pcb->PID);
         finalizar_proceso(pcb);
         return;
+    }else
+    {
+        log_debug(kernel_logger, "Memoria confirmó la finalización del proceso PID <%d>", pcb->PID);
     }
 
     metrics_update(pcb, pcb->status, EXIT); // cambio estado
@@ -91,26 +133,6 @@ void finalizar_proceso(t_PCB *pcb)
     destruir_pcb(pcb);
 }
 
-bool informar_finalizacion_a_memoria(uint32_t pid)
-{
-    t_paquete *paquete = crear_paquete(OP_FINALIZAR_PROC);
-
-    agregar_uint32_a_paquete(paquete, pid);
-
-    enviar_paquete(paquete, fd_memoria);
-    eliminar_paquete(paquete);
-
-    int confirmacion = recibir_int_mensaje(fd_memoria);
-    if (confirmacion != 0)
-    {
-
-        log_info(kernel_logger, "Error: Memoria no pudo confirmar la finalizacion del proceso");
-        // que hacer en este caso???
-        return false;
-    }
-    log_info(kernel_logger, "Memoria confirma la finalizacion del proceso PID <%d>", pid);
-    return true;
-}
 
 void loggear_metricas_proceso(t_PCB *pcb)
 {
