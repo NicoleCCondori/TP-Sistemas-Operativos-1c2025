@@ -39,6 +39,7 @@ extern uint32_t cant_entradas_tabla;
 extern uint32_t cant_niveles;
 
 extern bool interrupt;
+extern bool contexto_enviado;
 
 extern t_list *tlb_list;
 extern op_algorythm algoritmo_sustitucion;
@@ -52,11 +53,11 @@ extern uint32_t clock_puntero;
 
 extern pthread_mutex_t mutex_cpu;
 
-void iniciar_cpu(uint32_t id);
+void iniciar_cpu(uint32_t ,char*, char*);
 void iniciar_logger();
-void iniciar_configs();
+void iniciar_configs(char*);
 void mostrar_configs();
-void iniciar_configs_memoria();
+void iniciar_configs_memoria(char*);
 void dict_memory_inst();
 void iniciar_lists();
 

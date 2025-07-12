@@ -124,8 +124,10 @@ t_CPU *get_cpu(int PID);
 void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
 int estimate(t_PCB *pcb);
 void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io);
+char *armar_ruta_pseudocodigo(char *nombre_archivo);
 
 // mutex
+extern pthread_mutex_t mutex_lista_cpu;
 extern pthread_mutex_t mutex_lista_ios;
 extern pthread_mutex_t mutex_new_list;
 extern pthread_mutex_t mutex_ready_list;

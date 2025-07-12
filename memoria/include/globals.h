@@ -50,7 +50,7 @@ extern char* path_swapfile;
 extern char* dump_path;
 
 
-void init_globals();
+void init_globals(char*);
 
 
 #endif

@@ -2,9 +2,9 @@
 
 t_list *cpu_list;
 
-void iniciar_kernel()
+void iniciar_kernel(char* nombre_config)
 {
-    iniciar_configs();
+    iniciar_configs(nombre_config);
     iniciar_logger();
     iniciar_lists();
     iniciar_semaforos();
@@ -44,9 +44,9 @@ void iniciar_logger()
     kernel_logger = levantar_log(getcwd(NULL, 0), "kernel", config_get_string_value(kernel_config, "LOG_LEVEL"));
 }
 
-void iniciar_configs()
+void iniciar_configs(char* nombre_config)
 {
-    kernel_config = levantar_config(getcwd(NULL, 0), "kernel");
+    kernel_config = levantar_config(getcwd(NULL, 0), nombre_config);
 
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
@@ -63,6 +63,7 @@ void iniciar_configs()
 
 void iniciar_semaforos()
 {
+    pthread_mutex_init(&mutex_lista_cpu,NULL);
     pthread_mutex_init(&mutex_lista_ios, NULL);
     pthread_mutex_init(&mutex_planificador, NULL);
     pthread_mutex_init(&mutex_new_list, NULL);
@@ -113,16 +114,23 @@ void susp_ready(void)
     {
         sem_wait(&signal_ready_suspend);
         pthread_mutex_lock(&mutex_suspended_list);
-        if (list_size(suspended_list) == 0)
-        {
-            sem_post(&signal_new);
-        }
-        else
-        {
+
+        if (list_is_empty(suspended_list)) {
+            pthread_mutex_unlock(&mutex_suspended_list);
+
+            pthread_mutex_lock(&mutex_ready_list);
+            if (!list_is_empty(ready_list)) {
+                pthread_mutex_unlock(&mutex_ready_list);
+                sem_post(&signal_new);
+            } else {
+                pthread_mutex_unlock(&mutex_ready_list);
+            }
+        } else {
+            // Hay procesos en suspended_list que pueden ser traídos a memoria
             t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&suspended_list);
+            pthread_mutex_unlock(&mutex_suspended_list);
             init_pcb_memory(pcb);
         }
-        pthread_mutex_unlock(&mutex_suspended_list);
     }
 }
 
@@ -136,7 +144,7 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
         sem_wait(&signal_new);
         pthread_mutex_lock(&mutex_suspended_list);
         if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
-        {
+        {   
             pthread_mutex_lock(&mutex_new_list);
             t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&new_list);
             init_pcb_memory(pcb);
@@ -154,7 +162,8 @@ t_PCB *max_time_in_exec()
 {
     t_PCB *max_time_pcb = NULL;
     exec_list = list_sorted(exec_list, _lesser_size);
-    max_time_pcb = list_get(exec_list, list_size(exec_list));
+    //max_time_pcb = list_get(exec_list, list_size(exec_list));
+    max_time_pcb = list_get(exec_list, list_size(exec_list)-1);
 
     return max_time_pcb;
 }
@@ -176,14 +185,14 @@ void exec_pcb(void)
             // Si hay un proceso con menor tiempo de exec.
             if (estimate(pcb_max_time_exec) > estimate(pcb))
             {
-                metrics_update(pcb, READY, EXEC);
-                metrics_update(pcb_max_time_exec, EXEC, READY);
+                //metrics_update(pcb, READY, EXEC);
+                //metrics_update(pcb_max_time_exec, EXEC, READY);
                 interrupt_process(pcb_max_time_exec);
-                list_remove_element(exec_list, pcb_max_time_exec);
-                assign_cpu(pcb);
-                exec(pcb);
-                list_add(exec_list, pcb);
-                list_add(ready_list, pcb_max_time_exec);
+                //list_remove_element(exec_list, pcb_max_time_exec);
+                //assign_cpu(pcb);
+                //exec(pcb);
+                //list_add(exec_list, pcb);
+                //list_add(ready_list, pcb_max_time_exec);
             }
             else
             {
@@ -197,7 +206,17 @@ void exec_pcb(void)
             pthread_mutex_lock(&mutex_ready_list);
             pcb = elegir_ready_pcb_segun_algoritmo_sin_desalojo();
             pthread_mutex_unlock(&mutex_ready_list);
+
+            if (pcb == NULL) {
+                log_error(kernel_logger, "No se pudo asignar CPU porque no hay PCB disponible.");
+                break;
+            }
+
+
             assign_cpu(pcb);
+
+            log_info(kernel_logger,"cpu libre asignada: %d  A  proceso:%d",pcb->exec_info.ID,pcb->PID);
+
             exec(pcb);
             pthread_mutex_lock(&mutex_exec_list);
             list_add(exec_list, pcb);
@@ -247,6 +266,12 @@ t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list)
 t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
 {
     t_PCB *pcb = NULL;
+
+    if (list_is_empty(ready_list)) {
+        log_error(kernel_logger, "Intento de planificar, pero la ready_list está vacía.");
+        return NULL;
+    }
+
 
     switch (short_algorythm)
     {

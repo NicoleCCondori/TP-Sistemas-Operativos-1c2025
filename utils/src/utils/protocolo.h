@@ -41,7 +41,7 @@ typedef enum
     OP_INIT_PROC,
     OP_IO,
     OP_EXIT,
-
+    OP_RESPUESTA_INTERRUPCION,
     // ──────────────── CPU ↔ Memoria ────────────────
     OP_GET_INSTRUCTION,
     OP_READ_MEM,
@@ -160,7 +160,7 @@ typedef struct
     //Indica el tiempo que hara uso de una io
     uint32_t tiempo_bloqueado;
     pthread_t IO_counting_thread;
-
+    bool en_blocked;    //para prueba
     //memoria
     int cant_pag;
     tabla_nivel_t* tabla_raiz;  //puntero a la tabla inicial
@@ -172,6 +172,8 @@ typedef struct
     int lecturas;
     int escrituras;
     bool valido;    //indica que esta cargado en memoria principal
+
+    
 } t_PCB;
 
 

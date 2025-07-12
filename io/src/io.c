@@ -2,19 +2,24 @@
 
 int main(int argc, char* argv[]) {
     //para las pruebas en vscode/launch.json limpiar args[]
-    /* if (argc!=2){
+    if (argc < 3) {
+        fprintf(stderr, "Uso: %s <nombre_dispositivo> <archivo_config>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+/* if (argc!=2){
         fprintf(stderr, "Error falta el nombre del dispositivo IO.");
         return EXIT_FAILURE;
     } */
 
     //guardo el nombre recibido
-    nombre_io = "TECLADO";
-    //nombre_io = obtener_nombre_io(argv[1]);
+    //nombre_io = "TECLADO";
+    nombre_io = obtener_nombre_io(argv[1]);
+    char* nombre_config = argv[2];
 
     printf("Nombre IO recibido: %s\n", nombre_io);
 
     //CARGO INFO DEL .CONFIG
-    iniciar_io();
+    iniciar_io(nombre_config);
     
     conexion_io_kernel();
 

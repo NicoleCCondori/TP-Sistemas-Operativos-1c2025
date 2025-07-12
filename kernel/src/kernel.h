@@ -49,6 +49,7 @@ op_algorythm long_algorythm;
 op_algorythm short_algorythm;
 
 //MUTEX
+pthread_mutex_t mutex_lista_cpu;
 pthread_mutex_t mutex_lista_ios;
 pthread_mutex_t mutex_new_list;
 pthread_mutex_t mutex_ready_list;

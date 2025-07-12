@@ -29,5 +29,6 @@ void finalizar_proceso(t_PCB *pcb);
 bool informar_finalizacion_a_memoria(uint32_t pid);
 void loggear_metricas_proceso(t_PCB *pcb);
 void destruir_pcb(t_PCB *pcb);
+void dump_memory(t_PCB* pcb);
 #endif
 

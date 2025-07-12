@@ -2,6 +2,24 @@
 
 char *statuses[CANT_ESTADOS] = {"NEW", "READY", "EXEC", "BLOCKED", "EXIT", "SUSP_READY", "SUSP_BLOCKED"};
 
+char *armar_ruta_pseudocodigo(char *nombre_archivo)
+{
+    const char *ruta_base = "/home/utnso/revenge-of-the-cth-pruebas/";
+    size_t longitud_total = strlen(ruta_base) + strlen(nombre_archivo) + 1;
+
+    char *ruta_completa = malloc(longitud_total);
+    if (ruta_completa == NULL)
+    {
+        perror("Fallo al reservar memoria para ruta pseudocódigo");
+        exit(EXIT_FAILURE);
+    }
+
+    strcpy(ruta_completa, ruta_base);
+    strcat(ruta_completa, nombre_archivo);
+
+    return ruta_completa; // ¡Recordá liberar esto con free() cuando no lo necesites más!
+}
+
 void *recibir_conexiones_cpu_dispatch()
 {
     int server_fd = 0;
@@ -26,7 +44,10 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
             // pthread_mutex_lock(&mutex_process_list);
+            pthread_mutex_lock(&mutex_lista_cpu);
             list_add(cpu_list, new_cpu);
+            pthread_mutex_unlock(&mutex_lista_cpu);
+
             sem_post(&signal_cpu_available);
             // pthread_mutex_unlock(&mutex_process_list);
 
@@ -43,8 +64,9 @@ void *recibir_conexiones_cpu_dispatch()
 t_PCB *init_process(char *path, int size)
 {
     t_PCB *new_pcb = malloc(sizeof(t_PCB));
-    new_pcb->file_path = path;
+    new_pcb->file_path = strdup(path);
     new_pcb->size = size;
+    new_pcb->PC = 0;
     new_pcb->PID = list_size(procesos_cargados);
     log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
     pthread_mutex_init(&new_pcb->process_mutex, NULL);
@@ -68,6 +90,8 @@ t_PCB *init_process(char *path, int size)
     pthread_mutex_unlock(&mutex_new_list);
     return new_pcb;
 }
+
+
 
 t_CPU *get_cpu(int PID)
 {
@@ -163,6 +187,8 @@ void init_pcb_memory(t_PCB *new_pcb)
     t_paquete *paquete_send;
     t_buffer *buffer_send; 
     if(new_pcb->status == NEW){
+        log_info(kernel_logger, "pcb a enviar a memoria -> PID:%d - size:%d - path:%s", new_pcb->PID,new_pcb->size,new_pcb->file_path);
+
         char *file_path = new_pcb->file_path;
         log_debug(kernel_logger, "EL SOCKET CON MEMORIA ES: <%d>", socket_cliente);
         paquete_send = crear_paquete(OP_INIT_PROC);
@@ -175,6 +201,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         paquete_send = crear_paquete(OP_DESUSPENDER_PROC);
         buffer_send = buffer_create(SIZEOF_UINT32);
         buffer_add_uint32(buffer_send, (uint32_t)new_pcb->PID);
+        buffer_send->offset = 0;
     }else{
         log_error(kernel_logger, "Estado inválido en init_pcb_memory");
         close(socket_cliente);
@@ -194,12 +221,11 @@ void init_pcb_memory(t_PCB *new_pcb)
         pthread_mutex_lock(&mutex_ready_list);
         list_add(ready_list, new_pcb);
         pthread_mutex_unlock(&mutex_ready_list);
+        metrics_update(new_pcb, new_pcb->status, READY);
         sem_post(&signal_ready);
-        sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
+        //sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         // Enviar el proceso a la cola READY.
         //logueo metricas
-        metrics_update(new_pcb, new_pcb->status, READY);
-        
     }
     else
     {
@@ -207,6 +233,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         switch (new_pcb->status)
         {
         case NEW:
+        
             list_add_in_index(new_list, 0, new_pcb);
             break;
         case SUSP_READY:
@@ -266,10 +293,10 @@ int estimate(t_PCB *pcb)
 void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
 {
     close(io->socket_fd);
-    pthread_mutex_lock(&io_module->cant);
+    pthread_mutex_lock(&io_module->mutex_cant);
     io_module->cant--;
     //int queda_vacio = (io_module->cant==0);
-    pthread_mutex_unlock(&io_module->cant);
+    pthread_mutex_unlock(&io_module->mutex_cant);
     
     if (io_module->cant==0)
     {

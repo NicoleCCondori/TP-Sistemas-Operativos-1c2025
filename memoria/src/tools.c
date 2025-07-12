@@ -7,6 +7,15 @@ t_PCB *process_initiate(int PID, int size, char *file_path)
     pcb->size = size;
     pcb->instructions = list_create();
     load_list_instructions(pcb->instructions, file_path);
+
+    // Inicializar todos los campos de métricas a cero
+    pcb->acceso_tabla = 0;
+    pcb->instrucciones_solicitadas = 0;
+    pcb->bajadas_swap = 0;
+    pcb->subidas_memoria = 0;
+    pcb->lecturas = 0;
+    pcb->escrituras = 0;
+
     return pcb;
 }
 
@@ -37,7 +46,7 @@ void load_list_instructions(t_list *list_instructions, const char *path)
     while (fgets(buffer, MAX_LINE_LENGTH, pseudocodigo) != NULL)
     {
         buffer[strcspn(buffer, "\n")] = '\0';
-        char *buffer_add = malloc(sizeof(buffer));
+        char *buffer_add = malloc(strlen(buffer)+1);
         strcpy(buffer_add, buffer);
         list_add(list_instructions, buffer_add);
     }
@@ -90,7 +99,7 @@ t_PCB *get_PCB(int PID)
 
 void free_instructions(void *ptr)
 {
-    t_PCB *pcb_aux = (t_PCB *)ptr;
-    free(pcb_aux->instructions);
-    free(pcb_aux);
+    //t_PCB *pcb_aux = (t_PCB *)ptr;
+    //free(pcb_aux->instructions);
+    free(ptr);
 }

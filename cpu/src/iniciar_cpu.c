@@ -30,6 +30,7 @@ uint32_t cant_entradas_tabla;
 uint32_t cant_niveles;
 
 bool interrupt;
+bool contexto_enviado;
 
 t_list *tlb_list;
 op_algorythm algoritmo_sustitucion;
@@ -43,10 +44,10 @@ uint32_t clock_puntero = 0; //para los alg de la cache
 
 pthread_mutex_t mutex_cpu;
 
-void iniciar_cpu(uint32_t id)
+void iniciar_cpu(uint32_t id, char* nombre_config_cpu, char* nombre_config_memo)
 {
-    iniciar_configs();
-    iniciar_configs_memoria();
+    iniciar_configs(nombre_config_cpu);
+    iniciar_configs_memoria(nombre_config_memo);
     iniciar_lists();
     iniciar_logger(id);
     // mostrar_configs();
@@ -66,9 +67,9 @@ void iniciar_logger(uint32_t id)
     }
 }
 
-void iniciar_configs()
+void iniciar_configs(char* nombre_config)
 {
-    cpu_config = levantar_config(getcwd(NULL, 0), "cpu");
+    cpu_config = levantar_config(getcwd(NULL, 0), nombre_config);
 
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
@@ -98,12 +99,30 @@ void mostrar_configs()
     log_info(cpu_logger, "RETARDO_CACHE: %i", RETARDO_CACHE);
     log_info(cpu_logger, "LOG_LEVEL: %s", LOG_LEVEL);
 }
-void iniciar_configs_memoria() // me sirve para traducir la direccion logica a fisica
+
+char* concatenar_ruta(const char* path, const char* filename, const char* extension) {
+    size_t length = strlen("../memoria/") + strlen(filename) + strlen(extension) + 1;
+    char* result = malloc(length);
+    snprintf(result, length, "../memoria/%s%s", filename, extension);
+    return result;
+}
+
+void iniciar_configs_memoria(char* nombre_config_memo) // me sirve para traducir la direccion logica a fisica
 {
-    memoria_config = config_create("../memoria/memoria.config");
+    char* cwd = getcwd(NULL, 0); // Ruta actual
+    char* ruta_config = concatenar_ruta(cwd, nombre_config_memo, ".config");
+
+    memoria_config = config_create(ruta_config);
+    if (memoria_config == NULL) {
+        fprintf(stderr, "No se pudo cargar la config de Memoria desde <%s>\n", ruta_config);
+        exit(EXIT_FAILURE);
+    }
     tamanio_pagina = config_get_int_value(memoria_config, "TAM_PAGINA");
     cant_entradas_tabla = config_get_int_value(memoria_config, "ENTRADAS_POR_TABLA");
     cant_niveles = config_get_int_value(memoria_config, "CANTIDAD_NIVELES");
+
+    free(cwd);
+    free(ruta_config);
 }
 
 void iniciar_lists()

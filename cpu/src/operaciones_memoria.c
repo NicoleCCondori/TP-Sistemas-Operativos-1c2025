@@ -22,6 +22,7 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
 {
     // Enviar a memoria
     //  Serializar PID y PC
+
     t_paquete *paquete_send_inst = crear_paquete(OP_GET_INSTRUCTION);
     t_buffer *buffer_send_inst = buffer_create(SIZEOF_UINT32 * 2);
     buffer_add_uint32(buffer_send_inst, PID);
@@ -43,11 +44,11 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
     return inst;
 }
 
-char *fetch(int fd_, int PID, uint32_t *PC)
+char *fetch(int fd_, int PID, uint32_t PC)
 {
-    get_context(PID, PC, fd_);
-    log_info(cpu_logger, "## PID: <%d> - FETCH - Program Counter: <%d>", PID, *PC);
-    return recv_instruction(fd_, PID, *PC);
+    //get_context(PID, PC, fd_);
+    log_info(cpu_logger, "## PID: <%d> - FETCH - Program Counter: <%d>", PID, PC);
+    return recv_instruction(fd_, PID, PC);
 }
 
 void update_context(int fd_, uint32_t PID, uint32_t PC){

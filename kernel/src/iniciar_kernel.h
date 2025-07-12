@@ -3,9 +3,9 @@
 
 #include "kernel_utils.h"
 
-void iniciar_kernel();
+void iniciar_kernel(char*);
 void iniciar_logger();
-void iniciar_configs();
+void iniciar_configs(char*);
 void mostrar_configs();
 void iniciar_semaforos();
 void iniciar_lists();

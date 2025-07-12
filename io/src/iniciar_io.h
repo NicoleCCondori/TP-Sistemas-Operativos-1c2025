@@ -3,9 +3,9 @@
 
 #include "io_utils.h"
 
-void iniciar_io();
+void iniciar_io(char*);
 void iniciar_logger();
-void iniciar_configs();
+void iniciar_configs(char*);
 void mostrar_configs();
 
 

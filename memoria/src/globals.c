@@ -19,10 +19,10 @@ int cantidad_marcos = 0;
 char* path_swapfile =  NULL;
 char* dump_path = NULL;
 
-void init_globals(){
+void init_globals(char* nombre_config){
 
     
-    config = levantar_config(getcwd(NULL,0), "memoria");
+    config = levantar_config(getcwd(NULL,0), nombre_config);
     logger = levantar_log(getcwd(NULL,0), "memoria", config_get_string_value(config,"LOG_LEVEL"));
     process_list = list_create();
 

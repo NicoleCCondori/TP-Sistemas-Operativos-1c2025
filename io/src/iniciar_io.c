@@ -1,8 +1,8 @@
 #include "iniciar_io.h"
 
-void iniciar_io(){
+void iniciar_io(char* nombre_config){
     iniciar_logger();
-    iniciar_configs();
+    iniciar_configs(nombre_config);
     mostrar_configs();
 }
 
@@ -14,8 +14,8 @@ void iniciar_logger(){
     }
 }
 
-void iniciar_configs(){
-    io_config = levantar_config(getcwd(NULL,0), "io");
+void iniciar_configs(char* nombre_config){
+    io_config = levantar_config(getcwd(NULL,0), nombre_config);
 
     IP_KERNEL = config_get_string_value(io_config, "IP_KERNEL");
     PUERTO_KERNEL = config_get_string_value(io_config, "PUERTO_KERNEL");

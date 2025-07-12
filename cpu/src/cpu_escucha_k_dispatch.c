@@ -6,13 +6,24 @@ void cpu_escucha_kernel_dispatch(void *args)
     log_info(cpu_logger, "Ingresamos a cpu escucha kernel dispatch");
     int *fd_ = (int *)args;
     while (1)
-    {
+    {   
         log_trace(cpu_logger, "CPU ESPERA EL PID");
         // Recibir el buffer( PID) de kernel
         // PID
         uint32_t PID;
         uint32_t PC;
-        recv(*fd_, &PID, SIZEOF_UINT32, 0);
+        //recv(*fd_, &PID, SIZEOF_UINT32, 0);
+
+        t_buffer *buffer_r;
+        buffer_r = malloc(sizeof(t_buffer));
+
+        buffer_recv(*fd_, buffer_r);    //deberia recibir el PID y el PC, es kernel quien maneja esto
+        //Luego ante cada instruccion se modifica ese PC y ante una syscall o una interrupcion cpu debe mandarle el PC para que kernel lo tenga actualizado 
+        buffer_r->offset=0;
+        PID = buffer_read_uint32(buffer_r);
+        PC = buffer_read_uint32(buffer_r);
+        //log_info(cpu_logger,"pid:%d , pc: %d recibidos", PID, PC);
+
         log_trace(cpu_logger, "<%d> RECIBIDO", PID);
 
         // Conectarse a memoria
@@ -23,14 +34,20 @@ void cpu_escucha_kernel_dispatch(void *args)
         pthread_mutex_lock(&mutex_cpu);
         interrupt = false;
         pthread_mutex_unlock(&mutex_cpu);
+        contexto_enviado = false;
         // QUEDA PENDIENTE LA MMU
         while (!check_interrupt())
         {
-            instruccion = fetch(memoria_fd, PID, &PC);
+            instruccion = fetch(memoria_fd, PID, PC);   //
             decode_execute(instruccion, PID, &PC, fd_kernel_dispatch);
-            update_context(memoria_fd, PID, PC);
-            log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
+            //update_context(memoria_fd, PID, PC);
+            //log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
         }
+        if(!contexto_enviado){  //si se dio una interrupcion y se ejecuto una instruccion se envia el contexto a kernel
+            log_debug(cpu_logger, "Interrupción recibida. Enviando contexto al Kernel", PID);
+            send_syscall(OP_RESPUESTA_INTERRUPCION, fd_kernel_dispatch, PID, PC);
+        }   
+        //si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
         close(memoria_fd);
     }
     close(*fd_);
@@ -51,6 +68,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_NOOP:
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         // No se hace nada
+        *PC = *PC + 1;
         break;
 
     case OP_WRITE_MEM:
@@ -156,6 +174,8 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
             }
         }
+        *PC = *PC + 1;
+
         break;
     case OP_READ_MEM:
         dir_logica_read = atoi(array[1]);
@@ -254,43 +274,46 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
             log_error(cpu_logger, "PID: <%d> No se pudo obtener el valor ", PID);
         }
         free(valor_leido);
+        *PC = *PC + 1;
         break;
 
     case OP_GOTO:
         *PC = atoi(array[1]) - 1;
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s", PID, array[0], array[1]);
+        *PC = *PC + 1;
         break;
 
-    case OP_IO:
-        char *nombre_io = array[1];
-        tiempo = atoi(array[2]);
-        interrupt = true;
-        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
-        send_syscall(OP_IO, fd_kernel_dispatch, tiempo, nombre_io);
+    case OP_IO: //se bloquea el proceso debo enviar a kernel(mandar pid y pc)
+        log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s",PID, array[0], array[1], array[2]);
+        *PC = *PC + 1; 
+        send_io_syscall(fd_kernel_dispatch, PID, *PC, array[1], (uint32_t)atoi(array[2]));
         break;
 
-    case OP_INIT_PROC:
+    case OP_INIT_PROC:  //no implica cambio de estado, se manda la instruccion y sigue ejecutando
         nombre_arch = array[1];
         tamanio_mem = atoi(array[2]);
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
-        send_syscall(OP_INIT_PROC, fd_kernel_dispatch, array[1], array[2]);
+        send_init_proc_syscall(fd_kernel_dispatch, array[1], tamanio_mem);
+        *PC = *PC +1;
         break;
 
-    case OP_DUMP_MEMORY:
+    case OP_DUMP_MEMORY:    //bloquea el proceso debo pasar a kernel(mandar pid y pc)
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
-        send_syscall(OP_DUMP_MEMORY, fd_kernel_dispatch);
+        *PC = *PC + 1; 
+        send_syscall(OP_DUMP_MEMORY, fd_kernel_dispatch, PID, *PC);
         break;
 
-    case OP_EXIT:
+    case OP_EXIT:   //finaliza proceso debo pasar a kernel
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
-        send_syscall(OP_EXIT, fd_kernel_dispatch);
+        send_syscall(OP_EXIT, fd_kernel_dispatch, PID, *PC);
         break;
 
     default:
         log_warning(cpu_logger, "Código de operación desconocido");
+        *PC = *PC+1;
         break;
     }
-    *PC = *PC + 1;
+    //*PC = *PC + 1;
 }
 
 void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
@@ -302,30 +325,77 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
     // CAda parametro se va agregar al buffer
     va_list args;
     va_start(args, client_dispatch_fd);
-
+    log_info(cpu_logger,"operacion:%d",opcode);
     switch (opcode)
     {
-    case OP_IO:
+    case OP_IO:{
+        uint32_t PID = va_arg(args, uint32_t);
+        uint32_t PC = va_arg(args, uint32_t);
         int time = va_arg(args, int);
         char *IO_name = va_arg(args, char *);
-        buffer = buffer_create(SIZEOF_UINT32 * 2 + string_length(IO_name) + 1);
+        buffer = buffer_create(SIZEOF_UINT32 * 4 + string_length(IO_name) + 1);
+        buffer_add_uint32(buffer, PID);
+        buffer_add_uint32(buffer, PC);
         buffer_add_string(buffer, IO_name);
         buffer_add_uint32(buffer, (uint32_t)time);
+
+        contexto_enviado = true;
+        pthread_mutex_lock(&mutex_cpu);
+        interrupt = true;
+        pthread_mutex_unlock(&mutex_cpu);
+
         break;
-    case OP_INIT_PROC:
-        int size = va_arg(args, int);
-        int PID = va_arg(args, int);
+    }
+    /*
+    case OP_INIT_PROC:  {
+        char *archivo = va_arg(args, char *);
+        char *tamanio_str = va_arg(args, char *);
+        uint32_t tamanio = (uint32_t)atoi(tamanio_str);
+        //log_info(cpu_logger,"se envia a kernel: size/%d, path/%s ", tamanio, archivo);
+        buffer = buffer_create(SIZEOF_UINT32 * 2 + string_length(archivo) + 1);
+        buffer_add_uint32(buffer, tamanio);
+        buffer_add_string(buffer, archivo);
+        break;
+    }*/
+    case OP_DUMP_MEMORY:    {
+        uint32_t PID = va_arg(args, uint32_t);
+        uint32_t PC = va_arg(args, uint32_t);
+
         buffer = buffer_create(SIZEOF_UINT32 * 2);
-        buffer_add_uint32(buffer, (uint32_t)size);
-        buffer_add_uint32(buffer, (uint32_t)PID);
+        buffer_add_uint32(buffer, PID);
+        buffer_add_uint32(buffer, PC);
+
+        contexto_enviado = true;
+        pthread_mutex_lock(&mutex_cpu);
+        interrupt = true;
+        pthread_mutex_unlock(&mutex_cpu);
         break;
-    case OP_DUMP_MEMORY:
+    }
+    case OP_EXIT:   {
+        uint32_t PID = va_arg(args, uint32_t);
+        uint32_t PC = va_arg(args, uint32_t);
+        buffer = buffer_create(SIZEOF_UINT32 * 2);
+        buffer_add_uint32(buffer, PID);
+        buffer_add_uint32(buffer, PC);
+        
+        contexto_enviado = true;
+        pthread_mutex_lock(&mutex_cpu);
+        interrupt = true;
+        pthread_mutex_unlock(&mutex_cpu);
         break;
-    case OP_EXIT:
+    }
+    case OP_RESPUESTA_INTERRUPCION: {
+        uint32_t PID = va_arg(args, uint32_t);
+        uint32_t PC = va_arg(args, uint32_t);
+        buffer = buffer_create(SIZEOF_UINT32 * 2);
+        buffer_add_uint32(buffer, PID);
+        buffer_add_uint32(buffer, PC);
         break;
-    default:
+    }
+    default:    {
         log_error(cpu_logger, "Algo salió mal al mandar la syscall");
         abort();
+    }
     }
 
     va_end(args);
@@ -336,3 +406,66 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
     eliminar_paquete(paquete_syscall);
 }
 
+void send_init_proc_syscall(int client_dispatch_fd, char *archivo, uint32_t tamanio)
+{   
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->op_code = (uint8_t)OP_INIT_PROC;
+    
+    t_buffer *buffer = buffer_create(SIZEOF_UINT32 + sizeof(uint32_t) + string_length(archivo) + 1);
+    buffer_add_uint32(buffer, tamanio);
+    buffer_add_string(buffer, archivo);
+    buffer->offset = 0;
+    paquete->buffer = buffer;
+
+   // 1. Enviar el código de operación
+    send(client_dispatch_fd, &(paquete->op_code), sizeof(uint8_t), 0);
+
+    // 2. Enviar el tamaño del buffer
+    send(client_dispatch_fd, &(paquete->buffer->size), sizeof(uint32_t), 0);
+
+    // 3. Enviar el contenido del buffer
+    send(client_dispatch_fd, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    eliminar_paquete(paquete);
+
+    // Esperar respuesta del kernel
+    uint8_t respuesta;
+    recv(client_dispatch_fd, &respuesta, sizeof(uint8_t), MSG_WAITALL);
+
+    if (respuesta == SUCCESS)
+        log_info(cpu_logger, "INIT_PROC enviado exitosamente");
+    else
+        log_error(cpu_logger, "Kernel falló al crear el proceso");
+
+}
+
+void send_io_syscall(int client_dispatch_fd, uint32_t pid, uint32_t pc, const char* io_name, uint32_t time){
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->op_code = (uint8_t)OP_IO;
+    
+    t_buffer *buffer = buffer_create(sizeof(uint32_t)*4 + string_length((char*)io_name) + 1);
+    buffer_add_uint32(buffer, pid);
+    buffer_add_uint32(buffer, pc);
+    buffer_add_string(buffer, (char*)io_name);
+    buffer_add_uint32(buffer, time);
+    buffer->offset=0;
+    paquete->buffer=buffer;
+    // 2) Enviar el opcode
+    uint8_t op = (uint8_t)OP_IO;
+    send(client_dispatch_fd, &(paquete->op_code), sizeof(op), 0);
+
+    // 3) Enviar el tamaño del buffer
+    send(client_dispatch_fd, &(paquete->buffer->size), sizeof(buffer->size), 0);
+
+    // 4) Enviar el contenido del buffer
+    send(client_dispatch_fd, paquete->buffer->stream, buffer->size, 0);
+
+    // 5) Limpiar memoria local
+    eliminar_paquete(paquete);
+    // 6) Marcar que desalojás la CPU y disparás interrupción
+    contexto_enviado = true;
+    pthread_mutex_lock(&mutex_cpu);
+    interrupt = true;
+    pthread_mutex_unlock(&mutex_cpu);
+
+}

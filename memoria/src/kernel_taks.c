@@ -76,6 +76,8 @@ void process_create(int socket_kernel_mem)
     uint32_t str_size;
     char *path_file = buffer_read_string(paquete->buffer, &str_size);
     eliminar_paquete(paquete);
+        log_info(logger, "recibido: PID-%d, size-%d, path-%s", pid, size,path_file);
+
     // cargar PCB recibido.
     t_PCB *pcb = process_initiate(pid, size, path_file);
 

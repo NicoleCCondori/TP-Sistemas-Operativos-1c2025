@@ -24,9 +24,16 @@ void antender_kernel(){
 
         uint8_t respuesta = 0;
         //enviar_int_mensaje(respuesta, fd_kernel);
-        send(fd_kernel, &respuesta, SIZEOF_UINT8, 0);
+        int res = send(fd_kernel, &respuesta, SIZEOF_UINT8, 0);
+
+        if(res == -1){
+            log_error(io_logger,"Error al enviar respuesta");
+        }else{
+            log_info(io_logger, "## PID: %d - Fin de IO", pid);
+
+        }
+
         buffer_destroy(buffer); 
-        
     }
     
     return NULL;

@@ -120,7 +120,7 @@ int obtener_marco_libre() {
 
 void asignar_marcos_a_paginas(t_PCB* pcb, tabla_nivel_t* tabla) {
     
-    retardo_respuesta();
+    //retardo_respuesta();
     pcb->acceso_tabla++;
 
     if (tabla->nivel == cantidad_niveles) {

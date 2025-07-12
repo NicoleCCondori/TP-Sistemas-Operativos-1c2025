@@ -1,7 +1,15 @@
 #include <../include/globals.h>
 
 int main(int argc, char* argv[]) {
-    init_globals();
+
+    if (argc < 2) {
+        fprintf(stderr, "Uso: %s [nombre_config_memoria]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    char* nombre_config = argv[1];
+
+    init_globals(nombre_config);
     int server_fd = 0;
     int client_fd = 0;
 

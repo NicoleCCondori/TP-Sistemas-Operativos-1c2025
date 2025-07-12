@@ -2,17 +2,23 @@
 
 int main(int argc, char *argv[])
 {
-    // descomentar para entrega
+    if (argc < 4) {
+        fprintf(stderr, "Uso: %s <archivo_pseudocodigo> <tamanio_proceso> <archivo_config>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
 
-    // if (argc!=3){
-    //     fprintf(stderr, "Error: faltan argumentos.");
-    //     return EXIT_FAILURE;
-    // }
-    iniciar_kernel();
+    char* nombre_archivo_pseudocodigo = argv[1];
+    int tamanio_proceso = atoi(argv[2]);
+    char* nombre_config = argv[3];
 
-    char *path = "/home/utnso/Desktop/tp-2025-1c-Ya-fue-compila/kernel/test.txt";
-    int size = 256;
-    t_PCB *new_pcb = init_process(path, size);
+    // Armar ruta del pseudocódigo
+    char *ruta_pseudocodigo = armar_ruta_pseudocodigo(nombre_archivo_pseudocodigo);
+
+    iniciar_kernel(nombre_config);
+
+    //char *path = "/home/utnso/Desktop/tp-2025-1c-Ya-fue-compila/kernel/test.txt";
+    //int size = 256;
+    t_PCB *new_pcb = init_process(ruta_pseudocodigo, tamanio_proceso);
     
     list_add(new_list, new_pcb);
     sem_post(&signal_new);
@@ -32,3 +38,5 @@ int main(int argc, char *argv[])
     readline("> "); // Readline para que no se termine el programa
     return 0;
 }
+
+
