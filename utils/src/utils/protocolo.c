@@ -4,8 +4,10 @@ bool send_handshake(t_log *logger, int fd_connection, const char *connection_nam
 {
     size_t bytes;
     int32_t result = 0;
-    bytes = send(fd_connection, &module, sizeof(int), 0);
+    bytes = send(fd_connection, &module, sizeof(int32_t), 0);
+    log_info(logger, "modulo enviado: %d", module);
     bytes = recv(fd_connection, &result, sizeof(int32_t), MSG_WAITALL);
+    log_info(logger, "resultado recibido: %d", result);
 
     if (result == 1)
     {
@@ -30,6 +32,8 @@ int recv_handshake(t_log *log, int server_fd)
     int32_t resultError = -1;
 
     recv(server_fd, &module, sizeof(int32_t), MSG_WAITALL);
+    log_info(log, "modulo recibido: %d", module);
+
     response = send(server_fd, &resultOk, sizeof(int32_t), 0);
     return module;
     /*if (handshake == 1)
@@ -240,7 +244,9 @@ t_paquete* recibir_paquete(int unSocket) {
 
 void enviar_paquete(t_paquete *paquete, int socket_cliente)
 {
-    int bytes = paquete->buffer->size + 2 * sizeof(int);
+    //int bytes = paquete->buffer->size + 2 * sizeof(int);
+    int bytes = paquete->buffer->size + sizeof(uint8_t) + sizeof(uint32_t);
+
     void *a_enviar = serializar_paquete(paquete, bytes);
 
     int bytes_enviados = send(socket_cliente, a_enviar, bytes, 0);
@@ -465,3 +471,6 @@ void* leer_void_del_buffer(t_buffer* buffer,int tamanio)
 
 	return bytes_leidos;
 }
+
+
+

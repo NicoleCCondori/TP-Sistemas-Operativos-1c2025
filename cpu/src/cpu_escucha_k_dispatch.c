@@ -1,6 +1,6 @@
 #include <cpu_escucha_k_dispatch.h>
 #include <stdarg.h>
-
+int memoria_fd;
 void cpu_escucha_kernel_dispatch(void *args)
 {
     log_info(cpu_logger, "Ingresamos a cpu escucha kernel dispatch");
@@ -27,7 +27,7 @@ void cpu_escucha_kernel_dispatch(void *args)
         log_trace(cpu_logger, "<%d> RECIBIDO", PID);
 
         // Conectarse a memoria
-        int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+        memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
         send_handshake(cpu_logger, memoria_fd, "CPU/MEMORIA", CPU_DISPATCH);
 
         char *instruccion;
@@ -48,7 +48,7 @@ void cpu_escucha_kernel_dispatch(void *args)
             send_syscall(OP_RESPUESTA_INTERRUPCION, fd_kernel_dispatch, PID, PC);
         }   
         //si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
-        close(memoria_fd);
+        //close(memoria_fd);
     }
     close(*fd_);
     free(args);
@@ -103,7 +103,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 //esto va a estar relacionado ya con la mmu y con el marco
             }
         }
-        
+
         if(!resolvio_cache)
         {
             uint32_t dir_fisica_write = mmu(PID, dir_logica_write);
@@ -152,18 +152,21 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 // Solo enviar la escritura a Memoria directamente / cache deshabilitada
                 log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%u> - Valor: <%s>", PID, dir_fisica_write, dato);
                 t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
-                t_buffer *buffer_write = buffer_create(sizeof(uint32_t) * 2 + strlen(dato) + 1);
+                t_buffer *buffer_write = buffer_create(sizeof(uint32_t) * 3 + strlen(dato) + 1);
 
                 buffer_add_uint32(buffer_write, PID);
                 buffer_add_uint32(buffer_write, dir_fisica_write);
                 buffer_add_string(buffer_write, dato);
                 paquete_write->buffer = buffer_write;
-                enviar_paquete(paquete_write, fd_memoria);
+                //enviar_paquete(paquete_write, fd_memoria);
+                send(memoria_fd, &(paquete_write->op_code), sizeof(uint8_t), 0);
+                send(memoria_fd, &(paquete_write->buffer->size), sizeof(uint32_t), 0);
+                send(memoria_fd, paquete_write->buffer->stream, paquete_write->buffer->size, 0);
                 eliminar_paquete(paquete_write);
 
                 //ESPERAR CONFIRMACION
                 char respuesta[3] = {0};  // 2 caracteres + '\0'
-                recv(fd_memoria, respuesta, sizeof(respuesta) - 1, 0);  // Leer máximo 2 caracteres
+                recv(memoria_fd, respuesta, sizeof(respuesta) - 1, 0);  // Leer máximo 2 caracteres
                 respuesta[2] = '\0'; // Seguridad
 
                 if (strcmp(respuesta, "OK") != 0) {
@@ -300,7 +303,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_DUMP_MEMORY:    //bloquea el proceso debo pasar a kernel(mandar pid y pc)
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         *PC = *PC + 1; 
-        send_syscall(OP_DUMP_MEMORY, fd_kernel_dispatch, PID, *PC);
+        send_dump_memory_syscall(fd_kernel_dispatch, PID, *PC);
         break;
 
     case OP_EXIT:   //finaliza proceso debo pasar a kernel
@@ -318,9 +321,10 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
 void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
 {
-    t_paquete *paquete_syscall = crear_paquete(opcode);
-    t_buffer *buffer = NULL;
-    // t_buffer *buffer = buffer_create(SIZEOF_UINT32 * param_count);
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->op_code = (uint8_t)opcode;
+    
+    t_buffer *buffer;
 
     // CAda parametro se va agregar al buffer
     va_list args;
@@ -356,12 +360,12 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
         buffer_add_uint32(buffer, tamanio);
         buffer_add_string(buffer, archivo);
         break;
-    }*/
+    }
     case OP_DUMP_MEMORY:    {
         uint32_t PID = va_arg(args, uint32_t);
         uint32_t PC = va_arg(args, uint32_t);
 
-        buffer = buffer_create(SIZEOF_UINT32 * 2);
+        t_buffer* buffer = buffer_create(SIZEOF_UINT32 * 2);
         buffer_add_uint32(buffer, PID);
         buffer_add_uint32(buffer, PC);
 
@@ -370,11 +374,11 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
         interrupt = true;
         pthread_mutex_unlock(&mutex_cpu);
         break;
-    }
+    }*/
     case OP_EXIT:   {
         uint32_t PID = va_arg(args, uint32_t);
         uint32_t PC = va_arg(args, uint32_t);
-        buffer = buffer_create(SIZEOF_UINT32 * 2);
+        t_buffer* buffer = buffer_create(SIZEOF_UINT32 * 2);
         buffer_add_uint32(buffer, PID);
         buffer_add_uint32(buffer, PC);
         
@@ -387,7 +391,7 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
     case OP_RESPUESTA_INTERRUPCION: {
         uint32_t PID = va_arg(args, uint32_t);
         uint32_t PC = va_arg(args, uint32_t);
-        buffer = buffer_create(SIZEOF_UINT32 * 2);
+        t_buffer* buffer = buffer_create(SIZEOF_UINT32 * 2);
         buffer_add_uint32(buffer, PID);
         buffer_add_uint32(buffer, PC);
         break;
@@ -401,11 +405,38 @@ void send_syscall(op_codigo_t opcode, int client_dispatch_fd, ...)
     va_end(args);
 
     buffer->offset = 0;
-    paquete_syscall->buffer = buffer;
-    enviar_paquete(paquete_syscall, client_dispatch_fd);
-    eliminar_paquete(paquete_syscall);
+    crear_buffer(paquete);
+    paquete->buffer = buffer;
+    enviar_paquete(paquete, client_dispatch_fd);
+    eliminar_paquete(paquete);
 }
 
+void send_dump_memory_syscall(int client_dispatch_fd, uint32_t PID, uint32_t PC){
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+    paquete->op_code = (uint8_t)OP_DUMP_MEMORY;
+
+    t_buffer* buffer = buffer_create(SIZEOF_UINT32 * 2);
+    buffer_add_uint32(buffer, PID);
+    buffer_add_uint32(buffer, PC);
+    buffer->offset = 0;
+    paquete->buffer = buffer;
+
+    send(client_dispatch_fd, &(paquete->op_code), sizeof(uint8_t), 0);
+
+    // 2. Enviar el tamaño del buffer
+    send(client_dispatch_fd, &(paquete->buffer->size), sizeof(uint32_t), 0);
+
+    // 3. Enviar el contenido del buffer
+    send(client_dispatch_fd, paquete->buffer->stream, paquete->buffer->size, 0);
+
+    eliminar_paquete(paquete);
+
+    contexto_enviado = true;
+    pthread_mutex_lock(&mutex_cpu);
+    interrupt = true;
+    pthread_mutex_unlock(&mutex_cpu);
+
+}
 void send_init_proc_syscall(int client_dispatch_fd, char *archivo, uint32_t tamanio)
 {   
     t_paquete* paquete = malloc(sizeof(t_paquete));

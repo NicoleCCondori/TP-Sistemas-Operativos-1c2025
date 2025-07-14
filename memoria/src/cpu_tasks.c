@@ -143,10 +143,12 @@ void get_entradas_nivel(int socket_cpu_mem)
     recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
 
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
+    log_info(logger, "PID recibido: %d", PID);
     uint32_t entradas_nivel[cantidad_niveles];
     for(uint32_t nivel = 0; nivel < cantidad_niveles; nivel++)
     {
         entradas_nivel[nivel] = buffer_read_uint32(paquete_recv->buffer);
+        log_info(logger, "Entrada nivel %d: %d",nivel, entradas_nivel[nivel]);
     }
      eliminar_paquete(paquete_recv);
 
@@ -160,7 +162,7 @@ void get_entradas_nivel(int socket_cpu_mem)
         return;    
     }
 
-    int marco = obtener_marco_desde_tabla(pcb, pcb->tabla_raiz, entradas_nivel);
+    uint32_t marco = obtener_marco_desde_tabla(pcb, pcb->tabla_raiz, entradas_nivel);
     send(socket_cpu_mem, &marco, SIZEOF_UINT32, 0);
 
 }

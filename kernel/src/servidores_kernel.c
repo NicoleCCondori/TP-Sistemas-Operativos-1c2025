@@ -96,8 +96,8 @@ void *conexiones_io()
 int connect_to_memory()
 {
     // Creando conexión con memoria
-    int socket_mem = crear_conexion(config_get_string_value(kernel_config, "IP_MEMORIA"), config_get_string_value(kernel_config, "PUERTO_MEMORIA"));
-    log_debug(kernel_logger, "Conectado a memoria por FD: <%d>", socket_mem);
+    int socket_mem = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+    log_info(kernel_logger, "Conectado a memoria por FD: <%d>", socket_mem);
     if (send_handshake(kernel_logger, socket_mem, "KERNEL/MEMORIA", KERNEL))
     {
         return socket_mem;

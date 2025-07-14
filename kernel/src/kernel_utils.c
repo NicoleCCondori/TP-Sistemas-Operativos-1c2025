@@ -209,6 +209,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     }
 
     paquete_send->buffer = buffer_send;
+    
     enviar_paquete(paquete_send, socket_cliente);
     eliminar_paquete(paquete_send);
 

@@ -13,6 +13,8 @@
 #include <pthread.h>
 #include "iniciar_cpu.h"
 
+extern int memoria_fd;
+
 
 
 #endif

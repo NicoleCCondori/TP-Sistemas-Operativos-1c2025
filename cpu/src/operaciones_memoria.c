@@ -127,16 +127,23 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
     uint32_t dir_fisica = 0;
 
     uint32_t nro_pagina = floor(dir_logica / tamanio_pagina);
+    log_info(cpu_logger,"nro pagina: %d", nro_pagina);
     uint32_t desplazamiento = dir_logica % tamanio_pagina;
+    log_info(cpu_logger,"des: %d", desplazamiento);
+
     
     uint32_t entradas_nivel[cant_niveles];
     for(uint32_t nivel = 0; nivel < cant_niveles; nivel++)
     {
         entradas_nivel[nivel] = (nro_pagina / (uint32_t)pow(cant_entradas_tabla, (cant_niveles - nivel - 1))) % cant_entradas_tabla;
+        log_info(cpu_logger,"entrada nivel %d: %d", nivel, entradas_nivel[nivel]);
+
     }
 
+    bool tlb =false;
     t_TLB *retorno_tlb = buscar_en_TLB(PID, nro_pagina);
-    if(retorno_tlb != NULL)
+    //if(retorno_tlb != NULL)
+    if(tlb)
     {
         log_info(cpu_logger, "PID: <%d> - TLB HIT - Pagina: <%d>", PID, nro_pagina);
         if (strcmp(REEMPLAZO_TLB, "LRU") == 0) {
@@ -147,23 +154,38 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
         log_info(cpu_logger, "PID: <%d> - TLB MISS - Pagina: <%d>", PID, nro_pagina);
         
         //enviarlo a memoria para obtener el marco
-        t_paquete *paq_send = crear_paquete(OP_MARCO);
+        t_paquete *paq_send = malloc(sizeof(t_paquete));// = crear_paquete(OP_MARCO);
+        paq_send->op_code = OP_MARCO;
+        crear_buffer(paq_send);
         t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * (cant_niveles + 1));
         buffer_add_uint32(buffer_send, (uint32_t)PID);
         for(uint32_t nivel = 0; nivel < cant_niveles; nivel++)
         {
             buffer_add_uint32(buffer_send, entradas_nivel[nivel]);
+            log_info(cpu_logger, "Entrada nivel a enviar %d: %d",nivel, entradas_nivel[nivel]);
+
         }
         buffer_send->offset = 0;
 
         paq_send->buffer = buffer_send;
-        enviar_paquete(paq_send, fd_memoria);
+        //enviar_paquete(paq_send, fd_memoria);
+        //int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+        // 1. Enviar op_code
+        send(memoria_fd,&(paq_send->op_code), sizeof(uint8_t), 0);
+
+        // 2. Enviar tamaño del buffer
+        send(memoria_fd, &(paq_send->buffer->size), sizeof(uint32_t), 0);
+
+        // 3. Enviar el contenido real del buffer (stream)
+        send(memoria_fd, paq_send->buffer->stream, paq_send->buffer->size, 0);
+
         eliminar_paquete(paq_send);
 
         uint32_t marco_de_memoria;
-        recv(fd_memoria, &marco_de_memoria, SIZEOF_UINT32, 0);
-        log_info(cpu_logger, "PID: <%d> - OBTENER MARCO - Página: <%d> - Marco: <%d>", PID, nro_pagina, marco_de_memoria);
-
+        recv(memoria_fd, &marco_de_memoria, SIZEOF_UINT32, 0);
+        log_info(cpu_logger,"marco recibido: %d", marco_de_memoria);
+        //log_info(cpu_logger, "PID: <%d> - OBTENER MARCO - Página: <%d> - Marco: <%d>", PID, nro_pagina, marco_de_memoria);
+        /*
         //si aún la tlb no esta llena -> Se lo agrega a la tlb
         if(list_size(tlb_list) < ENTRADAS_TLB)
         {
@@ -171,6 +193,7 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
         } else{
             algoritmo_de_sustitucion(PID, nro_pagina, marco_de_memoria);
         }
+        */
         dir_fisica = marco_de_memoria * tamanio_pagina + desplazamiento;
     }
     return dir_fisica;

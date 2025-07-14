@@ -147,14 +147,13 @@ void dump_memory(t_PCB* pcb){
     pthread_mutex_lock(&pcb->process_mutex);
     metrics_update(pcb, EXEC, BLOCKED);
     pthread_mutex_unlock(&pcb->process_mutex);
-    sem_post(&signal_ready_suspend);
+    //sem_post(&signal_ready);
 
-    int socket_memoria = connect_to_memory();
-    if (socket_memoria == -1)
-    {
+    int socket_memoria = 0;
+
+    if((socket_memoria = connect_to_memory()) < -1){
         log_error(kernel_logger, "Fallo al conectarse a Memoria para hacer Dump del PID <%d>", pcb->PID);
-        finalizar_proceso(pcb);
-        return;
+        abort();
     }
 
     t_paquete *paquete = crear_paquete(OP_DUMP_MEMORY);
@@ -162,12 +161,15 @@ void dump_memory(t_PCB* pcb){
     buffer_add_uint32(buffer, pcb->PID);
     buffer->offset = 0;
     paquete->buffer = buffer;
-
-    enviar_paquete(paquete, socket_memoria);
+    log_info(kernel_logger, "PID A ENVIAR : %d", pcb->PID);
+    //enviar_paquete(paquete, socket_memoria);
+    send(socket_memoria,&(paquete->op_code),sizeof(uint8_t),0);
+    send(socket_memoria,&(paquete->buffer->size),sizeof(uint32_t),0);
+    send(socket_memoria,paquete->buffer->stream,paquete->buffer->size,0);
     eliminar_paquete(paquete);
 
-    int resultado;
-    if (recv(socket_memoria, &resultado, sizeof(int), 0) <= 0)
+    uint8_t resultado;
+    if (recv(socket_memoria, &resultado, sizeof(uint8_t), 0) <= 0)
     {
         log_error(kernel_logger, "Fallo en la respuesta de Dump del PID <%d>. Finalizando proceso.", pcb->PID);
         finalizar_proceso(pcb);

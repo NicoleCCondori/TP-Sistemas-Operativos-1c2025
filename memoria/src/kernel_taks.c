@@ -172,9 +172,9 @@ void suspender_proceso(int socket_kernel_mem){
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
-    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, 0);
+    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, MSG_WAITALL);
     paquete->buffer->stream = malloc(paquete->buffer->size);
-    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+    recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     eliminar_paquete(paquete);
@@ -252,6 +252,7 @@ void dump_memory(int socket_kernel_mem){
     recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
+    log_info(logger, "PID:%d", pid);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: <%u> - Memory Dump solicitado", pid);
