@@ -107,6 +107,7 @@ void *atender_cpu(void *arg)
             pcb->PC= pc;
             //interrupt_process(pcb);
             cpu = get_cpu_fd(*socket_connection);
+
             log_info(kernel_logger, "cpu : id-%d", cpu->ID);
             
 
@@ -114,11 +115,10 @@ void *atender_cpu(void *arg)
             syscall_io(pcb, io_name, io_time);
             pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
-            
             pthread_mutex_unlock(&mutex_lista_cpu);
             sem_post(&signal_cpu_available);
             
-            //sem_post(&signal_ready);
+            sem_post(&signal_ready);
 
             free(io_name);
             eliminar_paquete(paquete);
@@ -147,7 +147,7 @@ void *atender_cpu(void *arg)
             break;
 
         case OP_DUMP_MEMORY:
-           pid = buffer_read_uint32(paquete->buffer);
+            pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
 
             pcb = get_pcb_pid(pid);
@@ -175,9 +175,11 @@ void *atender_cpu(void *arg)
             log_info(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID,pcb->size,pcb->file_path);
             
             cpu = get_cpu_fd(*socket_connection);
+            pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
-            sem_post(&signal_ready);    
+            //sem_post(&signal_ready);    
             sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
 
             finalizar_proceso(pcb);
@@ -193,6 +195,10 @@ void *atender_cpu(void *arg)
             pc = buffer_read_uint32(paquete->buffer);
 
             cpu = get_cpu_fd(*socket_connection);
+            pthread_mutex_lock(&mutex_lista_cpu);
+            cpu->pid_actual = -1;
+            pthread_mutex_unlock(&mutex_lista_cpu);
+            sem_post(&signal_cpu_available);
 
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
@@ -203,11 +209,9 @@ void *atender_cpu(void *arg)
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
+            sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
             //revisar que semaforo va primero
-            //sem_post(&signal_ready);
-
-            cpu->pid_actual = -1;
-            sem_post(&signal_cpu_available);
+        
             eliminar_paquete(paquete);
             break;
         default:
