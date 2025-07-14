@@ -118,7 +118,7 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&mutex_lista_cpu);
             sem_post(&signal_cpu_available);
             
-            sem_post(&signal_ready);
+            //sem_post(&signal_ready);
 
             free(io_name);
             eliminar_paquete(paquete);

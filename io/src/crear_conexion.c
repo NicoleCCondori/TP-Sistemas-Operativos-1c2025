@@ -29,8 +29,8 @@ bool gestionar_handshake_io()
     enviar_mensaje_string(nombre_io, fd_kernel);
     log_info(io_logger, "Se envio HANDSHAKE con nombre: %s", nombre_io);
 
-    int respuesta;
-    if (recv(fd_kernel, &respuesta, sizeof(int), MSG_WAITALL) <= 0)
+    uint8_t respuesta;
+    if (recv(fd_kernel, &respuesta, sizeof(uint8_t), MSG_WAITALL) <= 0)
     {
         log_error(io_logger, "Fallo al recibir respuesta de HANDSHAKE");
         return false;

@@ -56,7 +56,7 @@ void *conexiones_io()
         if (nueva_io == NULL) // El IO no existe en sistema
         {
             nueva_io = malloc(sizeof(dispositivo_io_t));
-
+            nueva_io->cant = 0;
             nueva_io->cola_IO_dispositivos = queue_create();
             queue_push(nueva_io->cola_IO_dispositivos, io_info);
             nueva_io->cola_bloqueados = queue_create();
@@ -65,8 +65,8 @@ void *conexiones_io()
             sem_init(&nueva_io->signal_free_IO, 0, 1);
             pthread_mutex_init(&nueva_io->mutex_cant,NULL);
 
-            int respuesta = 0; // 0 = handshake OK
-            send(fd_io, &respuesta, sizeof(int), 0);
+            uint8_t respuesta = 0; // 0 = handshake OK
+            send(fd_io, &respuesta, sizeof(uint8_t), 0);
 
             pthread_mutex_lock(&mutex_lista_ios); // inicializar mutex
             dictionary_put(io_dict, nombre_io, nueva_io);
@@ -84,6 +84,8 @@ void *conexiones_io()
             pthread_mutex_unlock(&nueva_io->mutex_cola);
 
             sem_post(&nueva_io->signal_free_IO);
+            uint8_t respuesta = 0; // 0 = handshake OK
+            send(fd_io, &respuesta, sizeof(uint8_t), 0);
         }
 
         pthread_mutex_lock(&nueva_io->mutex_cant);
