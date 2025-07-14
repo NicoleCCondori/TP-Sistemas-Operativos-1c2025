@@ -18,5 +18,8 @@ void actualizar_uso_cache(t_CACHE_PAG* entrada);
 void desalojar_pagina_cache(t_CACHE_PAG* entrada);
 void free_cache_entrada(t_CACHE_PAG* entrada);
 void agregar_o_reemplazar_en_cache(uint32_t pid, uint32_t nro_pagina, uint32_t marco, char* contenido_pagina);
+void limpiar_tlb_y_cache(uint32_t pid);
+void limpiar_tlb_por_pid(uint32_t pid);
+void limpiar_cache_por_pid(uint32_t pid);
 
 #endif

@@ -144,7 +144,7 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
         t_TLB *retorno_tlb = buscar_en_TLB(PID, nro_pagina);
     }
 
-    if(retorno_tlb != NULL)
+     if(retorno_tlb != NULL)
     {
         log_info(cpu_logger, "PID: <%d> - TLB HIT - Pagina: <%d>", PID, nro_pagina);
         if (strcmp(REEMPLAZO_TLB, "LRU") == 0) {
@@ -371,4 +371,44 @@ void agregar_o_reemplazar_en_cache(uint32_t pid, uint32_t nro_pagina, uint32_t m
             free_cache_entrada(nueva_entrada); 
         }
     }
+}
+
+
+void limpiar_tlb_y_cache(uint32_t pid)
+{
+    limpiar_cache_por_pid(pid);
+    limpiar_tlb_por_pid(pid);
+    log_info(cpu_logger, "Se realizo la limpieza de la tlb y de la cache ");
+}
+
+void limpiar_tlb_por_pid(uint32_t pid)
+{
+    bool _es_pid(void *ptr)
+    {
+        t_TLB *entrada = (t_TLB *)ptr;
+        return entrada->pid ==pid;
+    }
+
+    list_remove_and_destroy_all_by_condition(tlb_list, _es_pid, free);
+}
+
+void limpiar_cache_por_pid(uint32_t pid) //tengo una funcion que es deaslojar_pagina_cache
+{
+    pthread_mutex_lock(&mutex_cpu);
+    t_list *pagina_a_eliminar = list_create();   //voy a crear una lista donde almacena las paginas a elminar y dsp la otra funcion se encarga de hacerlo
+
+    for (int i = 0; i < list_size(cache_list); i++) {
+        t_CACHE_PAG *entrada = list_get(cache_list, i);
+        if (entrada->pid == pid) {
+            list_add(pagina_a_eliminar, entrada);
+        }
+    }
+
+    for (int i = 0; i < list_size(pagina_a_eliminar); i++) {
+        t_CACHE_PAG *entrada = list_get(pagina_a_eliminar, i);
+        desalojar_pagina_cache(entrada);
+    }
+
+    list_destroy(pagina_a_eliminar);
+    pthread_mutex_unlock(&mutex_cpu);
 }
