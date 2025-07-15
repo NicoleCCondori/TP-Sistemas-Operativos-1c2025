@@ -9,12 +9,14 @@ void suspend_process(uint32_t PID)
         abort();
     }
     t_paquete *paquete_send = crear_paquete(OP_SUSPENDER_PROC);
-    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * 2);
+    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32);
     buffer_add_uint32(buffer_send, PID);
     buffer_send->offset = 0;
     paquete_send->buffer = buffer_send;
-    enviar_paquete(paquete_send, socket_cliente);
-    eliminar_paquete(paquete_send);
+    send(socket_cliente,&(paquete_send->op_code),sizeof(uint8_t),0);
+    send(socket_cliente,&(paquete_send->buffer->size),sizeof(uint32_t),0);
+    send(socket_cliente,paquete_send->buffer->stream,paquete_send->buffer->size,0);
+    
 
     uint8_t res = SUCCESS;
     
@@ -22,7 +24,7 @@ void suspend_process(uint32_t PID)
 
     if (res == SUCCESS)
     {
-        log_debug(kernel_logger, "Memoria confirma suspensión exitosa del proceso PID <%d>", PID);
+        log_info(kernel_logger, "Memoria confirma suspensión exitosa del proceso PID <%d>", PID);
     }
     else
     {
@@ -31,6 +33,7 @@ void suspend_process(uint32_t PID)
     }
 
     close(socket_cliente);
+    eliminar_paquete(paquete_send);
 
     sem_post(&signal_ready_suspend); // Avisa al planificador de mediano plazo que se liberó memoria
 }
@@ -38,7 +41,11 @@ void suspend_process(uint32_t PID)
 void *counting_blocked_time(void *args)
 {
     t_PCB *pcb = (t_PCB *)args;
-    usleep(TIEMPO_SUSPENSION);
+
+    pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, NULL);
+    pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED, NULL);
+
+    usleep(TIEMPO_SUSPENSION*1000);
 
     pthread_testcancel();
     pthread_mutex_lock(&pcb->process_mutex);
@@ -46,8 +53,8 @@ void *counting_blocked_time(void *args)
     if (pcb->status == BLOCKED)
     {
         // El proceso sigue bloqueado, por lo que hay que pasarlo a SUSP/BLOCKED
-        suspend_process(pcb->PID);
         metrics_update(pcb, BLOCKED, SUSP_BLOCKED);
+        suspend_process(pcb->PID);
     }
 
     if (pcb->status != BLOCKED) {
@@ -80,23 +87,26 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
         finalizar_proceso(pcb);
         return;
     }
-    else
-    {
-        //pthread_t blocked_counting;
-        //pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
-        pthread_mutex_lock(&pcb->process_mutex);
 
-        metrics_update(pcb, EXEC, BLOCKED);
-        pcb->tiempo_bloqueado = time; // en principio no veo necesidad de usar mutex para esta instruccion
-        //pcb->IO_counting_thread = blocked_counting;
-        pthread_mutex_unlock(&pcb->process_mutex);
-        pthread_mutex_lock(&io_module->mutex_cola);
-        queue_push(io_module->cola_bloqueados, pcb);
-        pthread_mutex_unlock(&io_module->mutex_cola);
+    pthread_mutex_lock(&pcb->process_mutex);
 
-        sem_post(&io_module->signal_in_queue);
+    metrics_update(pcb, EXEC, BLOCKED);
+    pcb->tiempo_bloqueado = time;
+
+    // Crear y guardar el hilo que va a contar el tiempo bloqueado
+    pthread_t blocked_counting;
+    pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
+    pcb->IO_counting_thread = blocked_counting;
+
+    pthread_mutex_unlock(&pcb->process_mutex);
+
+    pthread_mutex_lock(&io_module->mutex_cola);
+    queue_push(io_module->cola_bloqueados, pcb);
+    pthread_mutex_unlock(&io_module->mutex_cola);
+
+    sem_post(&io_module->signal_in_queue);
         //pthread_detach(blocked_counting);
-    }
+    
 }
 
 void finalizar_proceso(t_PCB *pcb)

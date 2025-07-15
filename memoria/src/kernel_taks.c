@@ -172,10 +172,10 @@ void suspender_proceso(int socket_kernel_mem){
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
-    recv(socket_kernel_mem, &(paquete->buffer->size), SIZEOF_UINT32, MSG_WAITALL);
+    recv(socket_kernel_mem, &(paquete->buffer->size), sizeof(uint32_t), MSG_WAITALL);
     paquete->buffer->stream = malloc(paquete->buffer->size);
     recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL);
-
+    paquete->buffer->offset = 0;
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     eliminar_paquete(paquete);
     t_PCB *pcb_to_suspend = get_PCB(pid);
