@@ -133,12 +133,22 @@ void *atender_cpu(void *arg)
             pcb = init_process(path_absoluto, size);
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
+            
+            if( strcmp(ALGORITMO_LARGO_PLAZO, "FIFO")== 0){
+                if (list_size(new_list) == 1) {
+                    sem_post(&signal_new);  // Solo si es el primero
+                }
+            } else {
+                sem_post(&signal_new);  // PMCP: siempre
+            }
+            
             pthread_mutex_unlock(&mutex_new_list);
+
 
             uint8_t res = SUCCESS;
             send(*socket_connection,&res,sizeof(uint8_t),0);
-        
-            sem_post(&signal_new);
+
+            //sem_post(&signal_new);
             // no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
 
             free(path_relativo);

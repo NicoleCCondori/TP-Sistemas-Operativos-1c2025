@@ -210,7 +210,11 @@ void init_pcb_memory(t_PCB *new_pcb)
 
     paquete_send->buffer = buffer_send;
     
-    enviar_paquete(paquete_send, socket_cliente);
+    //enviar_paquete(paquete_send, socket_cliente);
+    send(socket_cliente, &(paquete_send->op_code), sizeof(uint8_t), 0);
+    send(socket_cliente, &(paquete_send->buffer->size), sizeof(uint32_t), 0);
+    send(socket_cliente, paquete_send->buffer->stream, paquete_send->buffer->size, 0);
+    
     eliminar_paquete(paquete_send);
 
     // Se espera la respuesta positiva de memoria para poder mandarlo a la cola de READY.
@@ -224,6 +228,10 @@ void init_pcb_memory(t_PCB *new_pcb)
         pthread_mutex_unlock(&mutex_ready_list);
         metrics_update(new_pcb, new_pcb->status, READY);
         sem_post(&signal_ready);
+        
+        if (list_size(suspended_list) == 0 && list_size(new_list) > 0){
+            sem_post(&signal_new);
+        }
         //sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         // Enviar el proceso a la cola READY.
         //logueo metricas

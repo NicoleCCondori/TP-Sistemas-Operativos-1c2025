@@ -125,13 +125,18 @@ void finalizar_proceso(t_PCB *pcb)
     buffer_add_uint32(buffer, pcb->PID);
     buffer->offset = 0;
     paquete->buffer = buffer;  
-
-    enviar_paquete(paquete, socket_memoria);
+    //enviar_paquete(paquete, socket_memoria);
+    send(socket_memoria, &(paquete->op_code), sizeof(uint8_t), 0);
+    send(socket_memoria, &(paquete->buffer->size), sizeof(uint32_t), 0);
+    send(socket_memoria, paquete->buffer->stream, paquete->buffer->size, 0);
     eliminar_paquete(paquete);
+    log_info(kernel_logger,"se envia a memoria finalizar proceso PID: %d", pcb->PID);
 
     uint8_t res; 
     recv(socket_memoria, &res, SIZEOF_UINT8, MSG_WAITALL);
 
+    log_info(kernel_logger,"se recibe repsuesta: %d", res);
+    
    
     if (res != SUCCESS)
     { // no estoy seguro que se hace en este caso (por ahora reintento)

@@ -83,26 +83,33 @@ void process_create(int socket_kernel_mem)
 
     // Todo lo que hay que hacer para la tercera entrega iría por acá
     //Intento crear tablas
-    pthread_mutex_lock(&mutex_bitmap_marcos);
+    if(pcb->size > 0){
+        pthread_mutex_lock(&mutex_bitmap_marcos);
 
-    if(!crear_tablas_para_proceso(pcb)){
-        liberar_pcb(pcb);
+        if(!crear_tablas_para_proceso(pcb)){
+            liberar_pcb(pcb);
 
-        log_error(logger, "Fallo al crear el proceso PID %d: sin memoria suficiente o fuera de límites.", pid);
+            log_error(logger, "Fallo al crear el proceso PID %d: sin memoria suficiente o fuera de límites.", pid);
 
-        uint8_t res = FAILURE;
-        send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
-        return;
+            uint8_t res = FAILURE;
+            send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
+            pthread_mutex_unlock(&mutex_bitmap_marcos);
+
+            return;
+        }
+
+        asignar_marcos_a_paginas(pcb, pcb->tabla_raiz);
+
+        pthread_mutex_unlock(&mutex_bitmap_marcos);
+
+        pcb->valido = true;
+        safe_pcb_add(process_list, pcb, &mutex_process_list);
+
+    }else{
+        pcb->valido = true;
+        pcb->tabla_raiz = NULL;
+        safe_pcb_add(process_list, pcb, &mutex_process_list);
     }
-
-    asignar_marcos_a_paginas(pcb, pcb->tabla_raiz);
-
-    pthread_mutex_unlock(&mutex_bitmap_marcos);
-
-    pcb->valido = true;
-
-    safe_pcb_add(process_list, pcb, &mutex_process_list);
-
     // Demorar tiempo y responder : el retardo se ubica cada vez que se accede a una tabla de paginas(en este caso en asignar_marcos_a_pagina())
     //retardo_respuesta();
     // log obligatorio
@@ -128,19 +135,33 @@ void finalizar_proceso(int socket_kernel_mem)
     recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
+    log_info(logger,"REcibido proceso a eliminar de PID: %d", pid);
     eliminar_paquete(paquete);
     t_PCB *pcb_to_remove = safe_pcb_remove(process_list, pid, &mutex_process_list);
     pcb_to_remove->instrucciones_solicitadas++;
+    log_info(logger,"Sumo: %d", pcb_to_remove->instrucciones_solicitadas);
+
     //libero contenido de cada pagina
     if (pcb_to_remove->valido) {
+        log_info(logger,"Libero marcos memoria");
+
         pthread_mutex_lock(&mutex_bitmap_marcos);
+        log_info(logger,"Accedo a liiberar marcos memoria");
+
         liberar_marcos_memoria(pcb_to_remove->tabla_raiz);
+        
+        log_info(logger,"Salfo de liiberar marcos memoria");
+
         pthread_mutex_unlock(&mutex_bitmap_marcos);
+        
+        log_info(logger,"Libero marcos memoria exitoso");
+
     } else {
         pthread_mutex_lock(&mutex_swapfile);
         liberar_marcos_swap(pcb_to_remove->tabla_raiz);
         pthread_mutex_unlock(&mutex_swapfile);
     }
+    log_info(logger,"Liberando tablas");
 
     // 3. Liberar estructura de tabla multinivel
     liberar_tabla_recursiva(pcb_to_remove->tabla_raiz);

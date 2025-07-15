@@ -118,12 +118,12 @@ void susp_ready(void)
         if (list_is_empty(suspended_list)) {
             pthread_mutex_unlock(&mutex_suspended_list);
 
-            pthread_mutex_lock(&mutex_ready_list);
-            if (!list_is_empty(ready_list)) {
-                pthread_mutex_unlock(&mutex_ready_list);
+            pthread_mutex_lock(&mutex_new_list);
+            if (!list_is_empty(new_list)) {
+                pthread_mutex_unlock(&mutex_new_list);
                 sem_post(&signal_new);
             } else {
-                pthread_mutex_unlock(&mutex_ready_list);
+                pthread_mutex_unlock(&mutex_new_list);
             }
         } else {
             // Hay procesos en suspended_list que pueden ser traídos a memoria
