@@ -105,7 +105,7 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     pthread_mutex_unlock(&io_module->mutex_cola);
 
     sem_post(&io_module->signal_in_queue);
-        //pthread_detach(blocked_counting);
+    pthread_detach(blocked_counting);
     
 }
 

@@ -13,24 +13,38 @@ t_CPU *get_free_cpu()
     return cpu;
 }
 
-void interrupt_process(t_PCB *pcb)
+void assign_cpu(t_PCB *PCB, t_CPU *CPU)
 {
-    int *fd_ = pcb->exec_info.interrupt_fd;
-    uint8_t flag = 0;
+    PCB->exec_info.dispatch_fd = CPU->dispatch_fd;
+    PCB->exec_info.interrupt_fd = CPU->interrupt_fd;
+    PCB->exec_info.ID = CPU->ID;
+    CPU->pid_actual = PCB->PID;
 
-    send(*fd_, &flag, SIZEOF_UINT8, 0);
-    //recv(*fd_, &flag, SIZEOF_UINT8, MSG_WAITALL);
-
-    // Marcar la CPU como liberada
-    t_CPU *cpu = get_cpu(pcb->exec_info.ID);
-    pthread_mutex_lock(&mutex_lista_cpu);
-    cpu->pid_actual = -1;
-    pthread_mutex_unlock(&mutex_lista_cpu);
-
+    exec(PCB);
 }
 
-void assign_cpu(t_PCB *pcb)
-{   
+void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
+{
+    int *fd_ = pcb_max_time_exec->exec_info.interrupt_fd;
+    uint8_t flag = 0;
+    uint32_t latest_pc = 0;
+
+    send(*fd_, &flag, SIZEOF_UINT8, 0);                 // Mando la interrupción.
+    recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
+
+    list_remove_element(exec_list, pcb_max_time_exec);
+    pcb_max_time_exec->PC = latest_pc;
+    t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
+    pcb_max_time_exec->exec_info.ID = -1;
+
+    assign_cpu(pcb, CPU);
+    exec(pcb);
+    list_add(exec_list, pcb);
+    list_add(ready_list, pcb_max_time_exec);
+}
+
+void assign_free_cpu(t_PCB *pcb)
+{
     pthread_mutex_lock(&mutex_lista_cpu);
     t_CPU *cpu = get_free_cpu();
     pcb->exec_info.dispatch_fd = cpu->dispatch_fd;
@@ -38,14 +52,13 @@ void assign_cpu(t_PCB *pcb)
     pcb->exec_info.ID = cpu->ID;
     cpu->pid_actual = pcb->PID;
     pthread_mutex_unlock(&mutex_lista_cpu);
-
 }
 
 void exec(t_PCB *pcb)
 {
     // Mandarle PID a cpu
     uint32_t PID = pcb->PID;
-    uint32_t PC = pcb->PC;  
+    uint32_t PC = pcb->PC;
     log_info(kernel_logger, "PC a enviar: %d", PC);
     int *fd_ = pcb->exec_info.dispatch_fd;
 
@@ -54,26 +67,25 @@ void exec(t_PCB *pcb)
     buffer_add_uint32(buffer, PC);
     buffer->offset = 0;
     // Enviar buffer al CPU
-                log_info(kernel_logger,"se envia a cpu proceso: PID:%d - PC:%d", PID,PC);
+    log_info(kernel_logger, "se envia a cpu proceso: PID:%d - PC:%d", PID, PC);
 
     enviar_buffer(buffer, *fd_);
 
     eliminar_buffer(buffer);
 
-
-    //send(*fd_, &PID, SIZEOF_UINT32, 0);
+    // send(*fd_, &PID, SIZEOF_UINT32, 0);
     metrics_update(pcb, pcb->status, EXEC);
-    //temporal_resume(pcb->exec_time);
+    // temporal_resume(pcb->exec_time);
 }
 
 void *atender_cpu(void *arg)
 {
     int *socket_connection = (int *)arg;
-    //uint8_t op_code; // seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
+    // uint8_t op_code; // seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
 
     while (1)
     {
-        t_paquete* paquete = malloc(sizeof(t_paquete));
+        t_paquete *paquete = malloc(sizeof(t_paquete));
         paquete->buffer = malloc(sizeof(t_buffer));
         // Se recibe el código
         recv(*socket_connection, &(paquete->op_code), sizeof(uint8_t), MSG_WAITALL);
@@ -102,23 +114,30 @@ void *atender_cpu(void *arg)
             char *io_name = buffer_read_string(paquete->buffer, &size);
 
             uint32_t io_time = buffer_read_uint32(paquete->buffer);
-            //log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
+            uint8_t io_interrupt = buffer_read_uint8(paquete->buffer);
+            // log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
             pcb = get_pcb_pid(pid);
-            pcb->PC= pc;
-            //interrupt_process(pcb);
+            pcb->PC = pc;
+            // interrupt_process(pcb);
             cpu = get_cpu_fd(*socket_connection);
 
             log_info(kernel_logger, "cpu : id-%d", cpu->ID);
-            
 
-            
             syscall_io(pcb, io_name, io_time);
-            pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            pthread_mutex_unlock(&mutex_lista_cpu);
-            sem_post(&signal_cpu_available);
-            
-            //sem_post(&signal_ready);
+
+            if (io_interrupt == false)
+            {
+                pthread_mutex_lock(&mutex_lista_cpu);
+                cpu->pid_actual = -1;
+                pthread_mutex_unlock(&mutex_lista_cpu);
+                sem_post(&signal_cpu_available);
+            }
+            else
+            {
+                (void) 0;
+            }
+
+            // sem_post(&signal_ready);
 
             free(io_name);
             eliminar_paquete(paquete);
@@ -133,23 +152,26 @@ void *atender_cpu(void *arg)
             pcb = init_process(path_absoluto, size);
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
-            
-            if( strcmp(ALGORITMO_LARGO_PLAZO, "FIFO")== 0){
-                if (list_size(new_list) == 1) {
-                    sem_post(&signal_new);  // Solo si es el primero
+
+            if (strcmp(ALGORITMO_LARGO_PLAZO, "FIFO") == 0)
+            {
+                if (list_size(new_list) == 1)
+                {
+                    sem_post(&signal_new); // Solo si es el primero
                 }
-            } else {
-                sem_post(&signal_new);  // PMCP: siempre
             }
-            
+            else
+            {
+                sem_post(&signal_new); // PMCP: siempre
+            }
+
             pthread_mutex_unlock(&mutex_new_list);
 
-
             uint8_t res = SUCCESS;
-            send(*socket_connection,&res,sizeof(uint8_t),0);
+            send(*socket_connection, &res, sizeof(uint8_t), 0);
 
-            //sem_post(&signal_new);
-            // no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
+            // sem_post(&signal_new);
+            //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
 
             free(path_relativo);
             free(path_absoluto);
@@ -169,11 +191,10 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&mutex_lista_cpu);
 
             sem_post(&signal_cpu_available);
-            
+
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
 
-            
             eliminar_paquete(paquete);
             break;
 
@@ -182,19 +203,19 @@ void *atender_cpu(void *arg)
             pc = buffer_read_uint32(paquete->buffer);
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
-            log_info(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID,pcb->size,pcb->file_path);
-            
+            log_info(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID, pcb->size, pcb->file_path);
+
             cpu = get_cpu_fd(*socket_connection);
             pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            //sem_post(&signal_ready);    
-            sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
+            // sem_post(&signal_ready);
+            sem_post(&signal_cpu_available); // se libera la cpu y se da senal a ready
 
             finalizar_proceso(pcb);
 
-            sem_post(&signal_ready_suspend);    //hay mas espacio en memoria
+            sem_post(&signal_ready_suspend); // hay mas espacio en memoria
             log_info(kernel_logger, "## (%d) - Finaliza el proceso", pid);
 
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
@@ -219,10 +240,16 @@ void *atender_cpu(void *arg)
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
-            sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
-            //revisar que semaforo va primero
-        
+            sem_post(&signal_ready_suspend); // o signal_ready??? -> esto replanifica
+            // revisar que semaforo va primero
+
             eliminar_paquete(paquete);
+        case UPDATE_PC:
+            pid = buffer_read_uint32(paquete->buffer);
+            pc = buffer_read_uint32(paquete->buffer);
+
+            pcb = get_pcb_pid(pid);
+            pcb->PC = pc;
             break;
         default:
             // codigo desconocido ???

@@ -42,6 +42,7 @@ typedef enum
     OP_IO,
     OP_EXIT,
     OP_RESPUESTA_INTERRUPCION,
+    UPDATE_PC,
     // ──────────────── CPU ↔ Memoria ────────────────
     OP_GET_INSTRUCTION,
     OP_READ_MEM,
@@ -222,6 +223,7 @@ void buffer_destroy(t_buffer *buffer);
 void enviar_buffer(t_buffer *buffer, int socket_cliente);
 void buffer_add(t_buffer *buffer, void *data, uint32_t size);
 void buffer_add_uint32(t_buffer *buffer, uint32_t data);
+void buffer_add_uint8(t_buffer *buffer, uint8_t data);
 void buffer_add_string(t_buffer *buffer, char *string);
 void buffer_read(t_buffer *buffer, void *data, uint32_t size);
 uint32_t buffer_read_uint32(t_buffer *buffer);
