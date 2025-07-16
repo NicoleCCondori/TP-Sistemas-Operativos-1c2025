@@ -45,9 +45,9 @@ void cpu_escucha_kernel_dispatch(void *args)
         }
         if(!contexto_enviado){  //si se dio una interrupcion y se ejecuto una instruccion se envia el contexto a kernel
             log_debug(cpu_logger, "Interrupción recibida. Enviando contexto al Kernel");
-            send_syscall(OP_RESPUESTA_INTERRUPCION, fd_kernel_dispatch, PID, PC);
+            send_interrupcion_syscall(fd_kernel_dispatch, PID, PC);
         } 
-        limpiar_tlb_y_cache(PID);  
+        //limpiar_tlb_y_cache(PID);  
         //si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
         //close(memoria_fd);
     }
@@ -69,6 +69,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_NOOP:
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         // No se hace nada
+        sleep(1);
         *PC = *PC + 1;
         break;
 
@@ -125,11 +126,14 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 buffer_add_uint32(buffer_pedir_pagina, PID);
                 buffer_add_uint32(buffer_pedir_pagina, marco_obtenido * tamanio_pagina); // Dirección física del inicio del marco
                 paquete_pedir_pagina->buffer = buffer_pedir_pagina;
-                enviar_paquete(paquete_pedir_pagina, fd_memoria);
+                //enviar_paquete(paquete_pedir_pagina, fd_memoria);
+                send(fd_memoria, &(paquete_pedir_pagina->op_code), sizeof(uint8_t), 0);
+                send(fd_memoria, &(paquete_pedir_pagina->buffer->size), sizeof(uint32_t), 0);
+                send(fd_memoria, paquete_pedir_pagina->buffer->stream, paquete_pedir_pagina->buffer->size, 0);
                 eliminar_paquete(paquete_pedir_pagina);
 
                 //Aca tengo la pagina completa de Memoria
-                recv(fd_memoria, pagina_completa_desde_memoria, tamanio_pagina, 0);
+                recv(fd_memoria, pagina_completa_desde_memoria, tamanio_pagina, MSG_WAITALL);
                 
                 //Lo agrego en la cache
                 agregar_o_reemplazar_en_cache(PID, nro_pagina_write, marco_obtenido, pagina_completa_desde_memoria);
@@ -167,7 +171,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
                 //ESPERAR CONFIRMACION
                 char respuesta[3] = {0};  // 2 caracteres + '\0'
-                recv(memoria_fd, respuesta, sizeof(respuesta) - 1, 0);  // Leer máximo 2 caracteres
+                recv(memoria_fd, respuesta, sizeof(respuesta) - 1, MSG_WAITALL);  // Leer máximo 2 caracteres
                 respuesta[2] = '\0'; // Seguridad
 
                 if (strcmp(respuesta, "OK") != 0) {
@@ -224,7 +228,10 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 buffer_add_uint32(buffer_pedir_pagina, PID);
                 buffer_add_uint32(buffer_pedir_pagina, marco_obtenido * tamanio_pagina); 
                 paquete_pedir_pagina->buffer = buffer_pedir_pagina;
-                enviar_paquete(paquete_pedir_pagina, fd_memoria);
+                //enviar_paquete(paquete_pedir_pagina, fd_memoria);
+                send(memoria_fd, &(paquete_pedir_pagina->op_code), sizeof(uint8_t), 0);
+                send(memoria_fd, &(paquete_pedir_pagina->buffer->size), sizeof(uint32_t), 0);
+                send(memoria_fd, paquete_pedir_pagina->buffer->stream, paquete_pedir_pagina->buffer->size, 0);
                 eliminar_paquete(paquete_pedir_pagina);
 
                 char* pagina_completa_desde_memoria = malloc(tamanio_pagina);
@@ -233,7 +240,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                      return;
                 }
                 //Aca tengo la pagina completa de Memoria
-                recv(fd_memoria, pagina_completa_desde_memoria, tamanio_pagina, 0);
+                recv(fd_memoria, pagina_completa_desde_memoria, tamanio_pagina, MSG_WAITALL);
                 
                 //lo agrego en la cache
                 agregar_o_reemplazar_en_cache(PID, nro_pagina_read, marco_obtenido, pagina_completa_desde_memoria);
@@ -262,11 +269,14 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 buffer_add_uint32(buffer_read_memoria, dir_fisica_read);
                 buffer_add_uint32(buffer_read_memoria, tamanio);
                 paquete_read_memoria->buffer = buffer_read_memoria;
-                enviar_paquete(paquete_read_memoria, fd_memoria);
+                //enviar_paquete(paquete_read_memoria, fd_memoria);
+                send(memoria_fd, &(paquete_read_memoria->op_code), sizeof(uint8_t), 0);
+                send(memoria_fd, &(paquete_read_memoria->buffer->size), sizeof(uint32_t), 0);
+                send(memoria_fd, paquete_read_memoria->buffer->stream, paquete_read_memoria->buffer->size, 0);
                 eliminar_paquete(paquete_read_memoria);
                 
                 valor_leido = malloc(tamanio + 1);
-                recv(fd_memoria, valor_leido, tamanio, 0); //aca solo va estar un cachito de toda la pagina, no la completa
+                recv(fd_memoria, valor_leido, tamanio, MSG_WAITALL); //aca solo va estar un cachito de toda la pagina, no la completa
                 valor_leido[tamanio] = '\0';
             }
 

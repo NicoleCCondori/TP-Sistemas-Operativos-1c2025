@@ -7,15 +7,17 @@ void get_context(uint32_t PID, uint32_t *PC, int socket_connection)
     buffer_add_uint32(buffer, PID);
     buffer->offset = 0;
     paquete_send->buffer = buffer;
-
-    enviar_paquete(paquete_send, socket_connection);
+    send(memoria_fd, &(paquete_send->op_code), sizeof(uint8_t), 0);
+    send(memoria_fd, &(paquete_send->buffer->size), sizeof(uint32_t), 0);
+    send(memoria_fd, paquete_send->buffer->stream, paquete_send->buffer->size, 0);
+    //enviar_paquete(paquete_send, socket_connection);
     eliminar_paquete(paquete_send);
 /*     uint8_t inst = OP_GET_EXECUTION_CONTEXT;
     send(socket_connection, &inst, SIZEOF_UINT8,0);
     uint8_t pid = PID;
     send(socket_connection, &pid, SIZEOF_UINT8,0); */
     // Se recibe el contexto de ejecución.
-    recv(socket_connection, PC, SIZEOF_UINT32, 0);
+    recv(socket_connection, PC, SIZEOF_UINT32, MSG_WAITALL);
 }
 
 char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
@@ -302,7 +304,11 @@ void desalojar_pagina_cache(t_CACHE_PAG* entrada)
         buffer_write_back->offset = 0;
 
         paquete_write_back->buffer = buffer_write_back;
-        enviar_paquete(paquete_write_back, fd_memoria);
+        //enviar_paquete(paquete_write_back, fd_memoria);
+        send(fd_memoria, &(paquete_write_back->op_code), sizeof(uint8_t), 0);
+        send(fd_memoria, &(paquete_write_back->buffer->size), sizeof(uint32_t), 0);
+        send(fd_memoria, paquete_write_back->buffer->stream, paquete_write_back->buffer->size, 0);
+                
         eliminar_paquete(paquete_write_back);
     }
     //Aca elimino la entrada de la lista 
