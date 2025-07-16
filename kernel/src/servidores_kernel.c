@@ -139,7 +139,11 @@ void io_response(void *args)
     //pthread_cancel(pcb->IO_counting_thread);
 
     if (respuesta == -1)
-    {
+    {   
+        pthread_mutex_lock(&pcb->process_mutex);
+        pthread_cancel(pcb->IO_counting_thread);
+        pthread_join(pcb->IO_counting_thread, NULL);
+        pthread_mutex_unlock(&pcb->process_mutex);
         // se corta la conexion ==> envio el proceso a exit - Falta implementar
         log_error(kernel_logger, "Perdida de conexion");
         metrics_update(pcb, pcb->status, EXIT);

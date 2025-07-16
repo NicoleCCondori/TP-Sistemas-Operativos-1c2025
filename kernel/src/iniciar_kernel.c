@@ -143,23 +143,28 @@ void to_ready(void) // Procesos de la cola NEW para mandarlos a READY
     {
         sem_wait(&signal_new);
         pthread_mutex_lock(&mutex_suspended_list);
+        pthread_mutex_lock(&mutex_new_list);
         if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
         {   
-            pthread_mutex_lock(&mutex_new_list);
             t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&new_list);
             init_pcb_memory(pcb);
             pthread_mutex_unlock(&mutex_new_list);
         }
         else
         {
-            // Nada.
+            pthread_mutex_unlock(&mutex_new_list);
+
         }
         pthread_mutex_unlock(&mutex_suspended_list);
     }
 }
-
+/*
 t_PCB *max_time_in_exec()
 {
+    if(list_is_empty(exec_list)){
+        return NULL;
+    }
+
     t_PCB *max_time_pcb = NULL;
     exec_list = list_sorted(exec_list, _lesser_size);
     //max_time_pcb = list_get(exec_list, list_size(exec_list));
@@ -167,6 +172,34 @@ t_PCB *max_time_in_exec()
 
     return max_time_pcb;
 }
+*/
+int remaining_time(t_PCB *pcb) {
+    double estimacion_total;
+
+    if (pcb->ME[EXEC] == 0) {
+        estimacion_total = ESTIMACION_INICIAL;
+    } else {
+        estimacion_total = ALFA * pcb->last_exec_time + (1.0 - ALFA) * pcb->prior_estimation;
+    }
+
+    double ejecutado = temporal_gettime(pcb->exec_time);
+    double restante = estimacion_total - ejecutado;
+
+    return (int) restante;
+}
+
+bool _mayor_remaining(void *a, void *b) {
+    return remaining_time((t_PCB*)a) > remaining_time((t_PCB*)b);
+}
+
+t_PCB *max_time_in_exec() {
+    if (list_is_empty(exec_list)) return NULL;
+
+    exec_list = list_sorted(exec_list, _mayor_remaining);
+    return list_get(exec_list, 0);  // El primero ahora es el de mayor tiempo restante
+}
+
+
 
 void exec_pcb(void)
 {
@@ -178,27 +211,48 @@ void exec_pcb(void)
         {
         case SRT:
             pthread_mutex_lock(&mutex_ready_list);
+            if (list_is_empty(ready_list)) {
+                pthread_mutex_unlock(&mutex_ready_list);
+                //log_warning(kernel_logger, "No hay procesos en READY. Se salta ciclo de planificación.");
+                break; 
+            }
             ready_list = list_sorted(ready_list, _shortest_job);
             pcb = list_remove(ready_list, 0);
-            pthread_mutex_lock(&mutex_exec_list);
-            t_PCB *pcb_max_time_exec = max_time_in_exec();
-            // Si hay un proceso con menor tiempo de exec.
-            if (estimate(pcb_max_time_exec) > estimate(pcb))
-            {
-                //metrics_update(pcb, READY, EXEC);
-                //metrics_update(pcb_max_time_exec, EXEC, READY);
-                interrupt_process(pcb_max_time_exec);
-                //list_remove_element(exec_list, pcb_max_time_exec);
-                //assign_cpu(pcb);
-                //exec(pcb);
-                //list_add(exec_list, pcb);
-                //list_add(ready_list, pcb_max_time_exec);
+            //pthread_mutex_lock(&mutex_exec_list);
+            log_info(kernel_logger,"PID: %d", pcb->PID);
+          
+
+            if(assign_cpu(pcb)){
+                
+                log_info(kernel_logger,"cpu libre asignada: %d A proceso:%d", pcb->exec_info.ID, pcb->PID);
+
+                exec(pcb);
+                pthread_mutex_lock(&mutex_exec_list);
+                list_add(exec_list, pcb);
+                pthread_mutex_unlock(&mutex_exec_list);
+
+            }else{
+
+                pthread_mutex_lock(&mutex_exec_list);
+                t_PCB *pcb_max_time_exec = max_time_in_exec();
+                // Si hay un proceso con menor tiempo de exec.
+                if(pcb_max_time_exec !=NULL && remaining_time(pcb_max_time_exec) > estimate(pcb)){
+                    interrupt_process(pcb_max_time_exec);
+
+                    // Reenviamos el nuevo proceso a READY para que se ejecute luego
+                    //pthread_mutex_lock(&mutex_ready_list);
+                    list_add(ready_list, pcb);
+                    //pthread_mutex_unlock(&mutex_ready_list);
+                }else{
+                    //pthread_mutex_lock(&mutex_ready_list);
+                    list_add(ready_list, pcb);
+                    //pthread_mutex_unlock(&mutex_ready_list);
+                }
+                
+                pthread_mutex_unlock(&mutex_exec_list);
+
             }
-            else
-            {
-                list_add(ready_list, pcb);
-            }
-            pthread_mutex_unlock(&mutex_exec_list);
+            //pthread_mutex_unlock(&mutex_exec_list);
             pthread_mutex_unlock(&mutex_ready_list);
             break;
         default: // Es un FIFO o SJF
@@ -211,9 +265,15 @@ void exec_pcb(void)
                 log_error(kernel_logger, "No se pudo asignar CPU porque no hay PCB disponible.");
                 break;
             }
-
-
-            assign_cpu(pcb);
+            
+            if(!assign_cpu(pcb)){
+                log_error(kernel_logger, "Error inesperado: se había señalado una CPU libre pero no se encontró.");
+                pthread_mutex_lock(&mutex_ready_list);
+                list_add(ready_list, pcb); // devolvés el PCB a READY
+                pthread_mutex_unlock(&mutex_ready_list);
+                sem_post(&signal_ready); // no lo perdés
+                break;
+            }
 
             log_info(kernel_logger,"cpu libre asignada: %d  A  proceso:%d",pcb->exec_info.ID,pcb->PID);
 
