@@ -10,6 +10,8 @@ void atenderCpu(void *void_args)
     while (1)
     {
         recv(*socket_cpu_mem, &cod_op, SIZEOF_UINT8, MSG_WAITALL);
+        //usleep?? para retardo
+        retardo_respuesta();
         switch (cod_op)
         {
         case OP_GET_EXECUTION_CONTEXT:
@@ -67,9 +69,9 @@ void execution_context(int socket)
     // recibir PID:
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
-    recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, MSG_WAITALL);
     paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
-    recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+    recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, MSG_WAITALL);
 
     uint32_t PID;
     PID = buffer_read_uint32(paquete_recv->buffer);
@@ -86,9 +88,9 @@ void get_instruction(int socket)
     // CPU NOS MANDA, PID, PC.
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
-    recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, MSG_WAITALL);
     paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
-    recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+    recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, MSG_WAITALL);
 
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
     uint32_t PC = buffer_read_uint32(paquete_recv->buffer);
@@ -120,9 +122,9 @@ void update_context(int socket_cpu_mem)
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
 
-    recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, MSG_WAITALL);
     paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
-    recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+    recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, MSG_WAITALL);
 
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
     uint32_t PC = buffer_read_uint32(paquete_recv->buffer);
@@ -138,9 +140,9 @@ void get_entradas_nivel(int socket_cpu_mem)
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
 
-    recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, 0);
+    recv(socket_cpu_mem, &paquete_recv->buffer->size, SIZEOF_UINT32, MSG_WAITALL);
     paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
-    recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, 0);
+    recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, MSG_WAITALL);
 
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
     log_info(logger, "PID recibido: %d", PID);
@@ -172,9 +174,9 @@ void write_mem(int socket_cpu_mem){
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
-    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), 0);
+    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), MSG_WAITALL);
     paquete->buffer->stream = malloc(paquete->buffer->size);
-    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
@@ -204,9 +206,9 @@ void read_mem(int socket_cpu_mem) {
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
-    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), 0);
+    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), MSG_WAITALL);
     paquete->buffer->stream = malloc(paquete->buffer->size);
-    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, 0);
+    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
@@ -238,9 +240,9 @@ void pedir_pagina_completa(int socket_cpu_mem) {
     crear_buffer(paquete);
 
     // recibo tamanio y stream del paquete
-    recv(socket_cpu_mem,&paquete->buffer->size, sizeof(uint32_t), 0);
+    recv(socket_cpu_mem,&paquete->buffer->size, sizeof(uint32_t), MSG_WAITALL);
     paquete->buffer->stream = malloc(paquete->buffer->size);
-    recv(socket_cpu_mem, paquete->buffer->stream,paquete->buffer->size, 0);
+    recv(socket_cpu_mem, paquete->buffer->stream,paquete->buffer->size, MSG_WAITALL);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t dir_fisica_base = buffer_read_uint32(paquete->buffer);

@@ -257,16 +257,6 @@ void *atender_cpu(void *arg)
             pcb->PC = pc;
             cpu = get_cpu_fd(*socket_connection);
 
-            pthread_mutex_lock(&mutex_exec_list);
-
-            pthread_mutex_lock(&mutex_ready_list);
-            metrics_update(pcb, EXEC, READY);
-            list_add(ready_list, pcb);
-            pthread_mutex_unlock(&mutex_ready_list);
-
-            list_remove_element(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
-
             pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
@@ -277,6 +267,16 @@ void *atender_cpu(void *arg)
                 sem_post(&signal_cpu_available);  // Solo interesa si hay CPU libre
             }
             
+            usleep(100);
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
+            pthread_mutex_lock(&mutex_ready_list);
+            metrics_update(pcb, EXEC, READY);
+            list_add(ready_list, pcb);
+            pthread_mutex_unlock(&mutex_ready_list);
+
 
             //sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
             //revisar que semaforo va primero

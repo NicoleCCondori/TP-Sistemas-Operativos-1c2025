@@ -205,7 +205,12 @@ void suspender_proceso(int socket_kernel_mem){
     
     uint8_t res = SUCCESS;
     if(pcb_to_suspend->valido){
+        pthread_mutex_lock(&mutex_memoria_usuario);
+
         mover_proceso_a_swap(pcb_to_suspend);
+
+        pthread_mutex_unlock(&mutex_memoria_usuario);
+
     }else{
         log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pid);
         res = FAILURE;
