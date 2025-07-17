@@ -86,7 +86,7 @@ void agregar_a_tlb(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
     nuevo->pagina = nro_pagina;
     nuevo->marco = marco;
     list_add(tlb_list, nuevo);
-    log_info(cpu_logger, "Se agregó una nueva entrada en la tlb\n");
+    log_info(cpu_logger, "Se agregó una nueva entrada en la tlb con pid: %d, nro pag:%d y marco: %d\n", pid,nro_pagina,marco);
 }
 
 void algoritmo_de_sustitucion(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
@@ -94,6 +94,10 @@ void algoritmo_de_sustitucion(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
     switch(algoritmo_sustitucion)
     {
         case FIFO:
+            t_TLB* entrada_antigua = list_get(tlb_list, 0);
+            if (entrada_antigua != NULL) {
+                log_info(cpu_logger, "FIFO - Saco la entrada: pid <%d>, pag <%d>, marco <%d>",entrada_antigua->pid, entrada_antigua->pagina, entrada_antigua->marco);
+            }
             list_remove_and_destroy_element(tlb_list, 0, free);
             agregar_a_tlb(pid, nro_pagina, marco);
             break;
@@ -110,11 +114,13 @@ void algoritmo_de_sustitucion(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
 
             if (entrada_menos_usada != NULL)
             { 
+                log_info(cpu_logger, "LRU - Saco la entrada: pid <%d>, pag <%d>, marco <%d> - contadorLRU <%d>", entrada_menos_usada->pid, entrada_menos_usada->pagina, entrada_menos_usada->marco, entrada_menos_usada->contadorLRU);
                 // Ahra si reemplazo
                 entrada_menos_usada->pid = pid;
                 entrada_menos_usada->pagina = nro_pagina;
                 entrada_menos_usada->marco = marco;
                 entrada_menos_usada->contadorLRU = LRU_counter++;
+                log_info(cpu_logger, "AHORA SE AGREGA el pid <%d>, pag <%d>, marco <%d> - contadorLRU <%d>", entrada_menos_usada->pid, entrada_menos_usada->pagina, entrada_menos_usada->marco, entrada_menos_usada->contadorLRU);
             }
             break;
         default:
@@ -138,65 +144,66 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
         entradas_nivel[nivel] = (nro_pagina / (uint32_t)pow(cant_entradas_tabla, (cant_niveles - nivel - 1))) % cant_entradas_tabla;
     }
 
-    bool tlb_habilitado = ENTRADAS_TLB > 0;
-
-    t_TLB* retorno_tlb = NULL;
+    bool tlb_habilitado = (ENTRADAS_TLB > 0);
 
     if(tlb_habilitado){
         t_TLB *retorno_tlb = buscar_en_TLB(PID, nro_pagina);
-    }
-
-     if(retorno_tlb != NULL)
-    {
-        log_info(cpu_logger, "PID: <%d> - TLB HIT - Pagina: <%d>", PID, nro_pagina);
-        if (strcmp(REEMPLAZO_TLB, "LRU") == 0) {
-            retorno_tlb->contadorLRU = LRU_counter++; 
-        }
-        dir_fisica = retorno_tlb->marco * tamanio_pagina + desplazamiento;
-    } else{
-        log_info(cpu_logger, "PID: <%d> - TLB MISS - Pagina: <%d>", PID, nro_pagina);
-        
-        //enviarlo a memoria para obtener el marco
-        t_paquete *paq_send = malloc(sizeof(t_paquete));// = crear_paquete(OP_MARCO);
-        paq_send->op_code = OP_MARCO;
-        crear_buffer(paq_send);
-        t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * (cant_niveles + 1));
-        buffer_add_uint32(buffer_send, (uint32_t)PID);
-        for(uint32_t nivel = 0; nivel < cant_niveles; nivel++)
+        if(retorno_tlb != NULL)
         {
-            buffer_add_uint32(buffer_send, entradas_nivel[nivel]);
-        }
-        buffer_send->offset = 0;
-
-        paq_send->buffer = buffer_send;
-        //enviar_paquete(paq_send, fd_memoria);
-        //int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-        // 1. Enviar op_code
-        send(memoria_fd,&(paq_send->op_code), sizeof(uint8_t), 0);
-
-        // 2. Enviar tamaño del buffer
-        send(memoria_fd, &(paq_send->buffer->size), sizeof(uint32_t), 0);
-
-        // 3. Enviar el contenido real del buffer (stream)
-        send(memoria_fd, paq_send->buffer->stream, paq_send->buffer->size, 0);
-
-        eliminar_paquete(paq_send);
-
-        uint32_t marco_de_memoria;
-        recv(memoria_fd, &marco_de_memoria, SIZEOF_UINT32, 0);
-        log_info(cpu_logger, "PID: <%d> - OBTENER MARCO - Página: <%d> - Marco: <%d>", PID, nro_pagina, marco_de_memoria);
-        
-        //si aún la tlb no esta llena -> Se lo agrega a la tlb
-        if(tlb_habilitado){
-            if(list_size(tlb_list) < ENTRADAS_TLB)
+            log_info(cpu_logger, "PID: <%d> - TLB HIT - Pagina: <%d>", PID, nro_pagina);
+            if (strcmp(REEMPLAZO_TLB, "LRU") == 0) 
             {
-                agregar_a_tlb(PID, nro_pagina, marco_de_memoria);
-            } else{
-                algoritmo_de_sustitucion(PID, nro_pagina, marco_de_memoria);
+                retorno_tlb->contadorLRU = LRU_counter++; 
             }
+            dir_fisica = retorno_tlb->marco * tamanio_pagina + desplazamiento;
+            return dir_fisica;
+        } else{
+            log_info(cpu_logger, "PID: <%d> - TLB MISS - Pagina: <%d>", PID, nro_pagina);
+            //consulto a memoria primero y dsp sigo con esto...
         }
-        dir_fisica = marco_de_memoria * tamanio_pagina + desplazamiento;
+    }//aca empieza si esta deshabilitada
+
+    
+    //enviarlo a memoria para obtener el marco
+    t_paquete *paq_send = malloc(sizeof(t_paquete));// = crear_paquete(OP_MARCO);
+    paq_send->op_code = OP_MARCO;
+    crear_buffer(paq_send);
+    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * (cant_niveles + 1));
+    buffer_add_uint32(buffer_send, (uint32_t)PID);
+    for(uint32_t nivel = 0; nivel < cant_niveles; nivel++)
+    {
+        buffer_add_uint32(buffer_send, entradas_nivel[nivel]);
     }
+    buffer_send->offset = 0;
+
+    paq_send->buffer = buffer_send;
+    //enviar_paquete(paq_send, fd_memoria);
+    //int memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+    // 1. Enviar op_code
+    send(memoria_fd,&(paq_send->op_code), sizeof(uint8_t), 0);
+    
+    // 2. Enviar tamaño del buffer
+    send(memoria_fd, &(paq_send->buffer->size), sizeof(uint32_t), 0);
+
+    // 3. Enviar el contenido real del buffer (stream)
+    send(memoria_fd, paq_send->buffer->stream, paq_send->buffer->size, 0);
+    eliminar_paquete(paq_send);
+
+    uint32_t marco_de_memoria;
+    recv(memoria_fd, &marco_de_memoria, SIZEOF_UINT32, 0);
+    log_info(cpu_logger, "PID: <%d> - OBTENER MARCO - Página: <%d> - Marco: <%d>", PID, nro_pagina, marco_de_memoria);
+        
+    //si aún la tlb no esta llena -> Se lo agrega a la tlb
+    if(tlb_habilitado){ //aca continua el tlb miss
+        if(list_size(tlb_list) < ENTRADAS_TLB)
+        {
+            agregar_a_tlb(PID, nro_pagina, marco_de_memoria);
+        } else{
+             algoritmo_de_sustitucion(PID, nro_pagina, marco_de_memoria);
+        }
+    }
+    dir_fisica = marco_de_memoria * tamanio_pagina + desplazamiento;
+
     return dir_fisica;
 }
 

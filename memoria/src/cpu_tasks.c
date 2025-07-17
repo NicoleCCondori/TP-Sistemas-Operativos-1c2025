@@ -269,7 +269,10 @@ void pedir_pagina_completa(int socket_cpu_mem) {
     pcb->lecturas++;
     memcpy(pagina_completa, memoria_usuario + dir_fisica_base, tamanio_pagina);
     pthread_mutex_unlock(&mutex_memoria_usuario);
-
+    
+    //creo que el problema del seg fault es porque memoria al enviarle basura de contenido, cpu no se da cuenta hasta que tiene que desalojar la pagina(write_mem) 
+    //ver el contenido que le manda memoria a cpu 
+    log_info(logger, "El contenido de la pagina a enviar es %s ", pagina_completa);
     // Loguear lectura en espacio de usuario con el formato pedido
     log_info(logger, "## PID: <%u> - Lectura - Dir. Física: <%u> - Tamaño: <%u>", pid, dir_fisica_base, tamanio_pagina);
 
