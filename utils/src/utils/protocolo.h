@@ -103,6 +103,7 @@ typedef struct
     int *dispatch_fd;
     int *interrupt_fd;
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
+    bool interrupt;
 } t_CPU;
 
 typedef struct

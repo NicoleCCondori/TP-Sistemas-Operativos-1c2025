@@ -29,12 +29,16 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
     uint8_t flag = 0;
     uint32_t latest_pc = 0;
 
+    pthread_mutex_lock(&mutex_lista_cpu);
+    t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
+    CPU->interrupt = true;
+    pthread_mutex_unlock(&mutex_lista_cpu);
+
     send(*fd_, &flag, SIZEOF_UINT8, 0);                 // Mando la interrupción.
     recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
 
     list_remove_element(exec_list, pcb_max_time_exec);
     pcb_max_time_exec->PC = latest_pc;
-    t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
     pcb_max_time_exec->exec_info.ID = -1;
 
     assign_cpu(pcb, CPU);
@@ -110,11 +114,9 @@ void *atender_cpu(void *arg)
         case OP_IO:
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
-
             char *io_name = buffer_read_string(paquete->buffer, &size);
-
             uint32_t io_time = buffer_read_uint32(paquete->buffer);
-            uint8_t io_interrupt = buffer_read_uint8(paquete->buffer);
+
             // log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
@@ -125,17 +127,17 @@ void *atender_cpu(void *arg)
 
             syscall_io(pcb, io_name, io_time);
 
-            if (io_interrupt == false)
+            pthread_mutex_lock(&mutex_lista_cpu);
+            if (!cpu->interrupt)
             {
-                pthread_mutex_lock(&mutex_lista_cpu);
                 cpu->pid_actual = -1;
-                pthread_mutex_unlock(&mutex_lista_cpu);
                 sem_post(&signal_cpu_available);
             }
             else
             {
-                (void) 0;
+                (void)0;
             }
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
             // sem_post(&signal_ready);
 
