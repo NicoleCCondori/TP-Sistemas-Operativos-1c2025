@@ -302,7 +302,11 @@ void desalojar_pagina_cache(t_CACHE_PAG* entrada)
         buffer_write_back->offset = 0;
 
         paquete_write_back->buffer = buffer_write_back;
-        enviar_paquete(paquete_write_back, fd_memoria);
+
+        //enviar_paquete(paquete_write_back, fd_memoria);
+        send(memoria_fd, &(paquete_write_back->op_code), sizeof(uint8_t), 0);
+        send(memoria_fd, &(paquete_write_back->buffer->size), sizeof(uint32_t), 0);
+        send(memoria_fd, paquete_write_back->buffer->stream, paquete_write_back->buffer->size, 0);
         eliminar_paquete(paquete_write_back);
     }
     //Aca elimino la entrada de la lista 

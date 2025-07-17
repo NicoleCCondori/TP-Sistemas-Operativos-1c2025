@@ -45,7 +45,7 @@ void cpu_escucha_kernel_dispatch(void *args)
         }
         if(!contexto_enviado){  //si se dio una interrupcion y se ejecuto una instruccion se envia el contexto a kernel
             log_debug(cpu_logger, "Interrupción recibida. Enviando contexto al Kernel");
-            send_syscall(OP_RESPUESTA_INTERRUPCION, fd_kernel_dispatch, PID, PC);
+            send_interrupcion_syscall(fd_kernel_dispatch, PID, PC);
         } 
         limpiar_tlb_y_cache(PID);  
         //si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
@@ -77,11 +77,14 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
         dato = array[2];
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
 
-        //consulto a la cache de paginas
         bool cache_habilitada = (ENTRADAS_CACHE > 0);
+        
+        //Calculos para buscar dentro de la cache
         uint32_t nro_pagina_write = floor(dir_logica_write / tamanio_pagina);
         uint32_t desplazamiento_write = dir_logica_write % tamanio_pagina;
         bool resolvio_cache = false;
+
+        //1ro) Consulto a la cache de paginas / CAche HAblitada
         if (cache_habilitada)
         {
             t_CACHE_PAG* entrada_cache = buscar_en_cache(PID, nro_pagina_write);
@@ -95,6 +98,10 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     entrada_cache->bit_modificado = true; //ya que se escribe encima
                     actualizar_uso_cache(entrada_cache);
                     retardo_cache();
+
+                    uint32_t dir_fisica_write = entrada_cache->marco_asociado * tamanio_pagina + desplazamiento_write;
+                    log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%u> - Valor: <%s>", PID, dir_fisica_write, dato);
+                    
                     resolvio_cache = true;
                 } else {
                     log_warning(cpu_logger, "pid <%d> , excede el tamanio de la pagina de cache", PID);
@@ -108,9 +115,10 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
         if(!resolvio_cache)
         {
             uint32_t dir_fisica_write = mmu(PID, dir_logica_write);
-            uint32_t marco_obtenido = dir_fisica_write / tamanio_pagina; //me sirve para un la t_cache
+            uint32_t marco_obtenido = dir_fisica_write / tamanio_pagina; //me sirve para un la t_cache y se obtiene ppor la mmu y/o la TLB
 
-            if(cache_habilitada)
+            
+            if(cache_habilitada) //aca empieza la CACHE MISS en donde se pide la pagina completa a memoria y dsp se escribe encima de eso
             {
                 //voy a pedirle a memoria el contenido --> cache miss
                 char* pagina_completa_desde_memoria = malloc(tamanio_pagina);
@@ -125,7 +133,12 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 buffer_add_uint32(buffer_pedir_pagina, PID);
                 buffer_add_uint32(buffer_pedir_pagina, marco_obtenido * tamanio_pagina); // Dirección física del inicio del marco
                 paquete_pedir_pagina->buffer = buffer_pedir_pagina;
-                enviar_paquete(paquete_pedir_pagina, fd_memoria);
+
+                //enviar_paquete(paquete_pedir_pagina, fd_memoria);
+                send(fd_memoria, &(paquete_pedir_pagina->op_code), sizeof(uint8_t), 0);
+                send(fd_memoria, &(paquete_pedir_pagina->buffer->size), sizeof(uint32_t), 0);
+                send(fd_memoria, paquete_pedir_pagina->buffer->stream, paquete_pedir_pagina->buffer->size, 0);
+
                 eliminar_paquete(paquete_pedir_pagina);
 
                 //Aca tengo la pagina completa de Memoria
@@ -149,9 +162,9 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     log_error(cpu_logger, "pid: <%d>, No se encontro la pagina en la cache, estoy en cache-miss del write", PID);
                 }
                 free(pagina_completa_desde_memoria);
+
             } else {
                 // Solo enviar la escritura a Memoria directamente / cache deshabilitada
-                log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%u> - Valor: <%s>", PID, dir_fisica_write, dato);
                 t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
                 t_buffer *buffer_write = buffer_create(sizeof(uint32_t) * 3 + strlen(dato) + 1);
 
@@ -177,6 +190,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 }
 
             }
+            log_info(cpu_logger, "PID: <%d> - Acción: ESCRIBIR - Dirección Física: <%u> - Valor: <%s>", PID, dir_fisica_write, dato);
         }
         *PC = *PC + 1;
 
@@ -186,12 +200,14 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
         tamanio = atoi(array[2]);
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
         
-        //consulto a la cache de paginas
         bool cache_habilitada_read = (ENTRADAS_CACHE > 0);
+
+        //Calculos para buscar dentro de la cache
         uint32_t nro_pagina_read = floor(dir_logica_read / tamanio_pagina);
         uint32_t desplazamiento_read = dir_logica_read % tamanio_pagina;
         char *valor_leido = NULL;
         
+        //Consulto a la cache de paginas
         if (cache_habilitada_read) {
             t_CACHE_PAG* entrada_cache = buscar_en_cache(PID, nro_pagina_read);
             if (entrada_cache != NULL) {
@@ -203,6 +219,9 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     valor_leido[tamanio] = '\0';
                     actualizar_uso_cache(entrada_cache);
                     retardo_cache();
+
+                    uint32_t dir_fisica_read = entrada_cache->marco_asociado * tamanio_pagina + desplazamiento_read;
+                    log_info(cpu_logger, "PID: <%d> - Acción: LEER - Dirección Física: <%u> - Valor: <%s>", PID, dir_fisica_read, valor_leido);
                 } else {
                     log_warning(cpu_logger, "pid: <%d> - excede el tamanio de la pagina de cache para leer ", PID);
                 }
@@ -224,7 +243,12 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 buffer_add_uint32(buffer_pedir_pagina, PID);
                 buffer_add_uint32(buffer_pedir_pagina, marco_obtenido * tamanio_pagina); 
                 paquete_pedir_pagina->buffer = buffer_pedir_pagina;
-                enviar_paquete(paquete_pedir_pagina, fd_memoria);
+
+                //enviar_paquete(paquete_pedir_pagina, fd_memoria);
+                send(fd_memoria, &(paquete_pedir_pagina->op_code), sizeof(uint8_t), 0);
+                send(fd_memoria, &(paquete_pedir_pagina->buffer->size), sizeof(uint32_t), 0);
+                send(fd_memoria, paquete_pedir_pagina->buffer->stream, paquete_pedir_pagina->buffer->size, 0);
+
                 eliminar_paquete(paquete_pedir_pagina);
 
                 char* pagina_completa_desde_memoria = malloc(tamanio_pagina);
@@ -240,14 +264,11 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
                 // Ahora que la pagina esta en cache, obtener el valor de ahí
                 valor_leido = malloc(tamanio + 1);
-                // Si ya agregamos la pagina completa a caché, podemos leer de pagina_completa_desde_memoria
-                // o buscarla en cache y leer de la entrada. Por simplicidad, leer del buffer recibido temporal.
+                // Aprovecho y lo copio de la variable temporal
                 if (desplazamiento_read + tamanio <= tamanio_pagina) {
                      memcpy(valor_leido, pagina_completa_desde_memoria + desplazamiento_read, tamanio);
                 } else {
                      log_error(cpu_logger, "PID: <%d>, la lectura excede la pagina de la cache ", PID);
-                     // Esto es un error lógico si `tamanio` excede los límites de `tamanio_pagina`
-                     // si la solicitud es solo para una única página. Se intentará copiar de todas formas.
                      memcpy(valor_leido, pagina_completa_desde_memoria + desplazamiento_read, tamanio); 
                 }
                 valor_leido[tamanio] = '\0'; 
@@ -255,19 +276,23 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 free(pagina_completa_desde_memoria);
             } else {
                 // Cache deshabilitada 
-                log_info(cpu_logger, "PID: <%d> - Acción: LEER - Dirección Física: <%u> - Tamaño: <%u>", PID, dir_fisica_read, tamanio);
                 t_paquete *paquete_read_memoria = crear_paquete(OP_READ_MEM);
                 t_buffer *buffer_read_memoria = buffer_create(sizeof(uint32_t) * 3);
                 buffer_add_uint32(buffer_read_memoria, PID);
                 buffer_add_uint32(buffer_read_memoria, dir_fisica_read);
                 buffer_add_uint32(buffer_read_memoria, tamanio);
                 paquete_read_memoria->buffer = buffer_read_memoria;
-                enviar_paquete(paquete_read_memoria, fd_memoria);
+
+                //enviar_paquete(paquete_read_memoria, fd_memoria);
+                send(fd_memoria, &(paquete_read_memoria->op_code), sizeof(uint8_t), 0);
+                send(fd_memoria, &(paquete_read_memoria->buffer->size), sizeof(uint32_t), 0);
+                send(fd_memoria, paquete_read_memoria->buffer->stream, paquete_read_memoria->buffer->size, 0);
+
                 eliminar_paquete(paquete_read_memoria);
                 
                 valor_leido = malloc(tamanio + 1);
                 recv(fd_memoria, valor_leido, tamanio, 0); //aca solo va estar un cachito de toda la pagina, no la completa
-                valor_leido[tamanio] = '\0';
+                valor_leido[tamanio] = '\0' ;
             }
 
             log_info(cpu_logger, "PID: <%d> - Acción: LEER - Dirección Física: <%d> - Valor: <%s>", PID, dir_fisica_read, valor_leido); //Acá paso lo mismo cn el valor ya que se lo envía la memoria. 1ro debo convertir la dir. logica a fisica y ahí enviarselo a Memoria; y la rta sería el valor
