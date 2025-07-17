@@ -52,6 +52,7 @@ typedef enum
     OP_UPDATE_CONTEXT,
     OP_MARCO,
     OP_PEDIR_PAGINA_COMPLETA,
+    OP_WRITE_MEM_PAGE,
 
     // ──────────────── Kernel → Memoria ────────────────
     OP_FINALIZAR_PROC,

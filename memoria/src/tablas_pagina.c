@@ -4,6 +4,8 @@
 void iniciar_memoria_usuario(){
 
     memoria_usuario = malloc(tamanio_memoria);
+    memset(memoria_usuario, 0, tamanio_memoria);
+
     cantidad_marcos = tamanio_memoria / tamanio_pagina; //si no fuesen multiplos habria bytes de sobra
 
     int bytes_bitmap = (cantidad_marcos +7)/8;  //esto me da el entero mayor

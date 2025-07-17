@@ -11,6 +11,7 @@ void get_entradas_nivel(int);
 void write_mem(int);
 void read_mem(int);
 void pedir_pagina_completa(int);
+void escribir_pagina_completa(int);            
 
 
 

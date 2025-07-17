@@ -148,7 +148,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
                 //Aca tengo la pagina completa de Memoria
                 recv(memoria_fd, pagina_completa_desde_memoria, tamanio_pagina, MSG_WAITALL);
-                log_info(cpu_logger, "con marco: %d y tamanio de pagina: %d - Me llego la PAGINA COMPLETA... %s", marco_obtenido, tamanio_pagina, pagina_completa_desde_memoria);
+                //log_info(cpu_logger, "con marco: %d y tamanio de pagina: %d - Me llego la PAGINA COMPLETA... %s", marco_obtenido, tamanio_pagina, pagina_completa_desde_memoria);
                 //Lo agrego en la cache
                 agregar_o_reemplazar_en_cache(PID, nro_pagina_write, marco_obtenido, pagina_completa_desde_memoria);
 

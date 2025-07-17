@@ -303,7 +303,7 @@ void desalojar_pagina_cache(t_CACHE_PAG* entrada)
                  entrada->pid, entrada->nro_pagina, entrada->marco_asociado);
         
         // Enviar a Memoria para que escriba los cambios
-        t_paquete *paquete_write_back = crear_paquete(OP_WRITE_MEM);
+        t_paquete *paquete_write_back = crear_paquete(OP_WRITE_MEM_PAGE);
         t_buffer *buffer_write_back = buffer_create(sizeof(uint32_t) * 2 + tamanio_pagina);
         buffer_add_uint32(buffer_write_back, entrada->pid);
         buffer_add_uint32(buffer_write_back, entrada->marco_asociado * tamanio_pagina); 
@@ -317,6 +317,16 @@ void desalojar_pagina_cache(t_CACHE_PAG* entrada)
         send(memoria_fd, &(paquete_write_back->buffer->size), sizeof(uint32_t), 0);
         send(memoria_fd, paquete_write_back->buffer->stream, paquete_write_back->buffer->size, 0);
         eliminar_paquete(paquete_write_back);
+
+        char respuesta[3] = {0}; // 2 bytes + '\0' para imprimir como string
+        recv(memoria_fd, respuesta, 2, MSG_WAITALL);
+
+        if (strcmp(respuesta, "OK") == 0) {
+            log_info(cpu_logger, "Escritura exitosa en Memoria");
+        } else {
+            log_error(cpu_logger, "Fallo en la escritura de Memoria");
+        }
+
     }
     //Aca elimino la entrada de la lista 
     bool _es_misma_entrada(void *ptr) {
