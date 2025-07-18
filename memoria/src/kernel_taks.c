@@ -202,19 +202,20 @@ void suspender_proceso(int socket_kernel_mem){
     t_PCB *pcb_to_suspend = get_PCB(pid);
 
     pcb_to_suspend->instrucciones_solicitadas++;
-    
     uint8_t res = SUCCESS;
-    if(pcb_to_suspend->valido){
-        pthread_mutex_lock(&mutex_memoria_usuario);
 
-        mover_proceso_a_swap(pcb_to_suspend);
+    if(pcb_to_suspend->size > 0){
+        if(pcb_to_suspend->valido){
 
-        pthread_mutex_unlock(&mutex_memoria_usuario);
+            mover_proceso_a_swap(pcb_to_suspend);
 
-    }else{
-        log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pid);
-        res = FAILURE;
+
+        }else{
+            log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pid);
+            res = FAILURE;
+        }
     }
+
     send(socket_kernel_mem, &res, SIZEOF_UINT8 , 0);
 }
 
@@ -239,6 +240,7 @@ void desuspender_proc(int socket_kernel_mem){
         return;
     }
 
+    if(pcb->size>0){
     if(!pcb->valido){
 
         pthread_mutex_lock(&mutex_bitmap_marcos);
@@ -263,6 +265,11 @@ void desuspender_proc(int socket_kernel_mem){
 
     }else{
         log_debug(logger, "El proceso de PID <%d> ya se encuentra en memoria principal.", pid);
+        send(socket_kernel_mem, &res, sizeof(int), 0);
+
+    }
+    }else{
+        res = SUCCESS;
         send(socket_kernel_mem, &res, sizeof(int), 0);
 
     }

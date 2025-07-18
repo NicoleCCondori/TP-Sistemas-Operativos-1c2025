@@ -140,6 +140,7 @@ void liberar_marco_de_swap(int marco_swap){
 void mover_proceso_a_swap(t_PCB* pcb){
     pthread_mutex_lock(&mutex_bitmap_marcos);
     pthread_mutex_lock(&mutex_swapfile);
+    pthread_mutex_lock(&mutex_memoria_usuario);
 
     retardo_swap();
     pcb->bajadas_swap++;
@@ -147,6 +148,7 @@ void mover_proceso_a_swap(t_PCB* pcb){
     pcb->valido= false;
 
     //pcb->status = SUSPENDIDO; ===>>>discutir si agregar un estado SUSPENDIDO, o alcanza con indicar que las paginas esten en swap o agregar una lista de procesos en swap???
+    pthread_mutex_unlock(&mutex_memoria_usuario);
     pthread_mutex_unlock(&mutex_bitmap_marcos);
     pthread_mutex_unlock(&mutex_swapfile);
 }
