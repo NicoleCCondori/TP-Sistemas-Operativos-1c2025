@@ -149,8 +149,8 @@ void *atender_cpu(void *arg)
             size = buffer_read_uint32(paquete->buffer);
             uint32_t longitud;
             char *file_name = buffer_read_string(paquete->buffer, &longitud);
-            //char *path_absoluto = armar_ruta_pseudocodigo(file_name);
-            //log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", file_name, size);
+            // char *path_absoluto = armar_ruta_pseudocodigo(file_name);
+            // log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", file_name, size);
             pcb = init_process(file_name, size);
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
@@ -175,8 +175,6 @@ void *atender_cpu(void *arg)
             // sem_post(&signal_new);
             //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
 
-            free(path_relativo);
-            free(path_absoluto);
             eliminar_paquete(paquete);
             break;
 
