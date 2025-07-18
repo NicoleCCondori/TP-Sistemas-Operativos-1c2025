@@ -60,17 +60,20 @@ void iniciar_cpu(uint32_t id, char* nombre_config_cpu, char* nombre_config_memo)
 
 void iniciar_logger(uint32_t id)
 {
-    cpu_logger = levantar_log(getcwd(NULL, 0), "cpu", LOG_LEVEL);
+    char* ruta = getcwd(NULL, 0);
+    cpu_logger = levantar_log(ruta, "cpu", LOG_LEVEL);
     if (cpu_logger == NULL)
     {
         perror("Algo raro paso con el log, nose pudo crear o encontrar el archivo");
         exit(EXIT_FAILURE);
     }
+    free(ruta);
 }
 
 void iniciar_configs(char* nombre_config)
 {
-    cpu_config = levantar_config(getcwd(NULL, 0), nombre_config);
+    char* cwd = getcwd(NULL, 0);
+    cpu_config = levantar_config(cwd, nombre_config);
 
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
@@ -83,6 +86,8 @@ void iniciar_configs(char* nombre_config)
     REEMPLAZO_CACHE = config_get_string_value(cpu_config, "REEMPLAZO_CACHE");
     RETARDO_CACHE = config_get_int_value(cpu_config, "RETARDO_CACHE");
     LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
+
+    free(cwd);
 }
 
 void mostrar_configs()
