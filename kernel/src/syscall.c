@@ -90,14 +90,14 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
 
     pthread_mutex_lock(&pcb->process_mutex);
 
-    metrics_update(pcb, EXEC, BLOCKED);
+    //metrics_update(pcb, EXEC, BLOCKED);
     pcb->tiempo_bloqueado = time;
 
     // Crear y guardar el hilo que va a contar el tiempo bloqueado
     pthread_t blocked_counting;
     pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
     pcb->IO_counting_thread = blocked_counting;
-
+    log_info(kernel_logger, "CREO HILO CONTADOR");
     pthread_mutex_unlock(&pcb->process_mutex);
 
     pthread_mutex_lock(&io_module->mutex_cola);
@@ -160,7 +160,13 @@ void finalizar_proceso(t_PCB *pcb)
 void dump_memory(t_PCB* pcb){
 
     pthread_mutex_lock(&pcb->process_mutex);
-    metrics_update(pcb, EXEC, BLOCKED);
+    //metrics_update(pcb, EXEC, BLOCKED);
+
+    // Crear y guardar el hilo que va a contar el tiempo bloqueado
+    pthread_t blocked_counting;
+    pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
+    pcb->IO_counting_thread = blocked_counting;
+
     pthread_mutex_unlock(&pcb->process_mutex);
     //sem_post(&signal_ready);
 
@@ -184,8 +190,12 @@ void dump_memory(t_PCB* pcb){
     eliminar_paquete(paquete);
 
     uint8_t resultado;
-    if (recv(socket_memoria, &resultado, sizeof(uint8_t), 0) <= 0)
-    {
+    if (recv(socket_memoria, &resultado, sizeof(uint8_t), MSG_WAITALL) == -1)
+    {   
+        pthread_mutex_lock(&pcb->process_mutex);
+        pthread_cancel(pcb->IO_counting_thread);
+        pthread_join(pcb->IO_counting_thread, NULL);
+        pthread_mutex_unlock(&pcb->process_mutex);
         log_error(kernel_logger, "Fallo en la respuesta de Dump del PID <%d>. Finalizando proceso.", pcb->PID);
         finalizar_proceso(pcb);
         return;
@@ -193,11 +203,34 @@ void dump_memory(t_PCB* pcb){
 
     if (resultado == SUCCESS)
     {
+        pthread_mutex_lock(&pcb->process_mutex);
+        pthread_cancel(pcb->IO_counting_thread);
+        pthread_join(pcb->IO_counting_thread, NULL); // Espera limpieza
+
         log_info(kernel_logger, "## PID <%d>: Memory Dump finalizado correctamente", pcb->PID);
-        pthread_mutex_lock(&mutex_ready_list);
-        list_add(ready_list, pcb);
-        pthread_mutex_unlock(&mutex_ready_list);
-        sem_post(&signal_ready);
+        
+        if(pcb->status == BLOCKED){
+            
+            metrics_update(pcb, BLOCKED, READY);
+            pthread_mutex_lock(&mutex_ready_list);
+            list_add(ready_list, pcb);
+            pthread_mutex_unlock(&mutex_ready_list);
+            sem_post(&signal_ready);
+
+        }else if (pcb->status ==SUSP_BLOCKED){
+
+            metrics_update(pcb, SUSP_BLOCKED, SUSP_READY);
+
+            pthread_mutex_lock(&mutex_suspended_list);
+            list_add(suspended_list, pcb);
+            pthread_mutex_unlock(&mutex_suspended_list);
+
+            sem_post(&signal_ready_suspend);
+        }else {
+            log_warning(kernel_logger, "Dump finalizado pero el estado del proceso <%d> no era BLOQUEADO ni SUSP_BLOCKED", pcb->PID);
+        }
+        pthread_mutex_unlock(&pcb->process_mutex);
+
     }
     else
     {

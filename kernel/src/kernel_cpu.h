@@ -12,5 +12,6 @@ t_CPU *get_free_cpu();
 
 t_CPU *get_cpu_fd(int fd);
 t_PCB *get_pcb_pid(int pid);
+t_CPU *get_free_cpu();
 
 #endif

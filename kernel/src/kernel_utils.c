@@ -177,8 +177,10 @@ void init_pcb_memory(t_PCB *new_pcb)
         switch (new_pcb->status)
         {
         case NEW:
-        
+            log_info(kernel_logger,"fallo al iniciar, incorporo a ready");    
             list_add_in_index(new_list, 0, new_pcb);
+            log_info(kernel_logger,"Elementos en ready: %d", list_size(new_list));    
+
             break;
         case SUSP_READY:
             list_add_in_index(suspended_list, 0, new_pcb);
@@ -199,8 +201,8 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
     if (THEN == EXEC)
     {
         temporal_stop(pcb->exec_time);
-        pcb->prior_estimation = estimate(pcb);                  // Se actualiza su previa estimación.
         pcb->last_exec_time = temporal_gettime(pcb->exec_time); // Lo que realmente ejecutó en CPU la ráfaga anterior
+        pcb->prior_estimation = estimate(pcb);                  // Se actualiza su previa estimación.
         temporal_destroy(pcb->exec_time);
         pcb->exec_time = temporal_create();
         temporal_stop(pcb->exec_time); // Para devolver su tiempo de ejecución a 0
@@ -215,20 +217,23 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
 }
 
 int estimate(t_PCB *pcb)
-{
+{    
+    double estimacion = ESTIMACION_INICIAL;
     // Falta la primera estimación en el enunciado
     int cant_exec = pcb->ME[EXEC];
-    if (cant_exec > 1)
+    if (cant_exec > 0)
     {
-        return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
+        estimacion = ALFA * pcb->last_exec_time +(1.0 - ALFA) * pcb->prior_estimation;
+        //return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
+        return (int) estimacion;
     }
-    if (cant_exec == 1)
+    /*if (cant_exec == 1)
     {
         return ESTIMACION_INICIAL - temporal_gettime(pcb->exec_time);
-    }
+    }*/
     if (cant_exec == 0)
     {
-        return ESTIMACION_INICIAL;
+        return (int) estimacion;
     }
     // Nunca tendría que llegar acá, pero para que saque el warning...
     return 0;
@@ -248,15 +253,22 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
         dictionary_remove(io_dict, io->nombre);
         pthread_mutex_unlock(&mutex_lista_ios);
         // No quedan más dispositovos de IO, libero todo.
+
+        pthread_mutex_lock(&io_module->mutex_cola);
         while (!queue_is_empty(io_module->cola_bloqueados))
         {
             t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
             if (pcb_en_cola != NULL)
-            {
-                metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+            {   
+                pthread_cancel(pcb_en_cola->IO_counting_thread);
+                pthread_join(pcb_en_cola->IO_counting_thread, NULL);
+
+                //metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
                 finalizar_proceso(pcb_en_cola);
             }
         }
+        pthread_mutex_unlock(&io_module->mutex_cola);
+
         queue_destroy(io_module->cola_bloqueados);
         pthread_cancel(io_module->thread);
         free(io_module);

@@ -51,6 +51,12 @@ void assign_free_cpu(t_PCB *pcb)
 {
     pthread_mutex_lock(&mutex_lista_cpu);
     t_CPU *cpu = get_free_cpu();
+    if (cpu == NULL)
+    {
+        pthread_mutex_unlock(&mutex_lista_cpu);
+        return false;
+    }
+
     pcb->exec_info.dispatch_fd = cpu->dispatch_fd;
     pcb->exec_info.interrupt_fd = cpu->interrupt_fd;
     pcb->exec_info.ID = cpu->ID;
@@ -130,14 +136,34 @@ void *atender_cpu(void *arg)
             pthread_mutex_lock(&mutex_lista_cpu);
             if (!cpu->interrupt)
             {
+                pthread_mutex_lock(&pcb->process_mutex);
+                metrics_update(pcb, EXEC, BLOCKED);
+                pthread_mutex_unlock(&pcb->process_mutex);
+
+                // 2. Lo sacás de exec_list
+                pthread_mutex_lock(&mutex_exec_list);
+                list_remove_element(exec_list, pcb);
+                pthread_mutex_unlock(&mutex_exec_list);
                 cpu->pid_actual = -1;
-                sem_post(&signal_cpu_available);
+                // sem_post(&signal_cpu_available);
+                if (short_algorythm == SRT)
+                {
+                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+                }
+                else
+                {
+                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+                }
             }
             else
             {
                 (void)0;
             }
             pthread_mutex_unlock(&mutex_lista_cpu);
+
+            // sem_post(&signal_ready);
+
+            syscall_io(pcb, io_name, io_time);
 
             // sem_post(&signal_ready);
 
@@ -186,12 +212,30 @@ void *atender_cpu(void *arg)
             pcb->PC = pc;
 
             cpu = get_cpu_fd(*socket_connection);
+
+            pthread_mutex_lock(&pcb->process_mutex);
+            metrics_update(pcb, EXEC, BLOCKED);
+            pthread_mutex_unlock(&pcb->process_mutex);
+
+            // 2. Lo sacás de exec_list
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
             pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            sem_post(&signal_cpu_available);
-
+            // sem_post(&signal_cpu_available);
+            if (short_algorythm == SRT)
+            {
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+            }
+            else
+            {
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+            }
+            
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
 
@@ -206,12 +250,30 @@ void *atender_cpu(void *arg)
             log_info(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID, pcb->size, pcb->file_path);
 
             cpu = get_cpu_fd(*socket_connection);
+
+            // pthread_mutex_lock(&pcb->process_mutex);
+            // metrics_update(pcb, EXEC, EXIT);
+            // pthread_mutex_unlock(&pcb->process_mutex);
+
+            // 2. Lo sacás de exec_list
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
             pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            // sem_post(&signal_ready);
-            sem_post(&signal_cpu_available); // se libera la cpu y se da senal a ready
+            if (short_algorythm == SRT)
+            {
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+            }
+            else
+            {
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+            }
+
+            // sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
 
             finalizar_proceso(pcb);
 
@@ -221,29 +283,42 @@ void *atender_cpu(void *arg)
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
             eliminar_paquete(paquete);
             break;
-        case OP_RESPUESTA_INTERRUPCION:
+       /*  case OP_RESPUESTA_INTERRUPCION:
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
 
+            pcb = get_pcb_pid(pid);
+            pcb->PC = pc;
             cpu = get_cpu_fd(*socket_connection);
+
             pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
-            sem_post(&signal_cpu_available);
 
-            pcb = get_pcb_pid(pid);
-            pcb->PC = pc;
+            if (short_algorythm == SRT)
+            {
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+            }
+            else
+            {
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+            }
 
-            // El proceso fue interrumpido, vuelve a READY
-            metrics_update(pcb, EXEC, READY);
+            usleep(100);
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
             pthread_mutex_lock(&mutex_ready_list);
+            metrics_update(pcb, EXEC, READY);
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
-            sem_post(&signal_ready_suspend); // o signal_ready??? -> esto replanifica
-            // revisar que semaforo va primero
 
-            eliminar_paquete(paquete);
+            // sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
+            // revisar que semaforo va primero
+        
+            eliminar_paquete(paquete); */
         case UPDATE_PC:
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);

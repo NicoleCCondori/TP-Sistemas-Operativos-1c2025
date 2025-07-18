@@ -140,6 +140,7 @@ void liberar_marco_de_swap(int marco_swap){
 void mover_proceso_a_swap(t_PCB* pcb){
     pthread_mutex_lock(&mutex_bitmap_marcos);
     pthread_mutex_lock(&mutex_swapfile);
+    pthread_mutex_lock(&mutex_memoria_usuario);
 
     retardo_swap();
     pcb->bajadas_swap++;
@@ -147,6 +148,7 @@ void mover_proceso_a_swap(t_PCB* pcb){
     pcb->valido= false;
 
     //pcb->status = SUSPENDIDO; ===>>>discutir si agregar un estado SUSPENDIDO, o alcanza con indicar que las paginas esten en swap o agregar una lista de procesos en swap???
+    pthread_mutex_unlock(&mutex_memoria_usuario);
     pthread_mutex_unlock(&mutex_bitmap_marcos);
     pthread_mutex_unlock(&mutex_swapfile);
 }
@@ -278,17 +280,23 @@ void liberar_marcos_swap(tabla_nivel_t* tabla) {
 }
 
 void limpiar_marco_en_swap(int marco_swap) {
-    FILE* swapfile = fopen("swapfile.bin", "r+b");
+    /*FILE* swapfile = fopen("swapfile.bin", "r+b");
     if (!swapfile) {
         log_error(logger, "No se pudo abrir swapfile.bin para limpiar marco %d", marco_swap);
         return;
-    }
+    }*/
+    //pthread_mutex_lock(&mutex_swapfile);  // Protege el acceso concurrente
 
-    fseek(swapfile, marco_swap * tamanio_pagina, SEEK_SET);
+    fseek(swap_admin.archivo_swap, marco_swap * tamanio_pagina, SEEK_SET);
     char* buffer = calloc(tamanio_pagina, 1);
-    fwrite(buffer, tamanio_pagina, 1, swapfile);
+    fwrite(buffer, tamanio_pagina, 1, swap_admin.archivo_swap);
+    fflush(swap_admin.archivo_swap);  // Asegura escritura inmediata
+
     free(buffer);
 
-    fclose(swapfile);
+    //pthread_mutex_unlock(&mutex_swapfile);
+
+
+    //fclose(swapfile);
 }
 
