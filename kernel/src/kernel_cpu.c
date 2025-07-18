@@ -54,7 +54,7 @@ void assign_free_cpu(t_PCB *pcb)
     if (cpu == NULL)
     {
         pthread_mutex_unlock(&mutex_lista_cpu);
-        return false;
+        return;
     }
 
     pcb->exec_info.dispatch_fd = cpu->dispatch_fd;

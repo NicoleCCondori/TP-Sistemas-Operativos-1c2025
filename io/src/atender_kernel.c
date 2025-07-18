@@ -35,6 +35,4 @@ void antender_kernel(){
 
         buffer_destroy(buffer); 
     }
-    
-    return NULL;
 }
