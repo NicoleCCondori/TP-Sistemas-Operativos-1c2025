@@ -36,12 +36,13 @@ void *recibir_conexiones_cpu_dispatch()
         case CPU_DISPATCH:
             log_trace(kernel_logger, "Se conectó una cpu-dispatch");
 
-            uint32_t id;
+            uint8_t id;
             recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
             t_CPU *new_cpu = malloc(sizeof(t_CPU));
             new_cpu->ID = id;
             new_cpu->dispatch_fd = client_connection;
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
+            new_cpu->interrupt=false;
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
             // pthread_mutex_lock(&mutex_process_list);
             pthread_mutex_lock(&mutex_lista_cpu);
@@ -169,7 +170,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         //sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         // Enviar el proceso a la cola READY.
         //logueo metricas
-        free(new_pcb->file_path);
+        //free(new_pcb->file_path);
     }
     else
     {

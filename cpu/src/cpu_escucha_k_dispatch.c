@@ -41,7 +41,7 @@ void cpu_escucha_kernel_dispatch(void *args)
         {
             instruccion = fetch(memoria_fd, PID, PC); //
             decode_execute(instruccion, PID, &PC, fd_kernel_dispatch);
-            free(instruccion);
+            //free(instruccion);
             // update_context(memoria_fd, PID, PC);
             // log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
         }

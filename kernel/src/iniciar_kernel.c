@@ -283,7 +283,7 @@ void exec_pcb(void)
 
             assign_free_cpu(pcb);
 
-            log_warning(kernel_logger, "cpu libre asignada: %d  A  proceso:%d", pcb->exec_info.ID, pcb->PID);
+            //log_warning(kernel_logger, "cpu libre asignada: %d  A  proceso:%d", pcb->exec_info.ID, pcb->PID);
 
             exec(pcb);
             pthread_mutex_lock(&mutex_exec_list);

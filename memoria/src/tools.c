@@ -34,7 +34,8 @@ void load_list_instructions(t_list *list_instructions, const char *name)
     const int MAX_LINE_LENGTH = 256;
     FILE *pseudocodigo;
     char buffer[MAX_LINE_LENGTH];
-    char *full_path = config_get_string_value(config, "PATH_INSTRUCCIONES");
+    char *path_base = config_get_string_value(config, "PATH_INSTRUCCIONES");
+    char *full_path = strdup(path_base);
     string_append(&full_path, name);
     pseudocodigo = fopen(full_path, "r");
 

@@ -131,7 +131,7 @@ void *atender_cpu(void *arg)
 
             log_info(kernel_logger, "cpu : id-%d", cpu->ID);
 
-            syscall_io(pcb, io_name, io_time);
+            //syscall_io(pcb, io_name, io_time);
 
             pthread_mutex_lock(&mutex_lista_cpu);
             if (!cpu->interrupt)
