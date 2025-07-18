@@ -318,15 +318,22 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
         dictionary_remove(io_dict, io->nombre);
         pthread_mutex_unlock(&mutex_lista_ios);
         // No quedan más dispositovos de IO, libero todo.
+
+        pthread_mutex_lock(&io_module->mutex_cola);
         while (!queue_is_empty(io_module->cola_bloqueados))
         {
             t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
             if (pcb_en_cola != NULL)
-            {
-                metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+            {   
+                pthread_cancel(pcb_en_cola->IO_counting_thread);
+                pthread_join(pcb_en_cola->IO_counting_thread, NULL);
+
+                //metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
                 finalizar_proceso(pcb_en_cola);
             }
         }
+        pthread_mutex_unlock(&io_module->mutex_cola);
+
         queue_destroy(io_module->cola_bloqueados);
         pthread_cancel(io_module->thread);
         free(io_module);

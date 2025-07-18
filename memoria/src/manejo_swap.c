@@ -278,17 +278,23 @@ void liberar_marcos_swap(tabla_nivel_t* tabla) {
 }
 
 void limpiar_marco_en_swap(int marco_swap) {
-    FILE* swapfile = fopen("swapfile.bin", "r+b");
+    /*FILE* swapfile = fopen("swapfile.bin", "r+b");
     if (!swapfile) {
         log_error(logger, "No se pudo abrir swapfile.bin para limpiar marco %d", marco_swap);
         return;
-    }
+    }*/
+    //pthread_mutex_lock(&mutex_swapfile);  // Protege el acceso concurrente
 
-    fseek(swapfile, marco_swap * tamanio_pagina, SEEK_SET);
+    fseek(swap_admin.archivo_swap, marco_swap * tamanio_pagina, SEEK_SET);
     char* buffer = calloc(tamanio_pagina, 1);
-    fwrite(buffer, tamanio_pagina, 1, swapfile);
+    fwrite(buffer, tamanio_pagina, 1, swap_admin.archivo_swap);
+    fflush(swap_admin.archivo_swap);  // Asegura escritura inmediata
+
     free(buffer);
 
-    fclose(swapfile);
+    //pthread_mutex_unlock(&mutex_swapfile);
+
+
+    //fclose(swapfile);
 }
 
