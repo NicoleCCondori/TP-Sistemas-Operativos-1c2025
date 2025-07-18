@@ -169,6 +169,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         //sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         // Enviar el proceso a la cola READY.
         //logueo metricas
+        free(new_pcb->file_path);
     }
     else
     {
@@ -260,5 +261,6 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
         pthread_cancel(io_module->thread);
         free(io_module);
     }
+    free(io->nombre);
     free(io);
 }

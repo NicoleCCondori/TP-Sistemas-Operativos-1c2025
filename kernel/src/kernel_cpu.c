@@ -148,10 +148,10 @@ void *atender_cpu(void *arg)
         case OP_INIT_PROC:
             size = buffer_read_uint32(paquete->buffer);
             uint32_t longitud;
-            char *path_relativo = buffer_read_string(paquete->buffer, &longitud);
-            char *path_absoluto = armar_ruta_pseudocodigo(path_relativo);
-            log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", path_relativo, size);
-            pcb = init_process(path_absoluto, size);
+            char *file_name = buffer_read_string(paquete->buffer, &longitud);
+            //char *path_absoluto = armar_ruta_pseudocodigo(file_name);
+            //log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", file_name, size);
+            pcb = init_process(file_name, size);
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
 

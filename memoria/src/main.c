@@ -1,13 +1,15 @@
 #include <../include/globals.h>
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[])
+{
 
-    if (argc < 2) {
+    if (argc < 2)
+    {
         fprintf(stderr, "Uso: %s [nombre_config_memoria]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
-    char* nombre_config = argv[1];
+    char *nombre_config = argv[1];
 
     init_globals(nombre_config);
     int server_fd = 0;
@@ -24,13 +26,13 @@ int main(int argc, char* argv[]) {
         switch (recv_handshake(logger, *client_connection))
         {
         case KERNEL:
-            //atender_cliente(log, client_connection, atenderKernel);
+            // atender_cliente(log, client_connection, atenderKernel);
             atender_cliente(client_connection, atenderKernel);
             break;
         case CPU_DISPATCH:
-            //atender_cliente(log, client_connection, atenderCpu);
+            // atender_cliente(log, client_connection, atenderCpu);
             log_info(logger, "Se conectó CPU");
-            atender_cliente(client_connection, atenderCpu);
+            atender_cliente(client_connection, (void *)atenderCpu);
             break;
         case -1:
             log_info(logger, "Alguien no deseado quizo entrar");
