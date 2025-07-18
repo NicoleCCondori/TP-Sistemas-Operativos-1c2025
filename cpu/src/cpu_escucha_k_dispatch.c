@@ -47,7 +47,8 @@ void cpu_escucha_kernel_dispatch(void *args)
             log_debug(cpu_logger, "Interrupción recibida. Enviando contexto al Kernel");
             send_interrupcion_syscall(fd_kernel_dispatch, PID, PC);
         } 
-        //limpiar_tlb_y_cache(PID);  
+        //limpieza_de_tlb_y_cache();
+        //limpiar_tlb_y_cache(PID);
         //si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
         //close(memoria_fd);
     }
@@ -128,7 +129,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     log_error(cpu_logger, "Error al asignar memoria para la pagina completa para write.");
                     return;
                 }
-                log_info(cpu_logger, "VOY A PEDIR LA PAGINA COMPLETAA=========");
+                //log_info(cpu_logger, "VOY A PEDIR LA PAGINA COMPLETAA=========");
                 t_paquete *paquete_pedir_pagina = malloc(sizeof(t_paquete));//crear_paquete(OP_PEDIR_PAGINA_COMPLETA);
                 paquete_pedir_pagina->op_code=OP_PEDIR_PAGINA_COMPLETA;
                 crear_buffer(paquete_pedir_pagina);
@@ -157,6 +158,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 if (entrada_actualizada != NULL) {
                     if (desplazamiento_write + strlen(dato) + 1 <= tamanio_pagina) {
                         memcpy(entrada_actualizada->contenido + desplazamiento_write, dato, strlen(dato) + 1);
+                        //log_info(cpu_logger, "WRITE en cache, el contenido ahora es: %s ",entrada_actualizada->contenido);
                         entrada_actualizada->bit_modificado = true;
                         actualizar_uso_cache(entrada_actualizada);
                         retardo_cache();
@@ -169,7 +171,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 free(pagina_completa_desde_memoria);
 
             } else {
-                log_info(cpu_logger, "LA CACHE ESTA DESHABILITADA ");
+                //log_info(cpu_logger, "LA CACHE ESTA DESHABILITADA ");
                 // Solo enviar la escritura a Memoria directamente / cache deshabilitada
                 t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
                 t_buffer *buffer_write = buffer_create(sizeof(uint32_t) * 3 + strlen(dato) + 1);
