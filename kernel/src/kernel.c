@@ -12,13 +12,13 @@ int main(int argc, char *argv[])
     char* nombre_config = argv[3];
 
     // Armar ruta del pseudocódigo
-    char *ruta_pseudocodigo = armar_ruta_pseudocodigo(nombre_archivo_pseudocodigo);
+    //char *ruta_pseudocodigo = armar_ruta_pseudocodigo(nombre_archivo_pseudocodigo);
 
     iniciar_kernel(nombre_config);
 
     //char *path = "/home/utnso/Desktop/tp-2025-1c-Ya-fue-compila/kernel/test.txt";
     //int size = 256;
-    t_PCB *new_pcb = init_process(ruta_pseudocodigo, tamanio_proceso);
+    t_PCB *new_pcb = init_process(nombre_archivo_pseudocodigo, tamanio_proceso);
     
     list_add(new_list, new_pcb);
     sem_post(&signal_new);

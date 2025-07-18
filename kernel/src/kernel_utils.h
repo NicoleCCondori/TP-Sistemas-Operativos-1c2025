@@ -120,7 +120,7 @@ t_PCB *init_process(char *path, int size);
 /**
  * @brief Devuelve cpu de la lista de CPUs, no usa mutex, inseguro.
  * */
-t_CPU *get_cpu(int PID);
+t_CPU *get_cpu(int ID);
 void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW);
 int estimate(t_PCB *pcb);
 void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io);

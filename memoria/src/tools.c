@@ -1,12 +1,12 @@
 #include "../include/tools.h"
 
-t_PCB *process_initiate(int PID, int size, char *file_path)
+t_PCB *process_initiate(int PID, int size, char *file_name)
 {
     t_PCB *pcb = malloc(sizeof(*pcb));
     pcb->PID = PID;
     pcb->size = size;
     pcb->instructions = list_create();
-    load_list_instructions(pcb->instructions, file_path);
+    load_list_instructions(pcb->instructions, file_name);
 
     // Inicializar todos los campos de métricas a cero
     pcb->acceso_tabla = 0;
@@ -29,13 +29,14 @@ void retardo_swap()
     usleep((useconds_t)config_get_int_value(config, "RETARDO_SWAP") * 1000);
 }
 
-void load_list_instructions(t_list *list_instructions, const char *path)
+void load_list_instructions(t_list *list_instructions, const char *name)
 {
     const int MAX_LINE_LENGTH = 256;
     FILE *pseudocodigo;
     char buffer[MAX_LINE_LENGTH];
-
-    pseudocodigo = fopen(path, "r");
+    char *full_path = config_get_string_value(config, "PATH_INSTRUCCIONES");
+    string_append(&full_path, name);
+    pseudocodigo = fopen(full_path, "r");
 
     if (pseudocodigo == NULL)
     {
@@ -46,7 +47,7 @@ void load_list_instructions(t_list *list_instructions, const char *path)
     while (fgets(buffer, MAX_LINE_LENGTH, pseudocodigo) != NULL)
     {
         buffer[strcspn(buffer, "\n")] = '\0';
-        char *buffer_add = malloc(strlen(buffer)+1);
+        char *buffer_add = malloc(strlen(buffer) + 1);
         strcpy(buffer_add, buffer);
         list_add(list_instructions, buffer_add);
     }
@@ -99,7 +100,7 @@ t_PCB *get_PCB(int PID)
 
 void free_instructions(void *ptr)
 {
-    //t_PCB *pcb_aux = (t_PCB *)ptr;
-    //free(pcb_aux->instructions);
+    // t_PCB *pcb_aux = (t_PCB *)ptr;
+    // free(pcb_aux->instructions);
     free(ptr);
 }

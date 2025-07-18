@@ -13,27 +13,46 @@ t_CPU *get_free_cpu()
     return cpu;
 }
 
-void interrupt_process(t_PCB *pcb)
+void assign_cpu(t_PCB *PCB, t_CPU *CPU)
 {
-    int *fd_ = pcb->exec_info.interrupt_fd;
-    uint8_t flag = 0;
+    PCB->exec_info.dispatch_fd = CPU->dispatch_fd;
+    PCB->exec_info.interrupt_fd = CPU->interrupt_fd;
+    PCB->exec_info.ID = CPU->ID;
+    CPU->pid_actual = PCB->PID;
 
-    send(*fd_, &flag, SIZEOF_UINT8, 0);
-    //recv(*fd_, &flag, SIZEOF_UINT8, MSG_WAITALL);
-
-    // Marcar la CPU como liberada
-    //t_CPU *cpu = get_cpu(pcb->exec_info.ID);
-    //pthread_mutex_lock(&mutex_lista_cpu);
-    //cpu->pid_actual = -1;
-    //pthread_mutex_unlock(&mutex_lista_cpu);
-
+    exec(PCB);
 }
 
-bool assign_cpu(t_PCB *pcb)
-{   
+void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
+{
+    int *fd_ = pcb_max_time_exec->exec_info.interrupt_fd;
+    uint8_t flag = 0;
+    uint32_t latest_pc = 0;
+
+    pthread_mutex_lock(&mutex_lista_cpu);
+    t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
+    CPU->interrupt = true;
+    pthread_mutex_unlock(&mutex_lista_cpu);
+
+    send(*fd_, &flag, SIZEOF_UINT8, 0);                 // Mando la interrupción.
+    recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
+
+    list_remove_element(exec_list, pcb_max_time_exec);
+    pcb_max_time_exec->PC = latest_pc;
+    pcb_max_time_exec->exec_info.ID = -1;
+
+    assign_cpu(pcb, CPU);
+    exec(pcb);
+    list_add(exec_list, pcb);
+    list_add(ready_list, pcb_max_time_exec);
+}
+
+void assign_free_cpu(t_PCB *pcb)
+{
     pthread_mutex_lock(&mutex_lista_cpu);
     t_CPU *cpu = get_free_cpu();
-    if(cpu ==NULL){
+    if (cpu == NULL)
+    {
         pthread_mutex_unlock(&mutex_lista_cpu);
         return false;
     }
@@ -43,15 +62,13 @@ bool assign_cpu(t_PCB *pcb)
     pcb->exec_info.ID = cpu->ID;
     cpu->pid_actual = pcb->PID;
     pthread_mutex_unlock(&mutex_lista_cpu);
-    return true;
-
 }
 
 void exec(t_PCB *pcb)
 {
     // Mandarle PID a cpu
     uint32_t PID = pcb->PID;
-    uint32_t PC = pcb->PC;  
+    uint32_t PC = pcb->PC;
     log_info(kernel_logger, "PC a enviar: %d", PC);
     int *fd_ = pcb->exec_info.dispatch_fd;
 
@@ -60,26 +77,25 @@ void exec(t_PCB *pcb)
     buffer_add_uint32(buffer, PC);
     buffer->offset = 0;
     // Enviar buffer al CPU
-                log_info(kernel_logger,"se envia a cpu proceso: PID:%d - PC:%d", PID,PC);
+    log_info(kernel_logger, "se envia a cpu proceso: PID:%d - PC:%d", PID, PC);
 
     enviar_buffer(buffer, *fd_);
 
     eliminar_buffer(buffer);
 
-
-    //send(*fd_, &PID, SIZEOF_UINT32, 0);
+    // send(*fd_, &PID, SIZEOF_UINT32, 0);
     metrics_update(pcb, pcb->status, EXEC);
-    temporal_resume(pcb->exec_time);
+    // temporal_resume(pcb->exec_time);
 }
 
 void *atender_cpu(void *arg)
 {
     int *socket_connection = (int *)arg;
-    //uint8_t op_code; // seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
+    // uint8_t op_code; // seria bueno poner uint8 en las operaciones, para asegurar recibir el mismo tipo
 
     while (1)
     {
-        t_paquete* paquete = malloc(sizeof(t_paquete));
+        t_paquete *paquete = malloc(sizeof(t_paquete));
         paquete->buffer = malloc(sizeof(t_buffer));
         // Se recibe el código
         recv(*socket_connection, &(paquete->op_code), sizeof(uint8_t), MSG_WAITALL);
@@ -104,40 +120,52 @@ void *atender_cpu(void *arg)
         case OP_IO:
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
-
             char *io_name = buffer_read_string(paquete->buffer, &size);
-
             uint32_t io_time = buffer_read_uint32(paquete->buffer);
-            //log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
+
+            // log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
             pcb = get_pcb_pid(pid);
-            pcb->PC= pc;
-            //interrupt_process(pcb);
+            pcb->PC = pc;
+            // interrupt_process(pcb);
             cpu = get_cpu_fd(*socket_connection);
 
             log_info(kernel_logger, "cpu : id-%d", cpu->ID);
-            
-            pthread_mutex_lock(&pcb->process_mutex);
-            metrics_update(pcb, EXEC, BLOCKED);
-            pthread_mutex_unlock(&pcb->process_mutex);
-
-            // 2. Lo sacás de exec_list
-            pthread_mutex_lock(&mutex_exec_list);
-            list_remove_element(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
-            
-            pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            //sem_post(&signal_cpu_available);
-            pthread_mutex_unlock(&mutex_lista_cpu);
-            if (short_algorythm == SRT) {
-                sem_post(&signal_ready);  // Despierta al planificador para analizar si se debe interrumpir
-            } else {
-                sem_post(&signal_cpu_available);  // Solo interesa si hay CPU libre
-            }
 
             syscall_io(pcb, io_name, io_time);
 
-            //sem_post(&signal_ready);
+            pthread_mutex_lock(&mutex_lista_cpu);
+            if (!cpu->interrupt)
+            {
+                pthread_mutex_lock(&pcb->process_mutex);
+                metrics_update(pcb, EXEC, BLOCKED);
+                pthread_mutex_unlock(&pcb->process_mutex);
+
+                // 2. Lo sacás de exec_list
+                pthread_mutex_lock(&mutex_exec_list);
+                list_remove_element(exec_list, pcb);
+                pthread_mutex_unlock(&mutex_exec_list);
+                cpu->pid_actual = -1;
+                // sem_post(&signal_cpu_available);
+                if (short_algorythm == SRT)
+                {
+                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+                }
+                else
+                {
+                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+                }
+            }
+            else
+            {
+                (void)0;
+            }
+            pthread_mutex_unlock(&mutex_lista_cpu);
+
+            // sem_post(&signal_ready);
+
+            syscall_io(pcb, io_name, io_time);
+
+            // sem_post(&signal_ready);
 
             free(io_name);
             eliminar_paquete(paquete);
@@ -146,32 +174,33 @@ void *atender_cpu(void *arg)
         case OP_INIT_PROC:
             size = buffer_read_uint32(paquete->buffer);
             uint32_t longitud;
-            char *path_relativo = buffer_read_string(paquete->buffer, &longitud);
-            char *path_absoluto = armar_ruta_pseudocodigo(path_relativo);
-            log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", path_relativo, size);
-            pcb = init_process(path_absoluto, size);
+            char *file_name = buffer_read_string(paquete->buffer, &longitud);
+            // char *path_absoluto = armar_ruta_pseudocodigo(file_name);
+            // log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", file_name, size);
+            pcb = init_process(file_name, size);
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
-            
-            if( strcmp(ALGORITMO_LARGO_PLAZO, "FIFO")== 0){
-                if (list_size(new_list) == 1) {
-                    sem_post(&signal_new);  // Solo si es el primero
+
+            if (strcmp(ALGORITMO_LARGO_PLAZO, "FIFO") == 0)
+            {
+                if (list_size(new_list) == 1)
+                {
+                    sem_post(&signal_new); // Solo si es el primero
                 }
-            } else {
-                sem_post(&signal_new);  // PMCP: siempre
             }
-            
+            else
+            {
+                sem_post(&signal_new); // PMCP: siempre
+            }
+
             pthread_mutex_unlock(&mutex_new_list);
 
-
             uint8_t res = SUCCESS;
-            send(*socket_connection,&res,sizeof(uint8_t),0);
+            send(*socket_connection, &res, sizeof(uint8_t), 0);
 
-            //sem_post(&signal_new);
-            // no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
+            // sem_post(&signal_new);
+            //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
 
-            free(path_relativo);
-            free(path_absoluto);
             eliminar_paquete(paquete);
             break;
 
@@ -197,17 +226,19 @@ void *atender_cpu(void *arg)
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            //sem_post(&signal_cpu_available);
-            if (short_algorythm == SRT) {
-                sem_post(&signal_ready);  // Despierta al planificador para analizar si se debe interrumpir
-            } else {
-                sem_post(&signal_cpu_available);  // Solo interesa si hay CPU libre
+            // sem_post(&signal_cpu_available);
+            if (short_algorythm == SRT)
+            {
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+            }
+            else
+            {
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
             
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
 
-            
             eliminar_paquete(paquete);
             break;
 
@@ -216,13 +247,13 @@ void *atender_cpu(void *arg)
             pc = buffer_read_uint32(paquete->buffer);
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
-            log_info(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID,pcb->size,pcb->file_path);
-            
+            log_info(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID, pcb->size, pcb->file_path);
+
             cpu = get_cpu_fd(*socket_connection);
 
-            //pthread_mutex_lock(&pcb->process_mutex);
-            //metrics_update(pcb, EXEC, EXIT);
-            //pthread_mutex_unlock(&pcb->process_mutex);
+            // pthread_mutex_lock(&pcb->process_mutex);
+            // metrics_update(pcb, EXEC, EXIT);
+            // pthread_mutex_unlock(&pcb->process_mutex);
 
             // 2. Lo sacás de exec_list
             pthread_mutex_lock(&mutex_exec_list);
@@ -233,23 +264,26 @@ void *atender_cpu(void *arg)
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            if (short_algorythm == SRT) {
-                sem_post(&signal_ready);  // Despierta al planificador para analizar si se debe interrumpir
-            } else {
-                sem_post(&signal_cpu_available);  // Solo interesa si hay CPU libre
+            if (short_algorythm == SRT)
+            {
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+            }
+            else
+            {
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
 
-            //sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
+            // sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
 
             finalizar_proceso(pcb);
 
-            sem_post(&signal_ready_suspend);    //hay mas espacio en memoria
+            sem_post(&signal_ready_suspend); // hay mas espacio en memoria
             log_info(kernel_logger, "## (%d) - Finaliza el proceso", pid);
 
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
             eliminar_paquete(paquete);
             break;
-        case OP_RESPUESTA_INTERRUPCION:
+       /*  case OP_RESPUESTA_INTERRUPCION:
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
 
@@ -261,12 +295,15 @@ void *atender_cpu(void *arg)
             cpu->pid_actual = -1;
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-            if (short_algorythm == SRT) {
-                sem_post(&signal_ready);  // Despierta al planificador para analizar si se debe interrumpir
-            } else {
-                sem_post(&signal_cpu_available);  // Solo interesa si hay CPU libre
+            if (short_algorythm == SRT)
+            {
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
-            
+            else
+            {
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+            }
+
             usleep(100);
             pthread_mutex_lock(&mutex_exec_list);
             list_remove_element(exec_list, pcb);
@@ -278,10 +315,16 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&mutex_ready_list);
 
 
-            //sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
-            //revisar que semaforo va primero
+            // sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
+            // revisar que semaforo va primero
         
-            eliminar_paquete(paquete);
+            eliminar_paquete(paquete); */
+        case UPDATE_PC:
+            pid = buffer_read_uint32(paquete->buffer);
+            pc = buffer_read_uint32(paquete->buffer);
+
+            pcb = get_pcb_pid(pid);
+            pcb->PC = pc;
             break;
         default:
             // codigo desconocido ???

@@ -93,12 +93,12 @@ t_PCB *init_process(char *path, int size)
 
 
 
-t_CPU *get_cpu(int PID)
+t_CPU *get_cpu(int ID)
 {
     bool cpu_contains(void *ptr)
     {
         t_CPU *aux_cpu = (t_CPU *)ptr;
-        return (aux_cpu->ID == PID);
+        return (aux_cpu->ID == ID);
     }
 
     // pthread_mutex_lock(&mutex_process_list);
@@ -107,72 +107,6 @@ t_CPU *get_cpu(int PID)
 
     return aux_cpu;
 }
-
-/*
-void init_pcb_memory(t_PCB *new_pcb)
-{
-    int socket_cliente = 0;
-    if ((socket_cliente = connect_to_memory()) < -1)
-    {
-        log_error(kernel_logger, "Fallo al conectar el kernel con memoria al crear proceso");
-        abort();
-    }
-    char *file_path = new_pcb->file_path;
-    log_debug(kernel_logger, "EL SOCKET CON MEMORIA ES: <%d>", socket_cliente);
-    t_paquete *paquete_send = crear_paquete(OP_INIT_PROC);
-    t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * 3 + strlen(file_path) + 1);
-    buffer_add_uint32(buffer_send, (uint32_t)new_pcb->PID);
-    buffer_add_uint32(buffer_send, (uint32_t)new_pcb->size);
-    buffer_add_string(buffer_send, file_path);
-    buffer_send->offset = 0;
-
-    paquete_send->buffer = buffer_send;
-    enviar_paquete(paquete_send, socket_cliente);
-    eliminar_paquete(paquete_send);
-
-    // Se espera la respuesta positiva de memoria para poder mandarlo a la cola de READY.
-    int res = 0;
-    recv(socket_cliente, &res, SIZEOF_UINT32, MSG_WAITALL);
-
-    if (res == SUCCESS)
-    {
-        pthread_mutex_lock(&mutex_ready_list);
-        list_add(ready_list, new_pcb);
-        pthread_mutex_unlock(&mutex_ready_list);
-        sem_post(&signal_ready);
-        sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
-        // Enviar el proceso a la cola READY.
-        switch (new_pcb->status)
-        {
-        case NEW:
-            metrics_update(new_pcb, NEW, READY);
-            break;
-        case SUSP_READY:
-            metrics_update(new_pcb, SUSP_READY, READY);
-            break;
-        default:
-            break;
-        }
-    }
-    else
-    {
-        // No pongo mutex porque el algoritmo de largo y mediano plazo ya los hizo.
-        switch (new_pcb->status)
-        {
-        case NEW:
-            list_add_in_index(new_list, 0, new_pcb);
-            break;
-        case SUSP_READY:
-            list_add_in_index(suspended_list, 0, new_pcb);
-            break;
-        default:
-            break;
-        }
-        log_trace(kernel_logger, "Proceso no pudo ser creado y se lo envió a la cola NEW");
-    }
-    close(socket_cliente);
-}
-*/
 
 //modifico para contemplar la suspension de procesos(son instrucciones distintas en memoria)
 void init_pcb_memory(t_PCB *new_pcb)
@@ -235,6 +169,7 @@ void init_pcb_memory(t_PCB *new_pcb)
         //sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         // Enviar el proceso a la cola READY.
         //logueo metricas
+        free(new_pcb->file_path);
     }
     else
     {
@@ -338,5 +273,6 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
         pthread_cancel(io_module->thread);
         free(io_module);
     }
+    free(io->nombre);
     free(io);
 }
