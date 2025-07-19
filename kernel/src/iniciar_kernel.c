@@ -180,7 +180,7 @@ t_PCB *max_time_in_exec()
 */
 int remaining_time(t_PCB *pcb)
 {
-    double estimacion_total;
+  /*  double estimacion_total;
 
     if (pcb->ME[EXEC] == 0)
     {
@@ -191,9 +191,9 @@ int remaining_time(t_PCB *pcb)
         //estimacion_total = ALFA * pcb->last_exec_time + (1.0 - ALFA) * pcb->prior_estimation;
         estimacion_total = pcb->prior_estimation;
     }
-
+*/
     double ejecutado = temporal_gettime(pcb->exec_time);
-    double restante = estimacion_total - ejecutado;
+    double restante = pcb->prior_estimation - ejecutado;
 
     return (int)restante;
 }
@@ -266,7 +266,7 @@ void exec_pcb(void)
                 log_info(kernel_logger,"PCB EN CPU: %d", pcb_max_time_exec->PID);
                 
                 //log_info(kernel_logger,"proc1: %d - proc2: %d", pcb->PID, pcb_max_time_exec->PID);
-                log_info(kernel_logger,"estimacion max:%d - estimacion nuevo: %d",pcb_max_time_exec->prior_estimation, pcb->prior_estimation);
+                log_info(kernel_logger,"estimacion max:%d - estimacion nuevo: %d",remaining_time(pcb_max_time_exec), pcb->prior_estimation);
                 if (remaining_time(pcb_max_time_exec) > pcb->prior_estimation)
                 {
 

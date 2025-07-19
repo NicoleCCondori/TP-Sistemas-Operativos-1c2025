@@ -42,12 +42,12 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
     pcb_max_time_exec->exec_info.ID = -1;
     pcb_max_time_exec->exec_info.dispatch_fd = 0;
     pcb_max_time_exec->exec_info.interrupt_fd = 0;
-
     log_error(kernel_logger, "Proceso %d suspende proceso %d", pcb->PID, pcb_max_time_exec->PID);
     assign_cpu(pcb, CPU);
-    exec(pcb);
+    //exec(pcb);
     list_add(exec_list, pcb);
     list_add(ready_list, pcb_max_time_exec);
+    metrics_update(pcb_max_time_exec, pcb_max_time_exec->status,READY);
 }
 
 void assign_free_cpu(t_PCB *pcb)

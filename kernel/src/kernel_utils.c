@@ -213,6 +213,10 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
         pcb->ME[NOW]++;
         temporal_resume(pcb->MT[NOW]);
     }
+    if (NOW == EXEC) {
+        temporal_resume(pcb->exec_time);
+    }
+
 
     log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, statuses[THEN], statuses[NOW]);
 }
