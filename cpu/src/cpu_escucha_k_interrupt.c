@@ -11,7 +11,7 @@ void cpu_escucha_kernel_interrupt(void *args)
     {
         uint8_t val = 10; // para recebir cualquier cosa
         // recv(*fd_, &val, sizeof(uint8_t), 0); // se queda esperando recebiendo mensajer por el puerto de interrupt
-        ssize_t bytes_recibidos = recv(*fd_, &val, sizeof(uint8_t), 0);
+        ssize_t bytes_recibidos = recv(*fd_, &val, SIZEOF_UINT8, MSG_WAITALL);
         //log_info(cpu_logger,"recibido interrupt: %d", val);
         if (bytes_recibidos <= 0)
         {
@@ -23,6 +23,7 @@ void cpu_escucha_kernel_interrupt(void *args)
 
         pthread_mutex_lock(&mutex_cpu);
         interrupt = true;
+        interrupt_signal = true;
         pthread_mutex_unlock(&mutex_cpu);
     }
     // al salir deberia cerrar la conexion de dispatch???

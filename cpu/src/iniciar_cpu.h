@@ -39,6 +39,7 @@ extern uint32_t cant_entradas_tabla;
 extern uint32_t cant_niveles;
 
 extern bool interrupt;
+extern bool interrupt_signal;
 extern bool contexto_enviado;
 
 extern t_list *tlb_list;

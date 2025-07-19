@@ -19,7 +19,7 @@ void assign_cpu(t_PCB *PCB, t_CPU *CPU)
     PCB->exec_info.interrupt_fd = CPU->interrupt_fd;
     PCB->exec_info.ID = CPU->ID;
     CPU->pid_actual = PCB->PID;
-    CPU->interrupt= false;
+    CPU->interrupt = false;
     exec(PCB);
 }
 
@@ -33,18 +33,17 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
     t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
     CPU->interrupt = true;
     pthread_mutex_unlock(&mutex_lista_cpu);
-        log_info(kernel_logger,"enviando msg");
 
-    send(*fd_, &flag, SIZEOF_UINT8, 0);                 // Mando la interrupción.
-    recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
-    log_info(kernel_logger,"pc recibido: %d", latest_pc);
+    send(*fd_, &flag, SIZEOF_UINT8, 0);                                    // Mando la interrupción.
+    ssize_t received = recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
+    log_error(kernel_logger, "EL ÚLTIMO PC DE <%d> FUE %d", pcb->PID, latest_pc);
     list_remove_element(exec_list, pcb_max_time_exec);
     pcb_max_time_exec->PC = latest_pc;
     pcb_max_time_exec->exec_info.ID = -1;
-    pcb_max_time_exec->exec_info.dispatch_fd=0;
-    pcb_max_time_exec->exec_info.interrupt_fd=0;
+    pcb_max_time_exec->exec_info.dispatch_fd = 0;
+    pcb_max_time_exec->exec_info.interrupt_fd = 0;
 
-    log_error(kernel_logger,"Proceso %d suspende proceso %d", pcb->PID, pcb_max_time_exec->PID);
+    log_error(kernel_logger, "Proceso %d suspende proceso %d", pcb->PID, pcb_max_time_exec->PID);
     assign_cpu(pcb, CPU);
     exec(pcb);
     list_add(exec_list, pcb);
@@ -130,13 +129,17 @@ void *atender_cpu(void *arg)
 
             // log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
             pcb = get_pcb_pid(pid);
+            if(pcb == NULL){
+                log_error(kernel_logger,"El PCB <%d> DE OP_IO dio null", pid);
+                abort();
+            }
             pcb->PC = pc;
             // interrupt_process(pcb);
             cpu = get_cpu_fd(*socket_connection);
 
             log_info(kernel_logger, "cpu : id-%d", cpu->ID);
 
-            //syscall_io(pcb, io_name, io_time);
+            // syscall_io(pcb, io_name, io_time);
 
             pthread_mutex_lock(&mutex_lista_cpu);
             if (!cpu->interrupt)
@@ -240,7 +243,7 @@ void *atender_cpu(void *arg)
             {
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            
+
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
 
@@ -288,42 +291,6 @@ void *atender_cpu(void *arg)
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
             eliminar_paquete(paquete);
             break;
-       /*  case OP_RESPUESTA_INTERRUPCION:
-            pid = buffer_read_uint32(paquete->buffer);
-            pc = buffer_read_uint32(paquete->buffer);
-
-            pcb = get_pcb_pid(pid);
-            pcb->PC = pc;
-            cpu = get_cpu_fd(*socket_connection);
-
-            pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            pthread_mutex_unlock(&mutex_lista_cpu);
-
-            if (short_algorythm == SRT)
-            {
-                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
-            }
-            else
-            {
-                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
-            }
-
-            usleep(100);
-            pthread_mutex_lock(&mutex_exec_list);
-            list_remove_element(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
-
-            pthread_mutex_lock(&mutex_ready_list);
-            metrics_update(pcb, EXEC, READY);
-            list_add(ready_list, pcb);
-            pthread_mutex_unlock(&mutex_ready_list);
-
-
-            // sem_post(&signal_ready_suspend); //o signal_ready??? -> esto replanifica
-            // revisar que semaforo va primero
-        
-            eliminar_paquete(paquete); */
         case UPDATE_PC:
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
@@ -360,7 +327,7 @@ void *recibir_conexiones_cpu_interrupt()
         case CPU_INTERRUPT:
             log_trace(kernel_logger, "Se conectó una cpu-interrupt");
 
-            uint32_t id;
+            uint8_t id;
             recv(client_fd, &id, SIZEOF_UINT8, MSG_WAITALL); // Espera a recibir el id de la CPU
             t_CPU *cpu;
             // pthread_mutex_lock(&mutex_process_list);

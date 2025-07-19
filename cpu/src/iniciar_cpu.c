@@ -30,6 +30,7 @@ uint32_t cant_entradas_tabla;
 uint32_t cant_niveles;
 
 bool interrupt;
+bool interrupt_signal;
 bool contexto_enviado;
 
 t_list *tlb_list;
@@ -164,8 +165,8 @@ void conectar_kernel_interrupt(uint8_t id)
     send_handshake(cpu_logger, fd_kernel_interrupt, "CPU -> KERNEL_INTERRUPT", CPU_INTERRUPT);
 
     log_info(cpu_logger, "Voy a enviar el id a kernel_Interrupt...");
-    uint32_t id_send = id;
-    send(fd_kernel_interrupt, &id_send, SIZEOF_UINT32, 0);
+    uint8_t id_send = id;
+    send(fd_kernel_interrupt, &id_send, SIZEOF_UINT8, 0);
     // hilo para conectarse con Kernel Interrupt / atender
     pthread_t hilo_kernel_interrupt;
     pthread_create(&hilo_kernel_interrupt, NULL, (void *)cpu_escucha_kernel_interrupt, &fd_kernel_interrupt);
