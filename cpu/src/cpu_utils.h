@@ -14,7 +14,7 @@
 #include "iniciar_cpu.h"
 
 extern int memoria_fd;
-
+extern int fd_kernel_interrupt;
 
 
 #endif

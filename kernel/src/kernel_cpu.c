@@ -19,7 +19,7 @@ void assign_cpu(t_PCB *PCB, t_CPU *CPU)
     PCB->exec_info.interrupt_fd = CPU->interrupt_fd;
     PCB->exec_info.ID = CPU->ID;
     CPU->pid_actual = PCB->PID;
-
+    CPU->interrupt= false;
     exec(PCB);
 }
 
@@ -33,14 +33,18 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
     t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
     CPU->interrupt = true;
     pthread_mutex_unlock(&mutex_lista_cpu);
+        log_info(kernel_logger,"enviando msg");
 
     send(*fd_, &flag, SIZEOF_UINT8, 0);                 // Mando la interrupción.
     recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
-
+    log_info(kernel_logger,"pc recibido: %d", latest_pc);
     list_remove_element(exec_list, pcb_max_time_exec);
     pcb_max_time_exec->PC = latest_pc;
     pcb_max_time_exec->exec_info.ID = -1;
+    pcb_max_time_exec->exec_info.dispatch_fd=0;
+    pcb_max_time_exec->exec_info.interrupt_fd=0;
 
+    log_error(kernel_logger,"Proceso %d suspende proceso %d", pcb->PID, pcb_max_time_exec->PID);
     assign_cpu(pcb, CPU);
     exec(pcb);
     list_add(exec_list, pcb);
@@ -85,6 +89,7 @@ void exec(t_PCB *pcb)
 
     // send(*fd_, &PID, SIZEOF_UINT32, 0);
     metrics_update(pcb, pcb->status, EXEC);
+
     // temporal_resume(pcb->exec_time);
 }
 

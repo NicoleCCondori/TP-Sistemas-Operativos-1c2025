@@ -217,6 +217,7 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
     log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, statuses[THEN], statuses[NOW]);
 }
 
+
 int estimate(t_PCB *pcb)
 {    
     double estimacion = ESTIMACION_INICIAL;
@@ -228,10 +229,7 @@ int estimate(t_PCB *pcb)
         //return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
         return (int) estimacion;
     }
-    /*if (cant_exec == 1)
-    {
-        return ESTIMACION_INICIAL - temporal_gettime(pcb->exec_time);
-    }*/
+   
     if (cant_exec == 0)
     {
         return (int) estimacion;
@@ -240,6 +238,27 @@ int estimate(t_PCB *pcb)
     return 0;
 }
 
+/*
+int estimate(t_PCB *pcb)
+{
+    // Falta la primera estimación en el enunciado
+    int cant_exec = pcb->ME[EXEC];
+    if (cant_exec > 1)
+    {
+        return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
+    }
+    if (cant_exec == 1)
+    {
+        return ESTIMACION_INICIAL;
+    }
+    if (cant_exec == 0)
+    {
+        return ESTIMACION_INICIAL;
+    }
+    // Nunca tendría que llegar acá, pero para que saque el warning...
+    return 0;
+}
+*/
 void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
 {
     close(io->socket_fd);

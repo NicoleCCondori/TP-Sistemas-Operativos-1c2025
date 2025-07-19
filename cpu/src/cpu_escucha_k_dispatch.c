@@ -44,9 +44,11 @@ void cpu_escucha_kernel_dispatch(void *args)
             //free(instruccion);
             // update_context(memoria_fd, PID, PC);
             // log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
+            
         }
-        if (!contexto_enviado)
-            send(fd_cpu_interrupt, &PC, SIZEOF_UINT32, 0);
+        //if (!contexto_enviado)
+
+        send(fd_kernel_interrupt, &PC, SIZEOF_UINT32, 0);
 
         limpiar_tlb_y_cache(PID);
         // si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
