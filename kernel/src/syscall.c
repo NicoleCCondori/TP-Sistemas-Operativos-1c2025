@@ -122,6 +122,7 @@ void finalizar_proceso(t_PCB *pcb)
 
     t_paquete *paquete = crear_paquete(OP_FINALIZAR_PROC);
     t_buffer *buffer = buffer_create(SIZEOF_UINT32);
+    free(paquete->buffer);
     buffer_add_uint32(buffer, pcb->PID);
     buffer->offset = 0;
     paquete->buffer = buffer;  
