@@ -13,6 +13,7 @@
 #include <commons/collections/queue.h>
 #include <commons/collections/dictionary.h>
 #include <time.h>
+#include <math.h>
 #include <readline/readline.h>
 #include <pthread.h>
 #include <semaphore.h>

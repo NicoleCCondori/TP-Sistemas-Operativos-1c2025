@@ -37,7 +37,11 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
     send(*fd_, &flag, SIZEOF_UINT8, 0);                                    // Mando la interrupción.
     ssize_t received = recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
     log_error(kernel_logger, "EL ÚLTIMO PC DE <%d> FUE %d", pcb->PID, latest_pc);
-    list_remove_element(exec_list, pcb_max_time_exec);
+    //ESPERO A QUE SE ATIENDA LA INSTRUCCION
+    log_info(kernel_logger, "cpu a bloquear: %d",CPU->ID);
+
+    sem_wait(&CPU->interrupt_done);
+    //list_remove_element(exec_list, pcb_max_time_exec);
     pcb_max_time_exec->PC = latest_pc;
     pcb_max_time_exec->exec_info.ID = -1;
     pcb_max_time_exec->exec_info.dispatch_fd = 0;
@@ -46,8 +50,8 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
     assign_cpu(pcb, CPU);
     //exec(pcb);
     list_add(exec_list, pcb);
-    list_add(ready_list, pcb_max_time_exec);
-    metrics_update(pcb_max_time_exec, pcb_max_time_exec->status,READY);
+    //list_add(ready_list, pcb_max_time_exec);
+    //metrics_update(pcb_max_time_exec, pcb_max_time_exec->status,READY);
 }
 
 void assign_free_cpu(t_PCB *pcb)
@@ -140,18 +144,19 @@ void *atender_cpu(void *arg)
             log_info(kernel_logger, "cpu : id-%d", cpu->ID);
 
             // syscall_io(pcb, io_name, io_time);
+            pthread_mutex_lock(&pcb->process_mutex);
+            metrics_update(pcb, EXEC, BLOCKED);
+            pthread_mutex_unlock(&pcb->process_mutex);
+
+            // 2. Lo sacás de exec_list
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
 
             pthread_mutex_lock(&mutex_lista_cpu);
             if (!cpu->interrupt)
             {
-                pthread_mutex_lock(&pcb->process_mutex);
-                metrics_update(pcb, EXEC, BLOCKED);
-                pthread_mutex_unlock(&pcb->process_mutex);
-
-                // 2. Lo sacás de exec_list
-                pthread_mutex_lock(&mutex_exec_list);
-                list_remove_element(exec_list, pcb);
-                pthread_mutex_unlock(&mutex_exec_list);
+                
                 cpu->pid_actual = -1;
                 // sem_post(&signal_cpu_available);
                 if (short_algorythm == SRT)
@@ -165,7 +170,8 @@ void *atender_cpu(void *arg)
             }
             else
             {
-                (void)0;
+                sem_post(&cpu->interrupt_done);
+                //(void)0;
             }
             pthread_mutex_unlock(&mutex_lista_cpu);
 
@@ -229,20 +235,30 @@ void *atender_cpu(void *arg)
             pthread_mutex_lock(&mutex_exec_list);
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
-
+            
             pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            if(!cpu->interrupt)
+            {
+                
+
+                cpu->pid_actual = -1;
 
             // sem_post(&signal_cpu_available);
-            if (short_algorythm == SRT)
-            {
-                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+                if (short_algorythm == SRT)
+                {
+                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+                }
+                else
+                {
+                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+                }
             }
             else
             {
-                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+                sem_post(&cpu->interrupt_done);
+                //(void) 0;
             }
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
@@ -259,27 +275,40 @@ void *atender_cpu(void *arg)
 
             cpu = get_cpu_fd(*socket_connection);
 
-            // pthread_mutex_lock(&pcb->process_mutex);
-            // metrics_update(pcb, EXEC, EXIT);
-            // pthread_mutex_unlock(&pcb->process_mutex);
+            pthread_mutex_lock(&pcb->process_mutex);
+            metrics_update(pcb, EXEC, EXIT);
+            pthread_mutex_unlock(&pcb->process_mutex);
 
-            // 2. Lo sacás de exec_list
             pthread_mutex_lock(&mutex_exec_list);
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
             pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            pthread_mutex_unlock(&mutex_lista_cpu);
 
-            if (short_algorythm == SRT)
+
+            if(!cpu->interrupt)
             {
-                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+            // 2. Lo sacás de exec_list
+                
+
+                cpu->pid_actual = -1;
+
+                if (short_algorythm == SRT)
+                {
+                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
+                }
+                else
+                {
+                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+                }
             }
             else
             {
-                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
+                sem_post(&cpu->interrupt_done);
+
+                //(void) 0;
             }
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
             // sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
 
@@ -291,12 +320,29 @@ void *atender_cpu(void *arg)
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
             eliminar_paquete(paquete);
             break;
-        case UPDATE_PC:
+        case OP_RESPUESTA_INTERRUPCION:
+            log_info(kernel_logger,"ingreso a atender opcode");
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
+            log_info(kernel_logger,"leo pid: %d- pc:%d",pid,pc);
 
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
+
+            cpu = get_cpu_fd(*socket_connection);
+            //if(!cpu->interrupt){
+            pthread_mutex_lock(&pcb->process_mutex);
+            metrics_update(pcb, EXEC, READY);
+            list_remove_element(exec_list, pcb);
+            list_add(ready_list, pcb);
+            pthread_mutex_unlock(&pcb->process_mutex);
+
+            //el mutex ya se activo en la interrupcion
+            
+            log_info(kernel_logger, "cpu a desbloquear: %d",cpu->ID);
+            sem_post(&cpu->interrupt_done);
+            //}
+
             break;
         default:
             // codigo desconocido ???
@@ -342,17 +388,17 @@ void *recibir_conexiones_cpu_interrupt()
 
 t_CPU *get_cpu_fd(int fd)
 {
-    pthread_mutex_lock(&mutex_lista_cpu);
+    //pthread_mutex_lock(&mutex_lista_cpu);
 
     bool cpu_contains_fd(void *ptr)
     {
         t_CPU *aux_cpu = (t_CPU *)ptr;
         return (*(aux_cpu->dispatch_fd) == fd);
     }
-    // pthread_mutex_lock(&mutex_cpu_list);
+    //pthread_mutex_lock(&mutex_cpu_list);
     t_CPU *aux_cpu = list_find(cpu_list, cpu_contains_fd);
     // pthread_mutex_unlock(&mutex_cpu_list);
-    pthread_mutex_unlock(&mutex_lista_cpu);
+    //pthread_mutex_unlock(&mutex_lista_cpu);
 
     return aux_cpu;
 }
@@ -365,9 +411,9 @@ t_PCB *get_pcb_pid(int pid)
         return (pcb->PID == pid);
     }
 
-    pthread_mutex_lock(&mutex_exec_list);
+    //pthread_mutex_lock(&mutex_exec_list);
     t_PCB *pcb_encontrado = list_find(exec_list, pcb_has_pid);
-    pthread_mutex_unlock(&mutex_exec_list);
+    //pthread_mutex_unlock(&mutex_exec_list);
 
     return pcb_encontrado;
 }

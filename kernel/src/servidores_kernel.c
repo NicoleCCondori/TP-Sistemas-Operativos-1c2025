@@ -223,4 +223,6 @@ void *atender_io(void *arg)
         pthread_create(&hilo_io, NULL, (void *)io_response, arguments);
         pthread_detach(hilo_io);
     }
+
+    return NULL;
 }

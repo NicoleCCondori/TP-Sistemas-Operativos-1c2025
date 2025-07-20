@@ -36,6 +36,7 @@ void cpu_escucha_kernel_dispatch(void *args)
         pthread_mutex_lock(&mutex_cpu);
         interrupt = false;
         interrupt_signal = false;
+        contexto_enviado= false;
         pthread_mutex_unlock(&mutex_cpu);
         // QUEDA PENDIENTE LA MMU
         while (!check_interrupt())
@@ -49,8 +50,12 @@ void cpu_escucha_kernel_dispatch(void *args)
         // if (!contexto_enviado)
         if (interrupt_signal == true)
         {
+            if(!contexto_enviado){
+            send_interrupcion_syscall(fd_kernel_dispatch, PID, PC);
+            }
             ssize_t sended = send(fd_kernel_interrupt, &PC, SIZEOF_UINT32, 0);
             log_warning(cpu_logger, "<%d> Último PC: %d",PID, PC);
+
         }
         // Mando por dispatch el último PCB:
         // ultimo_pcb();

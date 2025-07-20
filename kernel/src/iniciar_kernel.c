@@ -195,7 +195,7 @@ int remaining_time(t_PCB *pcb)
     double ejecutado = temporal_gettime(pcb->exec_time);
     double restante = pcb->prior_estimation - ejecutado;
 
-    return (int)restante;
+    return (int)fmax(0, restante);
 }
 
 bool _mayor_remaining(void *a, void *b)

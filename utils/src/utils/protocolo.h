@@ -12,6 +12,7 @@
 #include <unistd.h> //para error del close
 #include <pthread.h>
 #include <math.h>
+#include <semaphore.h>
 
 #define SIZEOF_UINT64 sizeof(uint64_t)
 #define SIZEOF_UINT32 sizeof(uint32_t)
@@ -105,6 +106,7 @@ typedef struct
     int *interrupt_fd;
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
     bool interrupt;
+    sem_t interrupt_done;
 } t_CPU;
 
 typedef struct
