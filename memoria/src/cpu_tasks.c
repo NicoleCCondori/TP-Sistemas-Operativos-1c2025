@@ -286,7 +286,7 @@ void pedir_pagina_completa(int socket_cpu_mem) {
 
     // Enviar página completa al CPU
     send(socket_cpu_mem, pagina_completa, tamanio_pagina, 0);
-
+    log_info(logger, "Se envio el pedido de pagina completa a cpu");
     // Liberar recursos
     free(pagina_completa);
     eliminar_paquete(paquete);

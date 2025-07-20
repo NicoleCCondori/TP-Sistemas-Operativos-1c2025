@@ -182,7 +182,6 @@ void *atender_cpu(void *arg)
             // sem_post(&signal_ready);
 
             free(io_name);
-            eliminar_paquete(paquete);
             break;
 
         case OP_INIT_PROC:
@@ -214,8 +213,6 @@ void *atender_cpu(void *arg)
 
             // sem_post(&signal_new);
             //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
-
-            eliminar_paquete(paquete);
             break;
 
         case OP_DUMP_MEMORY:
@@ -262,8 +259,6 @@ void *atender_cpu(void *arg)
 
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
-
-            eliminar_paquete(paquete);
             break;
 
         case OP_EXIT:
@@ -318,7 +313,6 @@ void *atender_cpu(void *arg)
             log_info(kernel_logger, "## (%d) - Finaliza el proceso", pid);
 
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
-            eliminar_paquete(paquete);
             break;
         case OP_RESPUESTA_INTERRUPCION:
             log_info(kernel_logger,"ingreso a atender opcode");
@@ -349,6 +343,7 @@ void *atender_cpu(void *arg)
             break;
         }
         // Procesar el motivo: IO, EXIT, etc. -> hacerlo con un switch
+        eliminar_paquete(paquete);
     }
 
     close(*socket_connection);
