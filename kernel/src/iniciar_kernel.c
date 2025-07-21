@@ -208,13 +208,12 @@ bool _mayor_remaining(void *a, void *b)
     return remaining_time((t_PCB *)a) > remaining_time((t_PCB *)b);
 }
 
-t_PCB *max_time_in_exec()
+void *max_time_in_exec(void *a, void *b)
 {
-    if (list_is_empty(exec_list))
-        return NULL;
+    t_PCB *pcb_a = (t_PCB *)a;
+    t_PCB *pcb_b = (t_PCB *)b;
 
-    exec_list = list_sorted(exec_list, _mayor_remaining);
-    return list_get(exec_list, 0); // El primero ahora es el de mayor tiempo restante
+    return remaining_time(pcb_a) >= remaining_time(pcb_b) ? pcb_a : pcb_b;
 }
 
 void exec_pcb(void)
@@ -263,7 +262,7 @@ void exec_pcb(void)
             // Si hay un proceso con menor tiempo de exec.
             else
             {
-                t_PCB *pcb_max_time_exec = max_time_in_exec();
+                t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
                 if (pcb_max_time_exec == NULL)
                 {
                     log_info(kernel_logger, "pcb nulo");

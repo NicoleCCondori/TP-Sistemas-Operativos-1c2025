@@ -92,6 +92,7 @@ void pcb_destroyer(void *ptr)
     {
         temporal_destroy(pcb->MT[i]);
     }
+    temporal_destroy(pcb->exec_time);
 
     if (pcb->file_path != NULL)
         free(pcb->file_path);
