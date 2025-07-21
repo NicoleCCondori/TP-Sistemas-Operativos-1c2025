@@ -26,13 +26,14 @@ int main(int argc, char *argv[])
         switch (recv_handshake(logger, *client_connection))
         {
         case KERNEL:
-            // atender_cliente(log, client_connection, atenderKernel);
-            atender_cliente(client_connection, atenderKernel);
+            pthread_t kernel_thread;
+            pthread_create(&kernel_thread, NULL, atenderKernel, client_connection);
+            pthread_detach(kernel_thread);
             break;
         case CPU_DISPATCH:
-            // atender_cliente(log, client_connection, atenderCpu);
-            log_info(logger, "Se conectó CPU");
-            atender_cliente(client_connection, (void *)atenderCpu);
+            pthread_t cpu_thread;
+            pthread_create(&cpu_thread, NULL, (void*)atenderCpu, client_connection);
+            pthread_detach(cpu_thread);
             break;
         case -1:
             log_info(logger, "Alguien no deseado quizo entrar");

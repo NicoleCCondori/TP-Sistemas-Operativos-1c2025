@@ -2,15 +2,14 @@
 
 void atenderCpu(void *void_args)
 {
-    int *socket_cpu_mem = (int *)void_args; // Unbox the int
-
+    int *socket_cpu_mem = (int *)void_args;
     log_info(logger, "## CPU Conectado - FD del socket: <%d>", *socket_cpu_mem);
 
     uint8_t cod_op;
     while (1)
     {
         recv(*socket_cpu_mem, &cod_op, SIZEOF_UINT8, MSG_WAITALL);
-        //usleep?? para retardo
+        // usleep?? para retardo
         retardo_respuesta();
         switch (cod_op)
         {
@@ -41,22 +40,22 @@ void atenderCpu(void *void_args)
             // recibir pid y numero de pagina para dsp enviarle el marco correspondiente
             get_entradas_nivel(*socket_cpu_mem); //--> aca recibo la cantidad de entradas a los niveles, los calculos los hizo el mmu
             // Buscar el marco 1ro en la memoria -> si no esta entonces en 2)SWAP
-            //Entregarle el marco a cpu
-            //uint32_t marco_a_cpu;
-            //send(*socket_cpu_mem, &marco_a_cpu, SIZEOF_UINT32,0);
-           
+            // Entregarle el marco a cpu
+            // uint32_t marco_a_cpu;
+            // send(*socket_cpu_mem, &marco_a_cpu, SIZEOF_UINT32,0);
+
             break;
         case OP_PEDIR_PAGINA_COMPLETA:
             log_info(logger, "Recibido OP_PEDIR_PAGINA_COMPLETA de CPU");
-            //Lo uso para la cache, esto aparece en el write y read
-            //Me debe pasar la pagina completa asi lo puedo poner en la cache de paginas e ir modificandp de ahi
+            // Lo uso para la cache, esto aparece en el write y read
+            // Me debe pasar la pagina completa asi lo puedo poner en la cache de paginas e ir modificandp de ahi
             pedir_pagina_completa(*socket_cpu_mem);
             break;
         case OP_WRITE_MEM_PAGE:
             log_info(logger, "Recibido OP_WRITE_MEM_PAGE de CPU");
-            escribir_pagina_completa(*socket_cpu_mem);            
+            escribir_pagina_completa(*socket_cpu_mem);
         default:
-            //log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
+            // log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
             break;
         }
     }
@@ -64,6 +63,8 @@ void atenderCpu(void *void_args)
     // Se cierra la conexión con el cpu
     close(*socket_cpu_mem);
     free(socket_cpu_mem);
+    if (void_args != NULL)
+        free(void_args);
 }
 
 void execution_context(int socket)
@@ -91,7 +92,8 @@ void get_instruction(int socket)
     t_paquete *paquete_recv = malloc(sizeof(t_paquete));
     crear_buffer(paquete_recv);
     recv(socket, &paquete_recv->buffer->size, SIZEOF_UINT32, MSG_WAITALL);
-    paquete_recv->buffer->stream = malloc(paquete_recv->buffer->size);
+    int size = paquete_recv->buffer->size;
+    paquete_recv->buffer->stream = malloc(size);
     recv(socket, paquete_recv->buffer->stream, paquete_recv->buffer->size, MSG_WAITALL);
 
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
@@ -108,15 +110,14 @@ void get_instruction(int socket)
     buffer_add_string(buffer_send, instruction);
     buffer_send->offset = 0;
 
-
-    //retardo_respuesta(); //no se accede a mmemoria de usuario se obtiene del pcb
+    // retardo_respuesta(); //no se accede a mmemoria de usuario se obtiene del pcb
 
     enviar_buffer(buffer_send, socket);
 
     buffer_destroy(buffer_send);
     char **args = string_n_split(instruction, 2, " ");
     log_info(logger, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s> <%s>", PID, PC, args[0], args[1]); // log obligatorio
-    // Preguntar si este log está bien, creo que voy a tener que "decodificarlo" primero :[
+    string_array_destroy(args);
 }
 
 void update_context(int socket_cpu_mem)
@@ -149,30 +150,30 @@ void get_entradas_nivel(int socket_cpu_mem)
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
     log_info(logger, "PID recibido: %d", PID);
     uint32_t entradas_nivel[cantidad_niveles];
-    for(uint32_t nivel = 0; nivel < cantidad_niveles; nivel++)
+    for (uint32_t nivel = 0; nivel < cantidad_niveles; nivel++)
     {
         entradas_nivel[nivel] = buffer_read_uint32(paquete_recv->buffer);
-        log_info(logger, "Entrada nivel %d: %d",nivel, entradas_nivel[nivel]);
+        log_info(logger, "Entrada nivel %d: %d", nivel, entradas_nivel[nivel]);
     }
-     eliminar_paquete(paquete_recv);
+    eliminar_paquete(paquete_recv);
 
-    //buscar el marco...
-    t_PCB* pcb = get_PCB(PID);
+    // buscar el marco...
+    t_PCB *pcb = get_PCB(PID);
     pcb->instrucciones_solicitadas++;
-    if(pcb == NULL){
+    if (pcb == NULL)
+    {
         log_error(logger, "PID %d no encontrado.", PID);
         uint32_t marco_invalido = -1;
         send(socket_cpu_mem, &marco_invalido, SIZEOF_UINT32, 0);
-        return;    
+        return;
     }
 
     uint32_t marco = obtener_marco_desde_tabla(pcb, pcb->tabla_raiz, entradas_nivel);
     send(socket_cpu_mem, &marco, SIZEOF_UINT32, 0);
-
 }
 
-
-void write_mem(int socket_cpu_mem){
+void write_mem(int socket_cpu_mem)
+{
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
@@ -186,26 +187,30 @@ void write_mem(int socket_cpu_mem){
     uint32_t longitud;
     char *valor = buffer_read_string(paquete->buffer, &longitud);
 
-    t_PCB* pcb = get_PCB(pid);
+    t_PCB *pcb = get_PCB(pid);
     pcb->instrucciones_solicitadas++;
-    if (direccion_fisica + longitud > tamanio_memoria) {
+    if (direccion_fisica + longitud > tamanio_memoria)
+    {
         log_error(logger, "Escritura fuera de rango: dirección %u, tamaño %u", direccion_fisica, longitud);
-        send(socket_cpu_mem, "ER", 2, 0);  // Error
-    } else {
+        send(socket_cpu_mem, "ER", 2, 0); // Error
+    }
+    else
+    {
         pthread_mutex_lock(&mutex_memoria_usuario);
         pcb->escrituras++;
         retardo_respuesta();
-        memcpy(memoria_usuario + direccion_fisica, valor, longitud);    //escribir
+        memcpy(memoria_usuario + direccion_fisica, valor, longitud); // escribir
         pthread_mutex_unlock(&mutex_memoria_usuario);
         log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
-        send(socket_cpu_mem, "OK", 2, 0);  // OK O SUCCES
+        send(socket_cpu_mem, "OK", 2, 0); // OK O SUCCES
     }
 
     free(valor);
     eliminar_paquete(paquete);
 }
 
-void read_mem(int socket_cpu_mem) {
+void read_mem(int socket_cpu_mem)
+{
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
@@ -217,7 +222,7 @@ void read_mem(int socket_cpu_mem) {
     uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
     uint32_t tamanio = buffer_read_uint32(paquete->buffer);
 
-    t_PCB* pcb = get_PCB(pid);
+    t_PCB *pcb = get_PCB(pid);
     pcb->instrucciones_solicitadas++;
 
     char *valor = malloc(tamanio + 1);
@@ -237,31 +242,33 @@ void read_mem(int socket_cpu_mem) {
     eliminar_paquete(paquete);
 }
 
-
-void pedir_pagina_completa(int socket_cpu_mem) {
+void pedir_pagina_completa(int socket_cpu_mem)
+{
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
     // recibo tamanio y stream del paquete
-    recv(socket_cpu_mem,&paquete->buffer->size, sizeof(uint32_t), MSG_WAITALL);
+    recv(socket_cpu_mem, &paquete->buffer->size, sizeof(uint32_t), MSG_WAITALL);
     paquete->buffer->stream = malloc(paquete->buffer->size);
-    recv(socket_cpu_mem, paquete->buffer->stream,paquete->buffer->size, MSG_WAITALL);
+    recv(socket_cpu_mem, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t dir_fisica_base = buffer_read_uint32(paquete->buffer);
 
-    t_PCB* pcb = get_PCB(pid);
+    t_PCB *pcb = get_PCB(pid);
     pcb->instrucciones_solicitadas++;
 
     // validar que la direccion esta dentro del espacio de memoria usuario(manejar posibles errores y avisar a cpu???)
-    if (dir_fisica_base + tamanio_pagina > cantidad_marcos * tamanio_pagina) {
+    if (dir_fisica_base + tamanio_pagina > cantidad_marcos * tamanio_pagina)
+    {
         log_error(logger, "PID: <%u> - Pedido de página completa con dirección fuera de rango: %u", pid, dir_fisica_base);
         eliminar_paquete(paquete);
         return;
     }
 
-    char* pagina_completa = malloc(tamanio_pagina);
-    if (!pagina_completa) {
+    char *pagina_completa = malloc(tamanio_pagina);
+    if (!pagina_completa)
+    {
         log_error(logger, "PID: <%u> - No se pudo asignar memoria para la página completa", pid);
         eliminar_paquete(paquete);
         return;
@@ -270,18 +277,17 @@ void pedir_pagina_completa(int socket_cpu_mem) {
     pthread_mutex_lock(&mutex_memoria_usuario);
     retardo_respuesta();
     pcb->lecturas++;
-    memcpy(pagina_completa, (char*)memoria_usuario + dir_fisica_base, tamanio_pagina);
+    memcpy(pagina_completa, (char *)memoria_usuario + dir_fisica_base, tamanio_pagina);
     pthread_mutex_unlock(&mutex_memoria_usuario);
-    
 
-    //char* pagina_con_terminador = malloc(tamanio_pagina + 1);
-    //memcpy(pagina_con_terminador, pagina_completa, tamanio_pagina);
-    //pagina_con_terminador[tamanio_pagina] = '\0';
+    // char* pagina_con_terminador = malloc(tamanio_pagina + 1);
+    // memcpy(pagina_con_terminador, pagina_completa, tamanio_pagina);
+    // pagina_con_terminador[tamanio_pagina] = '\0';
 
-    //creo que el problema del seg fault es porque memoria al enviarle basura de contenido, cpu no se da cuenta hasta que tiene que desalojar la pagina(write_mem) 
-    //ver el contenido que le manda memoria a cpu 
-    //log_info(logger, "El contenido de la pagina a enviar es %s ", pagina_con_terminador);
-    // Loguear lectura en espacio de usuario con el formato pedido
+    // creo que el problema del seg fault es porque memoria al enviarle basura de contenido, cpu no se da cuenta hasta que tiene que desalojar la pagina(write_mem)
+    // ver el contenido que le manda memoria a cpu
+    // log_info(logger, "El contenido de la pagina a enviar es %s ", pagina_con_terminador);
+    //  Loguear lectura en espacio de usuario con el formato pedido
     log_info(logger, "## PID: <%u> - Lectura - Dir. Física: <%u> - Tamaño: <%u>", pid, dir_fisica_base, tamanio_pagina);
 
     // Enviar página completa al CPU
@@ -292,8 +298,8 @@ void pedir_pagina_completa(int socket_cpu_mem) {
     eliminar_paquete(paquete);
 }
 
-
-void escribir_pagina_completa(int socket_cpu_mem){
+void escribir_pagina_completa(int socket_cpu_mem)
+{
     t_paquete *paquete = malloc(sizeof(t_paquete));
     crear_buffer(paquete);
 
@@ -304,19 +310,19 @@ void escribir_pagina_completa(int socket_cpu_mem){
     uint32_t pid = buffer_read_uint32(paquete->buffer);
     uint32_t direccion_fisica = buffer_read_uint32(paquete->buffer);
 
-    char *valor= malloc(tamanio_pagina);
-    buffer_read(paquete->buffer, valor,tamanio_pagina);
+    char *valor = malloc(tamanio_pagina);
+    buffer_read(paquete->buffer, valor, tamanio_pagina);
 
-    t_PCB* pcb = get_PCB(pid);
+    t_PCB *pcb = get_PCB(pid);
     pcb->instrucciones_solicitadas++;
     pthread_mutex_lock(&mutex_memoria_usuario);
     pcb->escrituras++;
     retardo_respuesta();
-    memcpy(memoria_usuario + direccion_fisica, valor, tamanio_pagina);    //escribir
+    memcpy(memoria_usuario + direccion_fisica, valor, tamanio_pagina); // escribir
     pthread_mutex_unlock(&mutex_memoria_usuario);
     log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio_pagina);
-    send(socket_cpu_mem, "OK", 2, 0);  // OK O SUCCES
+    send(socket_cpu_mem, "OK", 2, 0); // OK O SUCCES
 
     free(valor);
     eliminar_paquete(paquete);
-}    
+}

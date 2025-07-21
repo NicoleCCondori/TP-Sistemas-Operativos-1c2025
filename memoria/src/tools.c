@@ -52,7 +52,7 @@ void load_list_instructions(t_list *list_instructions, const char *name)
         strcpy(buffer_add, buffer);
         list_add(list_instructions, buffer_add);
     }
-
+    free(full_path);
     fclose(pseudocodigo);
 }
 
