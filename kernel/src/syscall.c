@@ -272,5 +272,6 @@ void destruir_pcb(t_PCB *pcb)
         temporal_destroy(pcb->MT[i]);
     }
     pthread_mutex_destroy(&(pcb->process_mutex));
+    list_remove_element(procesos_cargados, pcb);
     free(pcb);
 }
