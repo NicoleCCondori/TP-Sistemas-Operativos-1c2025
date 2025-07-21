@@ -67,4 +67,6 @@ void conectar_kernel_interrupt(uint8_t id);
 
 void retardo_cache();
 
+void liberar_cpu();
+
 #endif
