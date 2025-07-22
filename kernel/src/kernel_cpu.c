@@ -1,4 +1,5 @@
 #include "kernel_cpu.h"
+t_PCB* pcb_objetivo = -1;
 
 t_CPU *get_free_cpu()
 {
@@ -23,6 +24,11 @@ void assign_cpu(t_PCB *PCB, t_CPU *CPU)
     exec(PCB);
 }
 
+bool _misma_pid(void* elem) {
+    t_PCB* pcb_lista = (t_PCB*) elem;
+    return pcb_lista->PID == pcb_objetivo->PID;  // `pcb` es el que querés sacar
+}
+
 void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
 {
     int *fd_ = pcb_max_time_exec->exec_info.interrupt_fd;
@@ -31,27 +37,14 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
 
     pthread_mutex_lock(&mutex_lista_cpu);
     t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
-    CPU->interrupt = true;
+    CPU->pid_siguiente= pcb->PID;
+    pcb_objetivo = pcb;
+    t_PCB *eliminado = list_remove_by_condition(ready_list, _misma_pid);
     pthread_mutex_unlock(&mutex_lista_cpu);
 
     send(*fd_, &flag, SIZEOF_UINT8, 0);                                    // Mando la interrupción.
-    ssize_t received = recv(*fd_, &latest_pc, SIZEOF_UINT32, MSG_WAITALL); // Recibe el último PC
-    log_error(kernel_logger, "EL ÚLTIMO PC DE <%d> FUE %d", pcb->PID, latest_pc);
-    //ESPERO A QUE SE ATIENDA LA INSTRUCCION
-    log_info(kernel_logger, "cpu a bloquear: %d",CPU->ID);
-
-    sem_wait(&CPU->interrupt_done);
-    //list_remove_element(exec_list, pcb_max_time_exec);
-    pcb_max_time_exec->PC = latest_pc;
-    pcb_max_time_exec->exec_info.ID = -1;
-    pcb_max_time_exec->exec_info.dispatch_fd = 0;
-    pcb_max_time_exec->exec_info.interrupt_fd = 0;
-    log_error(kernel_logger, "Proceso %d suspende proceso %d", pcb->PID, pcb_max_time_exec->PID);
-    assign_cpu(pcb, CPU);
-    //exec(pcb);
-    list_add(exec_list, pcb);
-    //list_add(ready_list, pcb_max_time_exec);
-    //metrics_update(pcb_max_time_exec, pcb_max_time_exec->status,READY);
+    log_trace(kernel_logger, "EL PROCESO <%d> MANDA INTERRUPCION", pcb->PID);
+    
 }
 
 void assign_free_cpu(t_PCB *pcb)
@@ -149,39 +142,29 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&pcb->process_mutex);
 
             // 2. Lo sacás de exec_list
-            
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
 
             pthread_mutex_lock(&mutex_lista_cpu);
-            if (!cpu->interrupt)
-            {
+            cpu->pid_actual = -1;
+            if(cpu->pid_siguiente !=-1){
+                t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
+                list_add(ready_list, pcb_int);
+                cpu->pid_siguiente = -1;
+            }
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
-                pthread_mutex_lock(&mutex_exec_list);
-                list_remove_element(exec_list, pcb);
-                pthread_mutex_unlock(&mutex_exec_list);
-
-                log_info(kernel_logger,"CPU son interrupcion doy los signal");
-
-                cpu->pid_actual = -1;
-                // sem_post(&signal_cpu_available);
-                if (short_algorythm == SRT)
-                {
-                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
-                }
-                else
-                {
-                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
-                }
+            // sem_post(&signal_cpu_available);
+            if (short_algorythm == SRT)
+{
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
             {
-                list_remove_element(exec_list, pcb);
-
-                log_info(kernel_logger,"CPU sin interrupcion salto los signal");
-
-                sem_post(&cpu->interrupt_done);
-                //(void)0;
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            
 
             // sem_post(&signal_ready);
 
@@ -199,10 +182,9 @@ void *atender_cpu(void *arg)
             // char *path_absoluto = armar_ruta_pseudocodigo(file_name);
             // log_info(kernel_logger, "RECIBIDO -> path:%s - size:%d", file_name, size);
             pcb = init_process(file_name, size);
+            
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
-            pthread_mutex_unlock(&mutex_new_list);
-
             if (strcmp(ALGORITMO_LARGO_PLAZO, "FIFO") == 0)
             {
                 if (list_size(new_list) == 1)
@@ -214,12 +196,12 @@ void *atender_cpu(void *arg)
             {
                 sem_post(&signal_new); // PMCP: siempre
             }
-
+            pthread_mutex_unlock(&mutex_new_list);
 
             uint8_t res = SUCCESS;
             send(*socket_connection, &res, sizeof(uint8_t), 0);
+            
             free(file_name);
-
             // sem_post(&signal_new);
             //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
             break;
@@ -238,35 +220,28 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&pcb->process_mutex);
 
             // 2. Lo sacás de exec_list
-            
-            
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
             pthread_mutex_lock(&mutex_lista_cpu);
-            if(!cpu->interrupt)
+            cpu->pid_actual = -1;
+            if(cpu->pid_siguiente !=-1){
+                t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
+                list_add(ready_list, pcb_int);
+                cpu->pid_siguiente = -1;
+            }
+
+            pthread_mutex_unlock(&mutex_lista_cpu);
+
+            if (short_algorythm == SRT)
             {
-                pthread_mutex_lock(&mutex_exec_list);
-                list_remove_element(exec_list, pcb);
-                pthread_mutex_unlock(&mutex_exec_list);
-
-                cpu->pid_actual = -1;
-
-            // sem_post(&signal_cpu_available);
-                if (short_algorythm == SRT)
-                {
-                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
-                }
-                else
-                {
-                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
-                }
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
             {
-                list_remove_element(exec_list, pcb);
-
-                sem_post(&cpu->interrupt_done);
-                //(void) 0;
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_lista_cpu);
 
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
@@ -285,42 +260,29 @@ void *atender_cpu(void *arg)
             //metrics_update(pcb, EXEC, EXIT);
             //pthread_mutex_unlock(&pcb->process_mutex);
 
-           
+            pthread_mutex_lock(&mutex_exec_list);
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
             pthread_mutex_lock(&mutex_lista_cpu);
+            cpu->pid_actual = -1;
+            if(cpu->pid_siguiente != -1){
+                t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
+                list_add(ready_list, pcb_int);
+                cpu->pid_siguiente = -1;
+            }
 
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
-            if(!cpu->interrupt)
+            if (short_algorythm == SRT)
             {
-                pthread_mutex_lock(&mutex_exec_list);
-                list_remove_element(exec_list, pcb);
-                pthread_mutex_unlock(&mutex_exec_list);
-
-            // 2. Lo sacás de exec_list
-                log_info(kernel_logger,"CPU son interrupcion doy los signal");
-
-                cpu->pid_actual = -1;
-
-                if (short_algorythm == SRT)
-                {
-                    sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
-                }
-                else
-                {
-                    sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
-                }
+                sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
             {
-                list_remove_element(exec_list, pcb);
-
-                log_info(kernel_logger,"CPU con interrupcion salto signal");
-
-                sem_post(&cpu->interrupt_done);
-
-                //(void) 0;
+                sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_lista_cpu);
-
+            
             // sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
 
             finalizar_proceso(pcb);
@@ -338,19 +300,44 @@ void *atender_cpu(void *arg)
 
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
-
-            cpu = get_cpu_fd(*socket_connection);
-            //if(!cpu->interrupt){
+            
             pthread_mutex_lock(&pcb->process_mutex);
             metrics_update(pcb, EXEC, READY);
-            list_remove_element(exec_list, pcb);
-            list_add(ready_list, pcb);
             pthread_mutex_unlock(&pcb->process_mutex);
+
+            cpu = get_cpu_fd(*socket_connection);
+
+            t_PCB *pcb_a_ejecutar=get_pcb_pid(cpu->pid_siguiente);
+
+            pthread_mutex_lock(&mutex_ready_list);
+            log_trace(kernel_logger,"PROCESO ELEGIDO POR INTERRUPCION: %d", pcb_a_ejecutar->PID);
+            
+            pthread_mutex_lock(&mutex_exec_list);
+            list_add(exec_list, pcb_a_ejecutar);
+
+            pthread_mutex_lock(&mutex_lista_cpu);
+            pcb_a_ejecutar->exec_info.dispatch_fd = cpu->dispatch_fd;
+            pcb_a_ejecutar->exec_info.interrupt_fd = cpu->interrupt_fd;
+            pcb_a_ejecutar->exec_info.ID = cpu->ID;
+            cpu->pid_actual = pcb_a_ejecutar->PID;
+            cpu->pid_siguiente = -1;
+            pthread_mutex_unlock(&mutex_lista_cpu);
+
+            exec(pcb_a_ejecutar);
+
+            list_remove_element(exec_list, pcb);
+            pthread_mutex_unlock(&mutex_exec_list);
+
+            list_add(ready_list, pcb);
+            pthread_mutex_unlock(&mutex_ready_list);
+
+            
+
 
             //el mutex ya se activo en la interrupcion
             
-            log_info(kernel_logger, "cpu a desbloquear: %d",cpu->ID);
-            sem_post(&cpu->interrupt_done);
+            //log_info(kernel_logger, "cpu a desbloquear: %d",cpu->ID);
+            //sem_post(&cpu->interrupt_done);
             //}
 
             break;

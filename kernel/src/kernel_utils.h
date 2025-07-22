@@ -23,6 +23,7 @@
 #include "kernel_cpu.h"
 #include "servidores_kernel.h"
 #include "syscall.h"
+#include "iniciar_kernel.h"
 
 extern char *statuses[CANT_ESTADOS];
 

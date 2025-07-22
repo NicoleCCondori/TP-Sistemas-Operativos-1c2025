@@ -23,7 +23,7 @@ void cpu_escucha_kernel_interrupt(void *args)
 
         pthread_mutex_lock(&mutex_cpu);
         interrupt = true;
-        interrupt_signal = true;
+        //interrupt_signal = true;
         pthread_mutex_unlock(&mutex_cpu);
     }
     // al salir deberia cerrar la conexion de dispatch???

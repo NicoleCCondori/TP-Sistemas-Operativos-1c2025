@@ -14,4 +14,7 @@ t_CPU *get_cpu_fd(int fd);
 t_PCB *get_pcb_pid(int pid);
 t_CPU *get_free_cpu();
 
+extern t_PCB* pcb_objetivo;
+
+
 #endif

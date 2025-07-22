@@ -107,6 +107,7 @@ typedef struct
     int pid_actual; // Si está ejecutando un proceso o está libre (-1)
     bool interrupt;
     sem_t interrupt_done;
+    int pid_siguiente;
 } t_CPU;
 
 typedef struct

@@ -24,6 +24,7 @@ bool _lesser_size(void *a, void *b);
 bool _shortest_job(void *a, void *b);
 t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list);
 t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo();
+bool _shortest_job(void *a, void *b);
 
 
 #endif
