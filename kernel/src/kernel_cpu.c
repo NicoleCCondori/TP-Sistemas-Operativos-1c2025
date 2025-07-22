@@ -413,7 +413,7 @@ t_PCB *get_pcb_pid(int pid)
     }
 
     //pthread_mutex_lock(&mutex_exec_list);
-    t_PCB *pcb_encontrado = list_find(exec_list, pcb_has_pid);
+    t_PCB *pcb_encontrado = list_find(procesos_cargados, pcb_has_pid);
     //pthread_mutex_unlock(&mutex_exec_list);
 
     return pcb_encontrado;
