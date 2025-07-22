@@ -149,13 +149,16 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&pcb->process_mutex);
 
             // 2. Lo sacás de exec_list
-            pthread_mutex_lock(&mutex_exec_list);
-            list_remove_element(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
+            
 
             pthread_mutex_lock(&mutex_lista_cpu);
             if (!cpu->interrupt)
             {
+
+                pthread_mutex_lock(&mutex_exec_list);
+                list_remove_element(exec_list, pcb);
+                pthread_mutex_unlock(&mutex_exec_list);
+
                 log_info(kernel_logger,"CPU son interrupcion doy los signal");
 
                 cpu->pid_actual = -1;
@@ -171,6 +174,8 @@ void *atender_cpu(void *arg)
             }
             else
             {
+                list_remove_element(exec_list, pcb);
+
                 log_info(kernel_logger,"CPU sin interrupcion salto los signal");
 
                 sem_post(&cpu->interrupt_done);
@@ -233,14 +238,14 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&pcb->process_mutex);
 
             // 2. Lo sacás de exec_list
-            pthread_mutex_lock(&mutex_exec_list);
-            list_remove_element(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
+            
             
             pthread_mutex_lock(&mutex_lista_cpu);
             if(!cpu->interrupt)
             {
-                
+                pthread_mutex_lock(&mutex_exec_list);
+                list_remove_element(exec_list, pcb);
+                pthread_mutex_unlock(&mutex_exec_list);
 
                 cpu->pid_actual = -1;
 
@@ -256,6 +261,8 @@ void *atender_cpu(void *arg)
             }
             else
             {
+                list_remove_element(exec_list, pcb);
+
                 sem_post(&cpu->interrupt_done);
                 //(void) 0;
             }
@@ -278,15 +285,16 @@ void *atender_cpu(void *arg)
             //metrics_update(pcb, EXEC, EXIT);
             //pthread_mutex_unlock(&pcb->process_mutex);
 
-            pthread_mutex_lock(&mutex_exec_list);
-            list_remove_element(exec_list, pcb);
-            pthread_mutex_unlock(&mutex_exec_list);
-
+           
             pthread_mutex_lock(&mutex_lista_cpu);
 
 
             if(!cpu->interrupt)
             {
+                pthread_mutex_lock(&mutex_exec_list);
+                list_remove_element(exec_list, pcb);
+                pthread_mutex_unlock(&mutex_exec_list);
+
             // 2. Lo sacás de exec_list
                 log_info(kernel_logger,"CPU son interrupcion doy los signal");
 
@@ -303,7 +311,9 @@ void *atender_cpu(void *arg)
             }
             else
             {
-                    log_info(kernel_logger,"CPU con interrupcion salto signal");
+                list_remove_element(exec_list, pcb);
+
+                log_info(kernel_logger,"CPU con interrupcion salto signal");
 
                 sem_post(&cpu->interrupt_done);
 
