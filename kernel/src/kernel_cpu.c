@@ -156,7 +156,8 @@ void *atender_cpu(void *arg)
             pthread_mutex_lock(&mutex_lista_cpu);
             if (!cpu->interrupt)
             {
-                
+                log_info(kernel_logger,"CPU son interrupcion doy los signal");
+
                 cpu->pid_actual = -1;
                 // sem_post(&signal_cpu_available);
                 if (short_algorythm == SRT)
@@ -170,6 +171,8 @@ void *atender_cpu(void *arg)
             }
             else
             {
+                log_info(kernel_logger,"CPU sin interrupcion salto los signal");
+
                 sem_post(&cpu->interrupt_done);
                 //(void)0;
             }
@@ -193,6 +196,7 @@ void *atender_cpu(void *arg)
             pcb = init_process(file_name, size);
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
+            pthread_mutex_unlock(&mutex_new_list);
 
             if (strcmp(ALGORITMO_LARGO_PLAZO, "FIFO") == 0)
             {
@@ -206,7 +210,6 @@ void *atender_cpu(void *arg)
                 sem_post(&signal_new); // PMCP: siempre
             }
 
-            pthread_mutex_unlock(&mutex_new_list);
 
             uint8_t res = SUCCESS;
             send(*socket_connection, &res, sizeof(uint8_t), 0);
@@ -270,9 +273,9 @@ void *atender_cpu(void *arg)
 
             cpu = get_cpu_fd(*socket_connection);
 
-            pthread_mutex_lock(&pcb->process_mutex);
-            metrics_update(pcb, EXEC, EXIT);
-            pthread_mutex_unlock(&pcb->process_mutex);
+            //pthread_mutex_lock(&pcb->process_mutex);
+            //metrics_update(pcb, EXEC, EXIT);
+            //pthread_mutex_unlock(&pcb->process_mutex);
 
             pthread_mutex_lock(&mutex_exec_list);
             list_remove_element(exec_list, pcb);
@@ -284,7 +287,7 @@ void *atender_cpu(void *arg)
             if(!cpu->interrupt)
             {
             // 2. Lo sacás de exec_list
-                
+                log_info(kernel_logger,"CPU son interrupcion doy los signal");
 
                 cpu->pid_actual = -1;
 
@@ -299,6 +302,8 @@ void *atender_cpu(void *arg)
             }
             else
             {
+                    log_info(kernel_logger,"CPU con interrupcion salto signal");
+
                 sem_post(&cpu->interrupt_done);
 
                 //(void) 0;

@@ -119,7 +119,6 @@ void io_response(void *args)
     t_PCB *pcb = arguments->pcb;
     IO_t *io = arguments->io_t;
     dispositivo_io_t *io_module = arguments->dispositivo_io;
-    free(arguments); // REVISAR ESTO!!!
 
     t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 2);
     uint32_t pid = pcb->PID;
@@ -168,8 +167,10 @@ void io_response(void *args)
         else
         {
             metrics_update(pcb, pcb->status, READY);
-
+            log_info(kernel_logger, "Termina IO en estado bloqueado");
             pthread_mutex_lock(&mutex_ready_list);
+            log_info(kernel_logger, "Sumo proceso PID %d a cola ready", pcb->PID);
+
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
 
@@ -198,6 +199,8 @@ void io_response(void *args)
     // pthread_mutex_unlock(&pcb->process_mutex);
 
     buffer_destroy(buffer);
+    free(arguments); // REVISAR ESTO!!!
+
 }
 
 void *atender_io(void *arg)

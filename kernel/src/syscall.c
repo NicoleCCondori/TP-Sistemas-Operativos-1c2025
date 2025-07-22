@@ -105,7 +105,7 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     pthread_mutex_unlock(&io_module->mutex_cola);
 
     sem_post(&io_module->signal_in_queue);
-    pthread_detach(blocked_counting);
+    //pthread_detach(blocked_counting);
     
 }
 
@@ -160,7 +160,7 @@ void finalizar_proceso(t_PCB *pcb)
 
 void dump_memory(t_PCB* pcb){
 
-    pthread_mutex_lock(&pcb->process_mutex);
+    //pthread_mutex_lock(&pcb->process_mutex);
     //metrics_update(pcb, EXEC, BLOCKED);
 
     // Crear y guardar el hilo que va a contar el tiempo bloqueado
@@ -168,7 +168,7 @@ void dump_memory(t_PCB* pcb){
     pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
     pcb->IO_counting_thread = blocked_counting;
 
-    pthread_mutex_unlock(&pcb->process_mutex);
+    //pthread_mutex_unlock(&pcb->process_mutex);
     //sem_post(&signal_ready);
 
     int socket_memoria = 0;
@@ -213,6 +213,8 @@ void dump_memory(t_PCB* pcb){
         if(pcb->status == BLOCKED){
             
             metrics_update(pcb, BLOCKED, READY);
+            pthread_mutex_unlock(&pcb->process_mutex);
+
             pthread_mutex_lock(&mutex_ready_list);
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
@@ -221,6 +223,7 @@ void dump_memory(t_PCB* pcb){
         }else if (pcb->status ==SUSP_BLOCKED){
 
             metrics_update(pcb, SUSP_BLOCKED, SUSP_READY);
+            pthread_mutex_unlock(&pcb->process_mutex);
 
             pthread_mutex_lock(&mutex_suspended_list);
             list_add(suspended_list, pcb);
@@ -229,8 +232,10 @@ void dump_memory(t_PCB* pcb){
             sem_post(&signal_ready_suspend);
         }else {
             log_warning(kernel_logger, "Dump finalizado pero el estado del proceso <%d> no era BLOQUEADO ni SUSP_BLOCKED", pcb->PID);
+            pthread_mutex_unlock(&pcb->process_mutex);
+
         }
-        pthread_mutex_unlock(&pcb->process_mutex);
+        //pthread_mutex_unlock(&pcb->process_mutex);
 
     }
     else
