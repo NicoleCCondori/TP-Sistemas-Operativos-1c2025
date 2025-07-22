@@ -142,9 +142,6 @@ void io_response(void *args)
     if (bytes_recbidos > 0)
     {   
         pthread_mutex_lock(&pcb->process_mutex);
-        pthread_cancel(pcb->IO_counting_thread);
-        pthread_join(pcb->IO_counting_thread, NULL); // Espera limpieza
-
         pthread_mutex_lock(&io_module->mutex_cola);
 
         queue_push(io_module->cola_IO_dispositivos, io); // Vuelve a estar disponible el IO
@@ -187,9 +184,7 @@ void io_response(void *args)
         pthread_cancel(pcb->IO_counting_thread);
         pthread_join(pcb->IO_counting_thread, NULL);
         pthread_mutex_unlock(&pcb->process_mutex);
-        // se corta la conexion ==> envio el proceso a exit - Falta implementar
         log_error(kernel_logger, "Perdida de conexion");
-        //metrics_update(pcb, pcb->status, EXIT);
         finalizar_proceso(pcb);
         // cerrar el socket del IO y eliminar IO
         manejar_desconexion_io(io_module, io);
