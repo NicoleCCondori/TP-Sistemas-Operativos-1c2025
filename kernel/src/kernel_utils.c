@@ -44,6 +44,7 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
             new_cpu->interrupt = false;
             sem_init(&new_cpu->interrupt_done, 0, 0);
+            new_cpu->pid_siguiente=-1;
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
             // pthread_mutex_lock(&mutex_process_list);
             pthread_mutex_lock(&mutex_lista_cpu);
