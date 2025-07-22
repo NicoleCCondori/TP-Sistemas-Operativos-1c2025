@@ -41,13 +41,18 @@ void iniciar_lists()
 
 void iniciar_logger()
 {
-    kernel_logger = levantar_log(getcwd(NULL, 0), "kernel", config_get_string_value(kernel_config, "LOG_LEVEL"));
+    char *cwd = getcwd(NULL, 0);
+    kernel_logger = levantar_log(cwd, "kernel", config_get_string_value(kernel_config, "LOG_LEVEL"));
+
+    free(cwd);
 }
 
 void iniciar_configs(char *nombre_config)
 {
-    kernel_config = levantar_config(getcwd(NULL, 0), nombre_config);
+    char *cwd = getcwd(NULL, 0);
 
+    kernel_config = levantar_config(cwd, nombre_config);
+    free(cwd);
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_DISPATCH");
@@ -180,18 +185,18 @@ t_PCB *max_time_in_exec()
 */
 int remaining_time(t_PCB *pcb)
 {
-  /*  double estimacion_total;
+    /*  double estimacion_total;
 
-    if (pcb->ME[EXEC] == 0)
-    {
-        estimacion_total = ESTIMACION_INICIAL;
-    }
-    else
-    {
-        //estimacion_total = ALFA * pcb->last_exec_time + (1.0 - ALFA) * pcb->prior_estimation;
-        estimacion_total = pcb->prior_estimation;
-    }
-*/
+      if (pcb->ME[EXEC] == 0)
+      {
+          estimacion_total = ESTIMACION_INICIAL;
+      }
+      else
+      {
+          //estimacion_total = ALFA * pcb->last_exec_time + (1.0 - ALFA) * pcb->prior_estimation;
+          estimacion_total = pcb->prior_estimation;
+      }
+  */
     double ejecutado = temporal_gettime(pcb->exec_time);
     double restante = pcb->prior_estimation - ejecutado;
 
@@ -203,13 +208,12 @@ bool _mayor_remaining(void *a, void *b)
     return remaining_time((t_PCB *)a) > remaining_time((t_PCB *)b);
 }
 
-t_PCB *max_time_in_exec()
+void *max_time_in_exec(void *a, void *b)
 {
-    if (list_is_empty(exec_list))
-        return NULL;
+    t_PCB *pcb_a = (t_PCB *)a;
+    t_PCB *pcb_b = (t_PCB *)b;
 
-    exec_list = list_sorted(exec_list, _mayor_remaining);
-    return list_get(exec_list, 0); // El primero ahora es el de mayor tiempo restante
+    return remaining_time(pcb_a) >= remaining_time(pcb_b) ? pcb_a : pcb_b;
 }
 
 void exec_pcb(void)
@@ -221,7 +225,7 @@ void exec_pcb(void)
         switch (short_algorythm)
         {
         case SRT:
-            log_info(kernel_logger,"Hubo replanif.");
+            log_info(kernel_logger, "Hubo replanif.");
 
             pthread_mutex_lock(&mutex_ready_list);
             if (list_is_empty(ready_list))
@@ -240,7 +244,7 @@ void exec_pcb(void)
 
             if (cpu_libre != NULL) // Si hay una CPU libre lo asigno de una
             {
-                log_info(kernel_logger,"Hubo replanif.");
+                log_info(kernel_logger, "Hubo replanif.");
 
                 pthread_mutex_lock(&mutex_lista_cpu);
 
@@ -258,15 +262,16 @@ void exec_pcb(void)
             // Si hay un proceso con menor tiempo de exec.
             else
             {
-                t_PCB *pcb_max_time_exec = max_time_in_exec();
-                if(pcb_max_time_exec == NULL){
-                        log_info(kernel_logger,"pcb nulo");
+                t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
+                if (pcb_max_time_exec == NULL)
+                {
+                    log_info(kernel_logger, "pcb nulo");
                 }
-             
-                log_info(kernel_logger,"PCB EN CPU: %d", pcb_max_time_exec->PID);
-                
-                //log_info(kernel_logger,"proc1: %d - proc2: %d", pcb->PID, pcb_max_time_exec->PID);
-                log_info(kernel_logger,"estimacion max:%d - estimacion nuevo: %d",remaining_time(pcb_max_time_exec), pcb->prior_estimation);
+
+                log_info(kernel_logger, "PCB EN CPU: %d", pcb_max_time_exec->PID);
+
+                // log_info(kernel_logger,"proc1: %d - proc2: %d", pcb->PID, pcb_max_time_exec->PID);
+                log_info(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), pcb->prior_estimation);
                 if (remaining_time(pcb_max_time_exec) > pcb->prior_estimation)
                 {
 
@@ -299,7 +304,7 @@ void exec_pcb(void)
 
             assign_free_cpu(pcb);
 
-            //log_warning(kernel_logger, "cpu libre asignada: %d  A  proceso:%d", pcb->exec_info.ID, pcb->PID);
+            // log_warning(kernel_logger, "cpu libre asignada: %d  A  proceso:%d", pcb->exec_info.ID, pcb->PID);
 
             exec(pcb);
             pthread_mutex_lock(&mutex_exec_list);
@@ -308,6 +313,14 @@ void exec_pcb(void)
             break;
         }
     }
+}
+
+void *_min_size_(void *a, void *b)
+{
+    t_PCB *pcb_a = (t_PCB *)a;
+    t_PCB *pcb_b = (t_PCB *)b;
+
+    return pcb_a->size <= pcb_b->size ? pcb_a : pcb_b;
 }
 
 bool _lesser_size(void *a, void *b)
@@ -323,9 +336,8 @@ bool _shortest_job(void *a, void *b)
     t_PCB *pcb_a = (t_PCB *)a;
     t_PCB *pcb_b = (t_PCB *)b;
 
-    //return estimate(pcb_a) < estimate(pcb_b);
+    // return estimate(pcb_a) < estimate(pcb_b);
     return pcb_a->prior_estimation < pcb_b->prior_estimation;
-
 }
 
 t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list)
@@ -337,8 +349,11 @@ t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list)
         pcb = list_remove(*state_list, 0);
         break;
     case PMCP:
-        *state_list = list_sorted(*state_list, _lesser_size);
+        /* *state_list = list_sorted(*state_list, _lesser_size);
         pcb = list_remove(*state_list, 0);
+ */
+        pcb = list_get_minimum(*state_list, _min_size_);
+        list_remove_element(*state_list, pcb);
         break;
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo de largo plazo");

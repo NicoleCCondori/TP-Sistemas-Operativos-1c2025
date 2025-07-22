@@ -21,9 +21,10 @@ char* dump_path = NULL;
 
 void init_globals(char* nombre_config){
 
-    
-    config = levantar_config(getcwd(NULL,0), nombre_config);
-    logger = levantar_log(getcwd(NULL,0), "memoria", config_get_string_value(config,"LOG_LEVEL"));
+    char *cwd = getcwd(NULL,0);
+    config = levantar_config(cwd, nombre_config);
+    logger = levantar_log(cwd, "memoria", config_get_string_value(config,"LOG_LEVEL"));
+    free(cwd);
     process_list = list_create();
 
     tamanio_memoria = config_get_int_value(config, "TAM_MEMORIA");

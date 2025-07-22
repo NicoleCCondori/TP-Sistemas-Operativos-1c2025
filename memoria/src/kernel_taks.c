@@ -57,8 +57,10 @@ void *atenderKernel(void *void_args)
 
     // Se cierra la conexión con el kernel
     close(*socket_kernel_mem);
-    free(void_args);
-
+    if (socket_kernel_mem != NULL)
+        free(socket_kernel_mem);
+    if (void_args != NULL)
+        free(void_args);
     return NULL;
 }
 
@@ -210,19 +212,21 @@ void suspender_proceso(int socket_kernel_mem)
     pcb_to_suspend->instrucciones_solicitadas++;
     uint8_t res = SUCCESS;
 
-    if(pcb_to_suspend->size > 0){
-        if(pcb_to_suspend->valido){
+    if (pcb_to_suspend->size > 0)
+    {
+        if (pcb_to_suspend->valido)
+        {
 
             mover_proceso_a_swap(pcb_to_suspend);
-
-
-        }else{
+        }
+        else
+        {
             log_debug(logger, "El proceso de PID <%d> ya se encuentra en swap.", pid);
             res = FAILURE;
         }
     }
 
-    send(socket_kernel_mem, &res, SIZEOF_UINT8 , 0);
+    send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
 }
 
 void desuspender_proc(int socket_kernel_mem)
@@ -247,39 +251,42 @@ void desuspender_proc(int socket_kernel_mem)
         return;
     }
 
-    if(pcb->size>0){
-    if(!pcb->valido){
-
-        pthread_mutex_lock(&mutex_bitmap_marcos);
-        int libres = contar_marcos_libres();
-        if (libres < pcb->cant_pag)
+    if (pcb->size > 0)
+    {
+        if (!pcb->valido)
         {
-            log_warning(logger, "PID <%u>: No hay marcos libres suficientes para desuspender (%d disponibles, %d requeridos)", pid, libres, pcb->cant_pag);
-            send(socket_kernel_mem, &res, sizeof(int), 0);
-            pthread_mutex_unlock(&mutex_bitmap_marcos);
-            return;
-        }
-        pthread_mutex_lock(&mutex_swapfile);
-        pthread_mutex_lock(&mutex_memoria_usuario);
-        desuspender_proceso(pcb);
-        pthread_mutex_unlock(&mutex_memoria_usuario);
-        pthread_mutex_unlock(&mutex_swapfile);
-        pthread_mutex_unlock(&mutex_bitmap_marcos);
 
-        pcb->valido = true;
-        log_info(logger, "PID <%u>: Proceso desuspendido correctamente", pid);
-        res = SUCCESS;
-        send(socket_kernel_mem, &res, sizeof(int), 0);
+            pthread_mutex_lock(&mutex_bitmap_marcos);
+            int libres = contar_marcos_libres();
+            if (libres < pcb->cant_pag)
+            {
+                log_warning(logger, "PID <%u>: No hay marcos libres suficientes para desuspender (%d disponibles, %d requeridos)", pid, libres, pcb->cant_pag);
+                send(socket_kernel_mem, &res, sizeof(int), 0);
+                pthread_mutex_unlock(&mutex_bitmap_marcos);
+                return;
+            }
+            pthread_mutex_lock(&mutex_swapfile);
+            pthread_mutex_lock(&mutex_memoria_usuario);
+            desuspender_proceso(pcb);
+            pthread_mutex_unlock(&mutex_memoria_usuario);
+            pthread_mutex_unlock(&mutex_swapfile);
+            pthread_mutex_unlock(&mutex_bitmap_marcos);
+
+            pcb->valido = true;
+            log_info(logger, "PID <%u>: Proceso desuspendido correctamente", pid);
+            res = SUCCESS;
+            send(socket_kernel_mem, &res, sizeof(int), 0);
+        }
+        else
+        {
+            log_debug(logger, "El proceso de PID <%d> ya se encuentra en memoria principal.", pid);
+            send(socket_kernel_mem, &res, sizeof(int), 0);
+        }
     }
     else
     {
-        log_debug(logger, "El proceso de PID <%d> ya se encuentra en memoria principal.", pid);
-        send(socket_kernel_mem, &res, sizeof(int), 0);
-    }
-    }else{
         res = SUCCESS;
         send(socket_kernel_mem, &res, sizeof(int), 0);
-
     }
 }
 

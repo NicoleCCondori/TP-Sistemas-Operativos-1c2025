@@ -42,7 +42,7 @@ void *recibir_conexiones_cpu_dispatch()
             new_cpu->ID = id;
             new_cpu->dispatch_fd = client_connection;
             new_cpu->pid_actual = -1; // La CPU se marca como disponible.
-            new_cpu->interrupt=false;
+            new_cpu->interrupt = false;
             sem_init(&new_cpu->interrupt_done, 0, 0);
             log_debug(kernel_logger, "CPU RECIBIDA CON ID <%d>", id);
             // pthread_mutex_lock(&mutex_process_list);
@@ -93,8 +93,6 @@ t_PCB *init_process(char *path, int size)
     return new_pcb;
 }
 
-
-
 t_CPU *get_cpu(int ID)
 {
     bool cpu_contains(void *ptr)
@@ -110,7 +108,7 @@ t_CPU *get_cpu(int ID)
     return aux_cpu;
 }
 
-//modifico para contemplar la suspension de procesos(son instrucciones distintas en memoria)
+// modifico para contemplar la suspension de procesos(son instrucciones distintas en memoria)
 void init_pcb_memory(t_PCB *new_pcb)
 {
     int socket_cliente = 0;
@@ -121,9 +119,10 @@ void init_pcb_memory(t_PCB *new_pcb)
     }
 
     t_paquete *paquete_send;
-    t_buffer *buffer_send; 
-    if(new_pcb->status == NEW){
-        log_info(kernel_logger, "pcb a enviar a memoria -> PID:%d - size:%d - path:%s", new_pcb->PID,new_pcb->size,new_pcb->file_path);
+    t_buffer *buffer_send;
+    if (new_pcb->status == NEW)
+    {
+        log_info(kernel_logger, "pcb a enviar a memoria -> PID:%d - size:%d - path:%s", new_pcb->PID, new_pcb->size, new_pcb->file_path);
 
         char *file_path = new_pcb->file_path;
         log_debug(kernel_logger, "EL SOCKET CON MEMORIA ES: <%d>", socket_cliente);
@@ -133,24 +132,29 @@ void init_pcb_memory(t_PCB *new_pcb)
         buffer_add_uint32(buffer_send, (uint32_t)new_pcb->size);
         buffer_add_string(buffer_send, file_path);
         buffer_send->offset = 0;
-    }else if(new_pcb->status ==SUSP_READY){
+    }
+    else if (new_pcb->status == SUSP_READY)
+    {
         paquete_send = crear_paquete(OP_DESUSPENDER_PROC);
         buffer_send = buffer_create(SIZEOF_UINT32);
         buffer_add_uint32(buffer_send, (uint32_t)new_pcb->PID);
         buffer_send->offset = 0;
-    }else{
+    }
+    else
+    {
         log_error(kernel_logger, "Estado inválido en init_pcb_memory");
         close(socket_cliente);
         return;
     }
 
+    free(paquete_send->buffer);
     paquete_send->buffer = buffer_send;
-    
-    //enviar_paquete(paquete_send, socket_cliente);
+
+    // enviar_paquete(paquete_send, socket_cliente);
     send(socket_cliente, &(paquete_send->op_code), sizeof(uint8_t), 0);
     send(socket_cliente, &(paquete_send->buffer->size), sizeof(uint32_t), 0);
     send(socket_cliente, paquete_send->buffer->stream, paquete_send->buffer->size, 0);
-    
+
     eliminar_paquete(paquete_send);
 
     // Se espera la respuesta positiva de memoria para poder mandarlo a la cola de READY.
@@ -164,14 +168,15 @@ void init_pcb_memory(t_PCB *new_pcb)
         pthread_mutex_unlock(&mutex_ready_list);
         metrics_update(new_pcb, new_pcb->status, READY);
         sem_post(&signal_ready);
-        
-        if (list_size(suspended_list) == 0 && list_size(new_list) > 0){
+
+        if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
+        {
             sem_post(&signal_new);
         }
-        //sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
-        // Enviar el proceso a la cola READY.
-        //logueo metricas
-        //free(new_pcb->file_path);
+        // sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
+        //  Enviar el proceso a la cola READY.
+        // logueo metricas
+        // free(new_pcb->file_path);
     }
     else
     {
@@ -179,9 +184,9 @@ void init_pcb_memory(t_PCB *new_pcb)
         switch (new_pcb->status)
         {
         case NEW:
-            log_info(kernel_logger,"fallo al iniciar, incorporo a ready");    
+            log_info(kernel_logger, "fallo al iniciar, incorporo a ready");
             list_add_in_index(new_list, 0, new_pcb);
-            log_info(kernel_logger,"Elementos en ready: %d", list_size(new_list));    
+            log_info(kernel_logger, "Elementos en ready: %d", list_size(new_list));
 
             break;
         case SUSP_READY:
@@ -191,7 +196,6 @@ void init_pcb_memory(t_PCB *new_pcb)
             break;
         }
         log_trace(kernel_logger, "Proceso PID %d no aceptado por Memoria. Reintentará más tarde desde su cola original.", new_pcb->PID);
-
     }
     close(socket_cliente);
 }
@@ -214,30 +218,29 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
         pcb->ME[NOW]++;
         temporal_resume(pcb->MT[NOW]);
     }
-    if (NOW == EXEC) {
+    if (NOW == EXEC)
+    {
         temporal_resume(pcb->exec_time);
     }
-
 
     log_info(kernel_logger, "## (<%d>) Pasa del estado <%s> al estado <%s>", pcb->PID, statuses[THEN], statuses[NOW]);
 }
 
-
 int estimate(t_PCB *pcb)
-{    
+{
     double estimacion = ESTIMACION_INICIAL;
     // Falta la primera estimación en el enunciado
     int cant_exec = pcb->ME[EXEC];
     if (cant_exec > 0)
     {
-        estimacion = ALFA * pcb->last_exec_time +(1.0 - ALFA) * pcb->prior_estimation;
-        //return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
-        return (int) estimacion;
+        estimacion = ALFA * pcb->last_exec_time + (1.0 - ALFA) * pcb->prior_estimation;
+        // return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
+        return (int)estimacion;
     }
-   
+
     if (cant_exec == 0)
     {
-        return (int) estimacion;
+        return (int)estimacion;
     }
     // Nunca tendría que llegar acá, pero para que saque el warning...
     return 0;
@@ -269,10 +272,10 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
     close(io->socket_fd);
     pthread_mutex_lock(&io_module->mutex_cant);
     io_module->cant--;
-    //int queda_vacio = (io_module->cant==0);
+    // int queda_vacio = (io_module->cant==0);
     pthread_mutex_unlock(&io_module->mutex_cant);
-    
-    if (io_module->cant==0)
+
+    if (io_module->cant == 0)
     {
         pthread_mutex_lock(&mutex_lista_ios);
         dictionary_remove(io_dict, io->nombre);
@@ -284,11 +287,11 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
         {
             t_PCB *pcb_en_cola = queue_pop(io_module->cola_bloqueados);
             if (pcb_en_cola != NULL)
-            {   
+            {
                 pthread_cancel(pcb_en_cola->IO_counting_thread);
                 pthread_join(pcb_en_cola->IO_counting_thread, NULL);
 
-                //metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
+                // metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
                 finalizar_proceso(pcb_en_cola);
             }
         }

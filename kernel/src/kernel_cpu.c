@@ -213,6 +213,7 @@ void *atender_cpu(void *arg)
 
             uint8_t res = SUCCESS;
             send(*socket_connection, &res, sizeof(uint8_t), 0);
+            free(file_name);
 
             // sem_post(&signal_new);
             //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))

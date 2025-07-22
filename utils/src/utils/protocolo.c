@@ -67,12 +67,13 @@ void crear_buffer(t_paquete *paquete)
     paquete->buffer->stream = NULL;
 }
 
-void eliminar_buffer(t_buffer *buffer){
-	free(buffer->stream);
-	free(buffer);
+void eliminar_buffer(t_buffer *buffer)
+{
+    if (buffer->stream != NULL)
+        free(buffer->stream);
+    if (buffer != NULL)
+        free(buffer);
 };
-
-
 
 void enviar_buffer(t_buffer *buffer, int socket_cliente)
 {
@@ -102,27 +103,32 @@ void buffer_recv(int socket_connection, t_buffer *buffer_recv)
     recv(socket_connection, buffer_recv->stream, buffer_recv->size, MSG_WAITALL);
 }
 
-t_buffer *recibir_buffer(int unSocket) {
-    t_buffer* buffer = malloc(sizeof(t_buffer));
-    if (buffer == NULL) {
+t_buffer *recibir_buffer(int unSocket)
+{
+    t_buffer *buffer = malloc(sizeof(t_buffer));
+    if (buffer == NULL)
+    {
         perror("Error al asignar memoria para t_buffer");
         return NULL;
     }
 
-    if (recv(unSocket, &(buffer->size), sizeof(int), MSG_WAITALL) <= 0) {
+    if (recv(unSocket, &(buffer->size), sizeof(int), MSG_WAITALL) <= 0)
+    {
         perror("Error al recibir el tamaño del buffer");
         free(buffer);
         return NULL;
     }
 
     buffer->stream = malloc(buffer->size);
-    if (buffer->stream == NULL) {
+    if (buffer->stream == NULL)
+    {
         perror("Error al asignar memoria para el stream del buffer");
         free(buffer);
         return NULL;
     }
 
-    if (recv(unSocket, buffer->stream, buffer->size, MSG_WAITALL) <= 0) {
+    if (recv(unSocket, buffer->stream, buffer->size, MSG_WAITALL) <= 0)
+    {
         perror("Error al recibir el stream del buffer");
         free(buffer->stream);
         free(buffer);
@@ -156,7 +162,6 @@ void buffer_add_uint8(t_buffer *buffer, uint8_t data)
 {
     buffer_add(buffer, &data, sizeof(uint8_t));
 }
-
 
 // Agrega string al buffer con un uint32_t adelante indicando su longitud
 void buffer_add_string(t_buffer *buffer, char *string)
@@ -199,7 +204,6 @@ char *buffer_read_string(t_buffer *buffer, uint32_t *length)
     return string;
 }
 
-
 //---------PAQUETE
 
 void *serializar_paquete(t_paquete *paquete, int bytes)
@@ -225,15 +229,18 @@ t_paquete *crear_paquete(int codigo) // CREA BUFFER
     return paquete;
 }
 
-t_paquete* recibir_paquete(int unSocket) {
-    t_paquete* paquete = malloc(sizeof(t_paquete));
-    if (paquete == NULL) {
+t_paquete *recibir_paquete(int unSocket)
+{
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    if (paquete == NULL)
+    {
         perror("Error al asignar memoria para t_paquete");
         return NULL;
     }
 
     paquete->buffer = recibir_buffer(unSocket);
-    if (paquete->buffer == NULL) {
+    if (paquete->buffer == NULL)
+    {
         free(paquete);
         return NULL;
     }
@@ -244,20 +251,20 @@ t_paquete* recibir_paquete(int unSocket) {
 
 void enviar_paquete(t_paquete *paquete, int socket_cliente)
 {
-    //int bytes = paquete->buffer->size + 2 * sizeof(int);
+    // int bytes = paquete->buffer->size + 2 * sizeof(int);
     int bytes = paquete->buffer->size + sizeof(uint8_t) + sizeof(uint32_t);
 
     void *a_enviar = serializar_paquete(paquete, bytes);
 
     int bytes_enviados = send(socket_cliente, a_enviar, bytes, 0);
 
-    if(bytes_enviados < 0) {
-			close(socket_cliente);
-	   		printf("El cliente cerró la conexión.\n");
-	}
+    if (bytes_enviados < 0)
+    {
+        close(socket_cliente);
+        printf("El cliente cerró la conexión.\n");
+    }
     free(a_enviar);
 }
-
 
 void eliminar_paquete(t_paquete *paquete)
 {
@@ -275,202 +282,202 @@ void eliminar_paquete(t_paquete *paquete)
     }
 }
 
-void agregar_int_a_paquete(t_paquete* paquete, int valor)
+void agregar_int_a_paquete(t_paquete *paquete, int valor)
 {
-	paquete->buffer->size += sizeof(int);
-	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size); //Agranda el tamanio del stream
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &valor, sizeof(int));
-	paquete->buffer->offset += sizeof(int); 
+    paquete->buffer->size += sizeof(int);
+    paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size); // Agranda el tamanio del stream
+    memcpy(paquete->buffer->stream + paquete->buffer->offset, &valor, sizeof(int));
+    paquete->buffer->offset += sizeof(int);
 }
-void agregar_uint8_a_paquete(t_paquete* paquete, uint8_t valor)
+void agregar_uint8_a_paquete(t_paquete *paquete, uint8_t valor)
 {
-	paquete->buffer->size += sizeof(uint8_t);
-	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size); //Agranda el tamanio del stream
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &valor, sizeof(uint8_t));
-	paquete->buffer->offset += sizeof(uint8_t); 
+    paquete->buffer->size += sizeof(uint8_t);
+    paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size); // Agranda el tamanio del stream
+    memcpy(paquete->buffer->stream + paquete->buffer->offset, &valor, sizeof(uint8_t));
+    paquete->buffer->offset += sizeof(uint8_t);
 }
-void agregar_uint32_a_paquete(t_paquete* paquete, uint32_t valor)
+void agregar_uint32_a_paquete(t_paquete *paquete, uint32_t valor)
 {
-	paquete->buffer->size += sizeof(uint32_t);
-	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size); //Agranda el tamanio del stream
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &valor, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t); 
+    paquete->buffer->size += sizeof(uint32_t);
+    paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size); // Agranda el tamanio del stream
+    memcpy(paquete->buffer->stream + paquete->buffer->offset, &valor, sizeof(uint32_t));
+    paquete->buffer->offset += sizeof(uint32_t);
 }
-void agregar_string_a_paquete(t_paquete* paquete, char* string) 
-{	
-	int tamanio_string = strlen(string) + 1;
-	paquete->buffer->size += sizeof(int);
-	paquete->buffer->size += sizeof(char)*tamanio_string;
-	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size);
-	
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &tamanio_string, sizeof(int));
-	memcpy(paquete->buffer->stream + paquete->buffer->offset + sizeof(int), string, sizeof(char)*tamanio_string);	
-	paquete->buffer->offset += sizeof(int);
-	paquete->buffer->offset += sizeof(char) * tamanio_string; 
+void agregar_string_a_paquete(t_paquete *paquete, char *string)
+{
+    int tamanio_string = strlen(string) + 1;
+    paquete->buffer->size += sizeof(int);
+    paquete->buffer->size += sizeof(char) * tamanio_string;
+    paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size);
+
+    memcpy(paquete->buffer->stream + paquete->buffer->offset, &tamanio_string, sizeof(int));
+    memcpy(paquete->buffer->stream + paquete->buffer->offset + sizeof(int), string, sizeof(char) * tamanio_string);
+    paquete->buffer->offset += sizeof(int);
+    paquete->buffer->offset += sizeof(char) * tamanio_string;
 }
 
-void agregar_void_a_paquete(t_paquete* paquete, void* bytes_agregar, int cant_bytes){
+void agregar_void_a_paquete(t_paquete *paquete, void *bytes_agregar, int cant_bytes)
+{
 
-	paquete->buffer->size += cant_bytes;
-	paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size);
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, bytes_agregar, cant_bytes);
-	paquete->buffer->offset += cant_bytes;
-	
+    paquete->buffer->size += cant_bytes;
+    paquete->buffer->stream = realloc(paquete->buffer->stream, paquete->buffer->size);
+    memcpy(paquete->buffer->stream + paquete->buffer->offset, bytes_agregar, cant_bytes);
+    paquete->buffer->offset += cant_bytes;
 }
-
 
 ////////////////////SERIALIZACION///////////////////////////////
 
-void enviar_mensaje(void* mensaje, int socket_cliente)
+void enviar_mensaje(void *mensaje, int socket_cliente)
 {
-	int tamanio = sizeof(mensaje);
-	void* a_enviar = malloc(tamanio);
-	memcpy(a_enviar, mensaje, tamanio);
-	send(socket_cliente, a_enviar, tamanio, 0);
-	free(a_enviar);
+    int tamanio = sizeof(mensaje);
+    void *a_enviar = malloc(tamanio);
+    memcpy(a_enviar, mensaje, tamanio);
+    send(socket_cliente, a_enviar, tamanio, 0);
+    free(a_enviar);
 }
 
 void enviar_bool_mensaje(bool mensaje, int socket_cliente)
 {
-	int tamanio = sizeof(bool);
-	void* a_enviar = malloc(tamanio);
-	memcpy(a_enviar, &mensaje, tamanio);
-	send(socket_cliente, a_enviar, tamanio, 0);
-	free(a_enviar);
+    int tamanio = sizeof(bool);
+    void *a_enviar = malloc(tamanio);
+    memcpy(a_enviar, &mensaje, tamanio);
+    send(socket_cliente, a_enviar, tamanio, 0);
+    free(a_enviar);
 }
 
 void enviar_int_mensaje(int mensaje, int socket_cliente)
 {
-	int tamanio = sizeof(int);
-	void* a_enviar = malloc(tamanio);
-	memcpy(a_enviar, &mensaje, tamanio);
-	send(socket_cliente, a_enviar, tamanio, 0);
-	free(a_enviar);
+    int tamanio = sizeof(int);
+    void *a_enviar = malloc(tamanio);
+    memcpy(a_enviar, &mensaje, tamanio);
+    send(socket_cliente, a_enviar, tamanio, 0);
+    free(a_enviar);
 }
 
-void enviar_mensaje_string(char* mensaje, int socket_cliente)
+void enviar_mensaje_string(char *mensaje, int socket_cliente)
 {
-	int tamanio = strlen(mensaje)+1;
-	void* a_enviar = malloc(tamanio + sizeof(int)); 
-	memcpy(a_enviar, &tamanio, sizeof(int));  
-	memcpy(a_enviar + sizeof(int), mensaje, tamanio); 
-	send(socket_cliente, a_enviar, tamanio + sizeof(int), 0);
-	free(a_enviar);
+    int tamanio = strlen(mensaje) + 1;
+    void *a_enviar = malloc(tamanio + sizeof(int));
+    memcpy(a_enviar, &tamanio, sizeof(int));
+    memcpy(a_enviar + sizeof(int), mensaje, tamanio);
+    send(socket_cliente, a_enviar, tamanio + sizeof(int), 0);
+    free(a_enviar);
 }
 
 void enviar_opcode(op_codigo_t op_code_a_enviar, int socket_cliente)
 {
-	int tamanio = sizeof(op_codigo_t);
-	void* a_enviar = malloc(tamanio);
-	memcpy(a_enviar, &op_code_a_enviar, tamanio);
-	send(socket_cliente, a_enviar, tamanio, 0);
-	free(a_enviar);
+    int tamanio = sizeof(op_codigo_t);
+    void *a_enviar = malloc(tamanio);
+    memcpy(a_enviar, &op_code_a_enviar, tamanio);
+    send(socket_cliente, a_enviar, tamanio, 0);
+    free(a_enviar);
 }
 
 ////////////////////DESERIALIZACION////////////////////////////
 
-void* recibir_mensaje(int socket_cliente)
-{	
-	int tamanio_mensaje;
-	recv(socket_cliente, &tamanio_mensaje, sizeof(int), MSG_WAITALL);
-	void* mensaje = malloc(tamanio_mensaje);
-	recv(socket_cliente, mensaje, tamanio_mensaje, MSG_WAITALL);
-	return mensaje;
+void *recibir_mensaje(int socket_cliente)
+{
+    int tamanio_mensaje;
+    recv(socket_cliente, &tamanio_mensaje, sizeof(int), MSG_WAITALL);
+    void *mensaje = malloc(tamanio_mensaje);
+    recv(socket_cliente, mensaje, tamanio_mensaje, MSG_WAITALL);
+    return mensaje;
 }
 
 bool recibir_bool_mensaje(int socket_cliente)
-{	
-	bool mensaje;
-	recv(socket_cliente, &mensaje, sizeof(bool), MSG_WAITALL);
-	return mensaje;
+{
+    bool mensaje;
+    recv(socket_cliente, &mensaje, sizeof(bool), MSG_WAITALL);
+    return mensaje;
 }
 
 int recibir_int_mensaje(int socket_cliente)
-{	
-	int mensaje;
-	recv(socket_cliente, &mensaje, sizeof(int), MSG_WAITALL);
-	return mensaje;
-}
-
-char* recibir_mensaje_string(int socket_cliente)
-{	
-	int tamanio;
-	recv(socket_cliente, &tamanio, sizeof(int), MSG_WAITALL);  
-	char* mensaje = malloc(tamanio);
-	recv(socket_cliente, mensaje, tamanio, MSG_WAITALL);
-
-	return mensaje;
-}
-
-op_codigo_t recibir_operacion(int socket_cliente) 
 {
-	op_codigo_t cod_op;
-	int bytesRecibidos = recv(socket_cliente, &cod_op, sizeof(op_codigo_t), MSG_WAITALL);
-	if(bytesRecibidos > 0) {
-	    if(bytesRecibidos != sizeof(int)) {
-	        printf("Recibidos %d bytes, esperaba %zu bytes\n", bytesRecibidos, sizeof(int));
-	    }
-	    return cod_op;
-	} else if (bytesRecibidos == 0) {
-		printf("El cliente cerró la conexión.\n");
-		close(socket_cliente);
-		return -1;
-	} else {
-		printf("Error al recibir el codigo de operacion\n");
-		close(socket_cliente);
-		return -2;
-	}
+    int mensaje;
+    recv(socket_cliente, &mensaje, sizeof(int), MSG_WAITALL);
+    return mensaje;
 }
 
-
-
-int leer_int_del_buffer(t_buffer* buffer) 
-{	
-	int valor;
-	int tamanio = sizeof(int);
-	memcpy(&valor, buffer->stream + buffer->offset, tamanio);
-	buffer->offset += tamanio;
-	return valor;
-}
-uint8_t leer_uint_8_del_buffer(t_buffer* buffer) 
-{	
-	int valor;
-	int tamanio = sizeof(uint8_t);
-	memcpy(&valor, buffer->stream + buffer->offset, tamanio);
-	buffer->offset += tamanio;
-	return valor;
-}
-uint32_t leer_uint_32_del_buffer(t_buffer* buffer) 
-{	
-	int valor;
-	int tamanio = sizeof(uint32_t);
-	memcpy(&valor, buffer->stream + buffer->offset, tamanio);
-	buffer->offset += tamanio;
-	return valor;
-}
-
-char* leer_string_del_buffer(t_buffer* buffer) 
+char *recibir_mensaje_string(int socket_cliente)
 {
-	int tamanio_string;
-	 tamanio_string=leer_int_del_buffer(buffer);
+    int tamanio;
+    recv(socket_cliente, &tamanio, sizeof(int), MSG_WAITALL);
+    char *mensaje = malloc(tamanio);
+    recv(socket_cliente, mensaje, tamanio, MSG_WAITALL);
 
-	char *string = malloc(tamanio_string);
-	
-	memcpy(string, buffer->stream + buffer->offset, tamanio_string); 
-	buffer->offset += (strlen(string)+1);//tamanio_string;
-
-	return string;
+    return mensaje;
 }
 
-void* leer_void_del_buffer(t_buffer* buffer,int tamanio) 
+op_codigo_t recibir_operacion(int socket_cliente)
 {
-	void* bytes_leidos = malloc(tamanio);
-	
-	memcpy(bytes_leidos, buffer->stream + buffer->offset, tamanio); 
-	buffer->offset += (tamanio); //tamanio_void;
-
-	return bytes_leidos;
+    op_codigo_t cod_op;
+    int bytesRecibidos = recv(socket_cliente, &cod_op, sizeof(op_codigo_t), MSG_WAITALL);
+    if (bytesRecibidos > 0)
+    {
+        if (bytesRecibidos != sizeof(int))
+        {
+            printf("Recibidos %d bytes, esperaba %zu bytes\n", bytesRecibidos, sizeof(int));
+        }
+        return cod_op;
+    }
+    else if (bytesRecibidos == 0)
+    {
+        printf("El cliente cerró la conexión.\n");
+        close(socket_cliente);
+        return -1;
+    }
+    else
+    {
+        printf("Error al recibir el codigo de operacion\n");
+        close(socket_cliente);
+        return -2;
+    }
 }
 
+int leer_int_del_buffer(t_buffer *buffer)
+{
+    int valor;
+    int tamanio = sizeof(int);
+    memcpy(&valor, buffer->stream + buffer->offset, tamanio);
+    buffer->offset += tamanio;
+    return valor;
+}
+uint8_t leer_uint_8_del_buffer(t_buffer *buffer)
+{
+    int valor;
+    int tamanio = sizeof(uint8_t);
+    memcpy(&valor, buffer->stream + buffer->offset, tamanio);
+    buffer->offset += tamanio;
+    return valor;
+}
+uint32_t leer_uint_32_del_buffer(t_buffer *buffer)
+{
+    int valor;
+    int tamanio = sizeof(uint32_t);
+    memcpy(&valor, buffer->stream + buffer->offset, tamanio);
+    buffer->offset += tamanio;
+    return valor;
+}
 
+char *leer_string_del_buffer(t_buffer *buffer)
+{
+    int tamanio_string;
+    tamanio_string = leer_int_del_buffer(buffer);
 
+    char *string = malloc(tamanio_string);
+
+    memcpy(string, buffer->stream + buffer->offset, tamanio_string);
+    buffer->offset += (strlen(string) + 1); // tamanio_string;
+
+    return string;
+}
+
+void *leer_void_del_buffer(t_buffer *buffer, int tamanio)
+{
+    void *bytes_leidos = malloc(tamanio);
+
+    memcpy(bytes_leidos, buffer->stream + buffer->offset, tamanio);
+    buffer->offset += (tamanio); // tamanio_void;
+
+    return bytes_leidos;
+}

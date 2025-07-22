@@ -193,10 +193,27 @@ void dict_memory_inst()
 
     alg_cache_term = dictionary_create();
     dictionary_put(alg_cache_term, "CLOCK", (int *)CLOCK);
-    dictionary_put(alg_cache_term, "CLOCK_M", (int *)CLOCK_M);
+    dictionary_put(alg_cache_term, "CLOCK-M", (int *)CLOCK_M);
 }
 
 void retardo_cache()
 {
     usleep((useconds_t)config_get_int_value(cpu_config, "RETARDO_CACHE") * 1000);
+}
+
+void liberar_cpu()
+{
+    log_destroy(cpu_logger);
+
+    config_destroy(cpu_config);
+    config_destroy(memoria_config);
+
+    dictionary_destroy(dict);
+    dictionary_destroy(alg_sustitucion_term);
+    dictionary_destroy(alg_cache_term);
+
+    pthread_mutex_destroy(&mutex_cpu);
+
+    list_destroy(tlb_list);
+    list_destroy(cache_list);
 }

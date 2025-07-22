@@ -53,13 +53,13 @@ void liberar_memoria()
     // liberar CPUs
     // pthread_mutex_destroy(&mutex_lista_cpu);
     list_destroy_and_destroy_elements(cpu_list, cpu_destroyer);
-    //list_destroy_and_destroy_elements(cpu_list, pcb_destroyer);
+   // list_destroy_and_destroy_elements(procesos_cargados, pcb_destroyer);
 
     config_destroy(kernel_config);
     log_destroy(kernel_logger);
 
     // list_destroy(cpu_list);
-    list_destroy(procesos_cargados);
+    // list_destroy(procesos_cargados);
     list_destroy(dispositivos_ios_conectados);
     list_destroy(new_list);
     list_destroy(ready_list);
@@ -76,14 +76,24 @@ void cpu_destroyer(void *ptr)
     t_CPU *cpu = (t_CPU *)ptr;
     close(*cpu->dispatch_fd);
     close(*cpu->interrupt_fd);
-    free(cpu->dispatch_fd);
-    free(cpu->interrupt_fd);
-    free(cpu);
+    if (cpu->dispatch_fd != NULL)
+        free(cpu->dispatch_fd);
+    if (cpu->interrupt_fd != NULL)
+        free(cpu->interrupt_fd);
+    if (cpu != NULL)
+        free(cpu);
 }
 
 void pcb_destroyer(void *ptr)
 {
     t_PCB *pcb = (t_PCB *)pcb;
+
+    for (int i = 0; i < CANT_ESTADOS; i++)
+    {
+        temporal_destroy(pcb->MT[i]);
+    }
+    temporal_destroy(pcb->exec_time);
+
     if (pcb->file_path != NULL)
         free(pcb->file_path);
     if (pcb != NULL)

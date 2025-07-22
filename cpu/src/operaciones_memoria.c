@@ -26,6 +26,7 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
     //  Serializar PID y PC
 
     t_paquete *paquete_send_inst = crear_paquete(OP_GET_INSTRUCTION);
+    free(paquete_send_inst->buffer);
     t_buffer *buffer_send_inst = buffer_create(SIZEOF_UINT32 * 2);
     buffer_add_uint32(buffer_send_inst, PID);
     buffer_add_uint32(buffer_send_inst, PC);
@@ -33,6 +34,7 @@ char *recv_instruction(int socket_cliente, uint32_t PID, uint32_t PC)
     paquete_send_inst->buffer = buffer_send_inst;
     enviar_paquete(paquete_send_inst, socket_cliente);
     eliminar_paquete(paquete_send_inst);
+    eliminar_buffer(buffer_send_inst);
 
     // esperar los datos de memoria
     t_buffer *buffer_r;

@@ -26,5 +26,6 @@ int main(int argc, char *argv[])
     conectar_kernel_interrupt(identificador);
 
     readline("> ");
+    liberar_cpu();
     return 0;
 }

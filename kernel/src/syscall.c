@@ -42,9 +42,6 @@ void *counting_blocked_time(void *args)
 {
     t_PCB *pcb = (t_PCB *)args;
 
-    pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, NULL);
-    pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED, NULL);
-
     usleep(TIEMPO_SUSPENSION*1000);
 
     pthread_testcancel();
@@ -90,7 +87,6 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
 
     pthread_mutex_lock(&pcb->process_mutex);
 
-    //metrics_update(pcb, EXEC, BLOCKED);
     pcb->tiempo_bloqueado = time;
 
     // Crear y guardar el hilo que va a contar el tiempo bloqueado
@@ -276,6 +272,8 @@ void destruir_pcb(t_PCB *pcb)
     {
         temporal_destroy(pcb->MT[i]);
     }
+    temporal_destroy(pcb->exec_time);
     pthread_mutex_destroy(&(pcb->process_mutex));
+    list_remove_element(procesos_cargados, pcb);
     free(pcb);
 }
