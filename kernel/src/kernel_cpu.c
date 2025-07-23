@@ -1,5 +1,5 @@
 #include "kernel_cpu.h"
-t_PCB* pcb_objetivo = -1;
+t_PCB* pcb_objetivo = NULL;
 
 t_CPU *get_free_cpu()
 {

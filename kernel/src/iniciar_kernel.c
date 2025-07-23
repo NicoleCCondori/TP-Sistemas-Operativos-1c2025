@@ -75,6 +75,7 @@ void iniciar_semaforos()
     pthread_mutex_init(&mutex_ready_list, NULL);
     pthread_mutex_init(&mutex_suspended_list, NULL);
     pthread_mutex_init(&mutex_exec_list, NULL);
+    pthread_mutex_init(&mutex_procesos_cargados, NULL);
     pthread_cond_init(&comenzar_planificador, NULL);
     sem_init(&signal_ready, 0, 0);
     sem_init(&signal_new, 0, 0);

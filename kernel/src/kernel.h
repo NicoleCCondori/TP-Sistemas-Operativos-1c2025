@@ -56,6 +56,7 @@ pthread_mutex_t mutex_ready_list;
 pthread_mutex_t mutex_suspended_list;
 pthread_mutex_t mutex_exec_list;
 pthread_mutex_t mutex_planificador;
+pthread_mutex_t mutex_procesos_cargados;
 pthread_cond_t comenzar_planificador;
 
 

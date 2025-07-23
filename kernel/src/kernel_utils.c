@@ -70,7 +70,9 @@ t_PCB *init_process(char *path, int size)
     new_pcb->file_path = strdup(path);
     new_pcb->size = size;
     new_pcb->PC = 0;
+    pthread_mutex_lock(&mutex_procesos_cargados);
     new_pcb->PID = list_size(procesos_cargados);
+    pthread_mutex_unlock(&mutex_procesos_cargados);
     log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
     pthread_mutex_init(&new_pcb->process_mutex, NULL);
 
