@@ -146,9 +146,9 @@ void io_response(void *args)
         queue_push(io_module->cola_IO_dispositivos, io); // Vuelve a estar disponible el IO
         pthread_mutex_unlock(&io_module->mutex_cola);
         sem_post(&io_module->signal_free_IO);
-        // pthread_cancel(pcb->IO_counting_thread);
-        // pthread_join(pcb->IO_counting_thread, NULL);  // Asegura limpieza y evita carrera
-
+        pthread_cancel(pcb->IO_counting_thread);
+        pthread_join(pcb->IO_counting_thread, NULL);  // Asegura limpieza y evita carrera
+        
         log_info(kernel_logger, "Respuesta de IO para PID <%d> con estado actual <%s>", pcb->PID, statuses[pcb->status]);
 
         if (pcb->status == SUSP_BLOCKED)

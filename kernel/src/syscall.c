@@ -13,13 +13,12 @@ void suspend_process(uint32_t PID)
     buffer_add_uint32(buffer_send, PID);
     buffer_send->offset = 0;
     paquete_send->buffer = buffer_send;
-    send(socket_cliente,&(paquete_send->op_code),sizeof(uint8_t),0);
-    send(socket_cliente,&(paquete_send->buffer->size),sizeof(uint32_t),0);
-    send(socket_cliente,paquete_send->buffer->stream,paquete_send->buffer->size,0);
-    
+    send(socket_cliente, &(paquete_send->op_code), sizeof(uint8_t), 0);
+    send(socket_cliente, &(paquete_send->buffer->size), sizeof(uint32_t), 0);
+    send(socket_cliente, paquete_send->buffer->stream, paquete_send->buffer->size, 0);
 
     uint8_t res = SUCCESS;
-    
+
     recv(socket_cliente, &res, SIZEOF_UINT8, MSG_WAITALL);
 
     if (res == SUCCESS)
@@ -42,11 +41,12 @@ void *counting_blocked_time(void *args)
 {
     t_PCB *pcb = (t_PCB *)args;
 
-    usleep(TIEMPO_SUSPENSION*1000);
+    usleep(TIEMPO_SUSPENSION * 1000);
+    int old_state;
 
-    pthread_testcancel();
+    pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old_state);
     pthread_mutex_lock(&pcb->process_mutex);
-    
+
     if (pcb->status == BLOCKED)
     {
         // El proceso sigue bloqueado, por lo que hay que pasarlo a SUSP/BLOCKED
@@ -54,11 +54,12 @@ void *counting_blocked_time(void *args)
         suspend_process(pcb->PID);
     }
 
-    if (pcb->status != BLOCKED) {
+    if (pcb->status != BLOCKED)
+    {
         log_debug(kernel_logger, "Timer expiró pero el proceso <%d> ya no está en BLOCKED.", pcb->PID);
     }
     pthread_mutex_unlock(&pcb->process_mutex);
-
+    pthread_setcancelstate(old_state, NULL);
     return NULL;
 }
 
@@ -101,12 +102,11 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     pthread_mutex_unlock(&io_module->mutex_cola);
 
     sem_post(&io_module->signal_in_queue);
-    //pthread_detach(blocked_counting);
-    
+    // pthread_detach(blocked_counting);
 }
 
 void finalizar_proceso(t_PCB *pcb)
-{                         
+{
 
     int socket_memoria = connect_to_memory();
     if (socket_memoria == -1)
@@ -115,61 +115,62 @@ void finalizar_proceso(t_PCB *pcb)
         abort(); // o manejar de otro modo si querés evitar abort
     }
 
-
     t_paquete *paquete = crear_paquete(OP_FINALIZAR_PROC);
     t_buffer *buffer = buffer_create(SIZEOF_UINT32);
     free(paquete->buffer);
     buffer_add_uint32(buffer, pcb->PID);
     buffer->offset = 0;
-    paquete->buffer = buffer;  
-    //enviar_paquete(paquete, socket_memoria);
+    paquete->buffer = buffer;
+    // enviar_paquete(paquete, socket_memoria);
     send(socket_memoria, &(paquete->op_code), sizeof(uint8_t), 0);
     send(socket_memoria, &(paquete->buffer->size), sizeof(uint32_t), 0);
     send(socket_memoria, paquete->buffer->stream, paquete->buffer->size, 0);
     eliminar_paquete(paquete);
-    log_info(kernel_logger,"se envia a memoria finalizar proceso PID: %d", pcb->PID);
+    log_info(kernel_logger, "se envia a memoria finalizar proceso PID: %d", pcb->PID);
 
-    uint8_t res; 
+    uint8_t res;
     recv(socket_memoria, &res, SIZEOF_UINT8, MSG_WAITALL);
 
-    log_info(kernel_logger,"se recibe repsuesta: %d", res);
-    
-   
+    log_info(kernel_logger, "se recibe repsuesta: %d", res);
+
     if (res != SUCCESS)
     { // no estoy seguro que se hace en este caso (por ahora reintento)
         log_warning(kernel_logger, "Reintentando finalizacion del proceso PID <%d>", pcb->PID);
         finalizar_proceso(pcb);
         return;
-    }else
+    }
+    else
     {
         log_debug(kernel_logger, "Memoria confirmó la finalización del proceso PID <%d>", pcb->PID);
     }
     pthread_mutex_lock(&pcb->process_mutex);
     metrics_update(pcb, pcb->status, EXIT); // cambio estado
     pthread_mutex_unlock(&pcb->process_mutex);
-    //sem_post(&signal_ready_suspend);        // esto ya soluciona si no hay suspendidos pasa a la cola de new
+    // sem_post(&signal_ready_suspend);        // esto ya soluciona si no hay suspendidos pasa a la cola de new
 
     loggear_metricas_proceso(pcb);
 
     destruir_pcb(pcb);
 }
 
-void dump_memory(t_PCB* pcb){
+void dump_memory(t_PCB *pcb)
+{
 
-    //pthread_mutex_lock(&pcb->process_mutex);
-    //metrics_update(pcb, EXEC, BLOCKED);
+    // pthread_mutex_lock(&pcb->process_mutex);
+    // metrics_update(pcb, EXEC, BLOCKED);
 
     // Crear y guardar el hilo que va a contar el tiempo bloqueado
     pthread_t blocked_counting;
     pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
     pcb->IO_counting_thread = blocked_counting;
 
-    //pthread_mutex_unlock(&pcb->process_mutex);
-    //sem_post(&signal_ready);
+    // pthread_mutex_unlock(&pcb->process_mutex);
+    // sem_post(&signal_ready);
 
     int socket_memoria = 0;
 
-    if((socket_memoria = connect_to_memory()) < -1){
+    if ((socket_memoria = connect_to_memory()) < -1)
+    {
         log_error(kernel_logger, "Fallo al conectarse a Memoria para hacer Dump del PID <%d>", pcb->PID);
         abort();
     }
@@ -180,15 +181,15 @@ void dump_memory(t_PCB* pcb){
     buffer->offset = 0;
     paquete->buffer = buffer;
     log_info(kernel_logger, "PID A ENVIAR : %d", pcb->PID);
-    //enviar_paquete(paquete, socket_memoria);
-    send(socket_memoria,&(paquete->op_code),sizeof(uint8_t),0);
-    send(socket_memoria,&(paquete->buffer->size),sizeof(uint32_t),0);
-    send(socket_memoria,paquete->buffer->stream,paquete->buffer->size,0);
+    // enviar_paquete(paquete, socket_memoria);
+    send(socket_memoria, &(paquete->op_code), sizeof(uint8_t), 0);
+    send(socket_memoria, &(paquete->buffer->size), sizeof(uint32_t), 0);
+    send(socket_memoria, paquete->buffer->stream, paquete->buffer->size, 0);
     eliminar_paquete(paquete);
 
     uint8_t resultado;
     if (recv(socket_memoria, &resultado, sizeof(uint8_t), MSG_WAITALL) == -1)
-    {   
+    {
         pthread_mutex_lock(&pcb->process_mutex);
         pthread_cancel(pcb->IO_counting_thread);
         pthread_join(pcb->IO_counting_thread, NULL);
@@ -205,9 +206,10 @@ void dump_memory(t_PCB* pcb){
         pthread_join(pcb->IO_counting_thread, NULL); // Espera limpieza
 
         log_info(kernel_logger, "## PID <%d>: Memory Dump finalizado correctamente", pcb->PID);
-        
-        if(pcb->status == BLOCKED){
-            
+
+        if (pcb->status == BLOCKED)
+        {
+
             metrics_update(pcb, BLOCKED, READY);
             pthread_mutex_unlock(&pcb->process_mutex);
 
@@ -215,8 +217,9 @@ void dump_memory(t_PCB* pcb){
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);
             sem_post(&signal_ready);
-
-        }else if (pcb->status ==SUSP_BLOCKED){
+        }
+        else if (pcb->status == SUSP_BLOCKED)
+        {
 
             metrics_update(pcb, SUSP_BLOCKED, SUSP_READY);
             pthread_mutex_unlock(&pcb->process_mutex);
@@ -226,13 +229,13 @@ void dump_memory(t_PCB* pcb){
             pthread_mutex_unlock(&mutex_suspended_list);
 
             sem_post(&signal_ready_suspend);
-        }else {
+        }
+        else
+        {
             log_warning(kernel_logger, "Dump finalizado pero el estado del proceso <%d> no era BLOQUEADO ni SUSP_BLOCKED", pcb->PID);
             pthread_mutex_unlock(&pcb->process_mutex);
-
         }
-        //pthread_mutex_unlock(&pcb->process_mutex);
-
+        // pthread_mutex_unlock(&pcb->process_mutex);
     }
     else
     {
