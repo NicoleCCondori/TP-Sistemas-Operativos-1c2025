@@ -72,7 +72,7 @@ t_PCB *init_process(char *path, int size)
     new_pcb->PC = 0;
     pthread_mutex_lock(&mutex_procesos_cargados);
     new_pcb->PID = list_size(procesos_cargados);
-    pthread_mutex_unlock(&mutex_procesos_cargados);
+    //pthread_mutex_unlock(&mutex_procesos_cargados);
     log_info(kernel_logger, "## (<%d>) Se crea el proceso - Estado: NEW", new_pcb->PID);
     pthread_mutex_init(&new_pcb->process_mutex, NULL);
 
@@ -87,12 +87,12 @@ t_PCB *init_process(char *path, int size)
     new_pcb->exec_time = temporal_create();
     temporal_stop(new_pcb->exec_time);
 
-    pthread_mutex_lock(&mutex_new_list);
+    //pthread_mutex_lock(&mutex_procesos_cargados);
     list_add(procesos_cargados, new_pcb);
     new_pcb->status = NEW;
     temporal_resume(new_pcb->MT[NEW]);
     new_pcb->ME[NEW]++;
-    pthread_mutex_unlock(&mutex_new_list);
+    pthread_mutex_unlock(&mutex_procesos_cargados);
     return new_pcb;
 }
 
@@ -145,7 +145,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     }
     else
     {
-        log_error(kernel_logger, "Estado inválido en init_pcb_memory");
+        log_error(kernel_logger, "Estado inválido en init_pcb_memory. PID: %d ESTADO: %d", new_pcb->PID,new_pcb->status);
         close(socket_cliente);
         return;
     }
@@ -172,11 +172,11 @@ void init_pcb_memory(t_PCB *new_pcb)
         metrics_update(new_pcb, new_pcb->status, READY);
         sem_post(&signal_ready);
 
-        if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
+        /*if (list_size(suspended_list) == 0 && list_size(new_list) > 0)
         {
             sem_post(&signal_new);
-        }
-        // sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
+        }*/
+        sem_post(&signal_ready_suspend); // Signal para que se siga intentando crear procesos hasta que no haya más lugar.
         //  Enviar el proceso a la cola READY.
         // logueo metricas
         // free(new_pcb->file_path);

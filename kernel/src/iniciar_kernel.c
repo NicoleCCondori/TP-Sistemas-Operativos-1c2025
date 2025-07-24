@@ -140,8 +140,11 @@ void susp_ready(void)
         {
             // Hay procesos en suspended_list que pueden ser traídos a memoria
             t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&suspended_list);
-            pthread_mutex_unlock(&mutex_suspended_list);
+            pthread_mutex_lock(&mutex_new_list);
             init_pcb_memory(pcb);
+            pthread_mutex_unlock(&mutex_new_list);
+            pthread_mutex_unlock(&mutex_suspended_list);
+
         }
     }
 }
@@ -248,17 +251,17 @@ void exec_pcb(void)
                 log_info(kernel_logger, "Hubo replanif.");
 
                 pthread_mutex_lock(&mutex_lista_cpu);
-
                 pcb->exec_info.dispatch_fd = cpu_libre->dispatch_fd;
                 pcb->exec_info.interrupt_fd = cpu_libre->interrupt_fd;
                 pcb->exec_info.ID = cpu_libre->ID;
                 cpu_libre->pid_actual = pcb->PID;
-
+                pthread_mutex_unlock(&mutex_lista_cpu);
+                
                 list_add(exec_list, pcb);
-                pthread_mutex_unlock(&mutex_exec_list);
+                //pthread_mutex_unlock(&mutex_exec_list);
 
                 exec(pcb);
-                pthread_mutex_unlock(&mutex_lista_cpu);
+                
             }
             // Si hay un proceso con menor tiempo de exec.
             else

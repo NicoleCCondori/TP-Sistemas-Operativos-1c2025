@@ -49,12 +49,14 @@ void cpu_escucha_kernel_dispatch(void *args)
         }
         // if (!contexto_enviado)
         if(!contexto_enviado){
+            limpiar_tlb_y_cache(PID);
+
             send_interrupcion_syscall(fd_kernel_dispatch, PID, PC);
         }
         // Mando por dispatch el último PCB:
         // ultimo_pcb();
 
-        limpiar_tlb_y_cache(PID);
+        //limpiar_tlb_y_cache(PID);
         // si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
         // close(memoria_fd);
     }
@@ -355,6 +357,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_IO: // se bloquea el proceso debo enviar a kernel(mandar pid y pc)
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s> - %s %s", PID, array[0], array[1], array[2]);
         *PC = *PC + 1;
+        limpiar_tlb_y_cache(PID);
         send_io_syscall(fd_kernel_dispatch, PID, *PC, array[1], (uint32_t)atoi(array[2]));
         break;
 
@@ -369,11 +372,13 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_DUMP_MEMORY: // bloquea el proceso debo pasar a kernel(mandar pid y pc)
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         *PC = *PC + 1;
+        limpiar_tlb_y_cache(PID);
         send_dump_memory_syscall(fd_kernel_dispatch, PID, *PC);
         break;
 
     case OP_EXIT: // finaliza proceso debo pasar a kernel
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
+        limpiar_tlb_y_cache(PID);
         send_exit_syscall(fd_kernel_dispatch, PID, *PC);
         break;
 

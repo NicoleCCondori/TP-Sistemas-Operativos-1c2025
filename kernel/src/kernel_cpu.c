@@ -33,14 +33,14 @@ void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
 {
     int *fd_ = pcb_max_time_exec->exec_info.interrupt_fd;
     uint8_t flag = 0;
-    uint32_t latest_pc = 0;
+    //uint32_t latest_pc = 0;
 
-    pthread_mutex_lock(&mutex_lista_cpu);
+    //pthread_mutex_lock(&mutex_lista_cpu);
     t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
     CPU->pid_siguiente= pcb->PID;
-    pcb_objetivo = pcb;
-    t_PCB *eliminado = list_remove_by_condition(ready_list, _misma_pid);
-    pthread_mutex_unlock(&mutex_lista_cpu);
+    //pcb_objetivo = pcb;
+    //t_PCB *eliminado = list_remove_by_condition(ready_list, _misma_pid);
+    //pthread_mutex_unlock(&mutex_lista_cpu);
 
     send(*fd_, &flag, SIZEOF_UINT8, 0);                                    // Mando la interrupción.
     log_trace(kernel_logger, "EL PROCESO <%d> MANDA INTERRUPCION", pcb->PID);
@@ -146,25 +146,26 @@ void *atender_cpu(void *arg)
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
+            pthread_mutex_lock(&mutex_ready_list);
             pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            if(cpu->pid_siguiente !=-1){
-                t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
-                list_add(ready_list, pcb_int);
-                cpu->pid_siguiente = -1;
-            }
-            pthread_mutex_unlock(&mutex_lista_cpu);
-
-            // sem_post(&signal_cpu_available);
             if (short_algorythm == SRT)
-{
+            {
+                cpu->pid_actual = -1;
+                if(cpu->pid_siguiente !=-1){
+                    t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
+                    list_add(ready_list, pcb_int);
+                    cpu->pid_siguiente = -1;
+                }           
                 sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
             {
+                cpu->pid_actual = -1;
+
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            
+            pthread_mutex_unlock(&mutex_ready_list);
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
             // sem_post(&signal_ready);
 
@@ -223,25 +224,27 @@ void *atender_cpu(void *arg)
             pthread_mutex_lock(&mutex_exec_list);
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
-
+            
+            pthread_mutex_lock(&mutex_ready_list);
             pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            if(cpu->pid_siguiente !=-1){
-                t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
-                list_add(ready_list, pcb_int);
-                cpu->pid_siguiente = -1;
-            }
-
-            pthread_mutex_unlock(&mutex_lista_cpu);
-
             if (short_algorythm == SRT)
             {
+                cpu->pid_actual = -1;
+                if(cpu->pid_siguiente !=-1){
+                    t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
+                    list_add(ready_list, pcb_int);
+                    cpu->pid_siguiente = -1;
+                }           
                 sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
             {
+                cpu->pid_actual = -1;
+
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
+            pthread_mutex_unlock(&mutex_ready_list);
+            pthread_mutex_unlock(&mutex_lista_cpu);
 
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
@@ -264,26 +267,27 @@ void *atender_cpu(void *arg)
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
+            pthread_mutex_lock(&mutex_ready_list);
             pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;
-            if(cpu->pid_siguiente != -1){
-                t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
-                list_add(ready_list, pcb_int);
-                cpu->pid_siguiente = -1;
-            }
-
-            pthread_mutex_unlock(&mutex_lista_cpu);
-
             if (short_algorythm == SRT)
             {
+                cpu->pid_actual = -1;
+                if(cpu->pid_siguiente !=-1){
+                    t_PCB * pcb_int = get_pcb_pid(cpu->pid_siguiente);
+                    list_add(ready_list, pcb_int);
+                    cpu->pid_siguiente = -1;
+                }           
                 sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
             {
+                cpu->pid_actual = -1;
+
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            
-            // sem_post(&signal_cpu_available);    //se libera la cpu y se da senal a ready
+            pthread_mutex_unlock(&mutex_ready_list);
+            pthread_mutex_unlock(&mutex_lista_cpu);
+
 
             finalizar_proceso(pcb);
 
@@ -408,10 +412,10 @@ t_PCB *get_pcb_pid(int pid)
         t_PCB *pcb = (t_PCB *)ptr;
         return (pcb->PID == pid);
     }
+    pthread_mutex_lock(&mutex_procesos_cargados);
 
-    //pthread_mutex_lock(&mutex_exec_list);
     t_PCB *pcb_encontrado = list_find(procesos_cargados, pcb_has_pid);
-    //pthread_mutex_unlock(&mutex_exec_list);
+    pthread_mutex_unlock(&mutex_procesos_cargados);
 
     return pcb_encontrado;
 }

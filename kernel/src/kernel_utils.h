@@ -137,7 +137,6 @@ extern pthread_mutex_t mutex_suspended_list;
 extern pthread_mutex_t mutex_exec_list;
 extern pthread_mutex_t mutex_planificador;
 extern pthread_mutex_t mutex_procesos_cargados;
-
 extern pthread_cond_t comenzar_planificador;
 
 extern sem_t signal_ready;
