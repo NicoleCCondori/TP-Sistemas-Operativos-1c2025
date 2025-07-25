@@ -59,8 +59,8 @@ void *atenderKernel(void *void_args)
     close(*socket_kernel_mem);
     if (socket_kernel_mem != NULL)
         free(socket_kernel_mem);
-    if (void_args != NULL)
-        free(void_args);
+    //if (void_args != NULL)
+    //    free(void_args);
     return NULL;
 }
 

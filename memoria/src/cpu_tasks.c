@@ -63,8 +63,8 @@ void atenderCpu(void *void_args)
     // Se cierra la conexión con el cpu
     close(*socket_cpu_mem);
     free(socket_cpu_mem);
-    if (void_args != NULL)
-        free(void_args);
+    //if (void_args != NULL)
+    //    free(void_args);
 }
 
 void execution_context(int socket)
@@ -116,7 +116,7 @@ void get_instruction(int socket)
 
     buffer_destroy(buffer_send);
     char **args = string_n_split(instruction, 2, " ");
-    log_info(logger, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s> <%s>", PID, PC, args[0], args[1]); // log obligatorio
+    log_info(logger, "## PID: <%d> - Obtener instrucción: <%d> - Instrucción: <%s> <%s>", PID, PC, args[0], args[1] != NULL ? args[1] : ""); // log obligatorio
     string_array_destroy(args);
 }
 
