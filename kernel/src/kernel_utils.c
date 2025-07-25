@@ -85,6 +85,7 @@ t_PCB *init_process(char *path, int size)
 
     new_pcb->prior_estimation = ESTIMACION_INICIAL;
     new_pcb->exec_time = temporal_create();
+    new_pcb->last_exec_time = 0;
     temporal_stop(new_pcb->exec_time);
 
     //pthread_mutex_lock(&mutex_procesos_cargados);
@@ -210,11 +211,15 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
     if (THEN == EXEC)
     {
         temporal_stop(pcb->exec_time);
-        pcb->last_exec_time = temporal_gettime(pcb->exec_time); // Lo que realmente ejecutó en CPU la ráfaga anterior
-        pcb->prior_estimation = estimate(pcb);                  // Se actualiza su previa estimación.
-        temporal_destroy(pcb->exec_time);
-        pcb->exec_time = temporal_create();
-        temporal_stop(pcb->exec_time); // Para devolver su tiempo de ejecución a 0
+        pcb->last_exec_time = temporal_gettime(pcb->exec_time); // Lo que viene ejecutando entre ready y exec
+
+        if(NOW == BLOCKED)
+        {
+            pcb->prior_estimation = estimate(pcb);                  // Se actualiza su previa estimación.
+            temporal_destroy(pcb->exec_time);
+            pcb->exec_time = temporal_create();
+            temporal_stop(pcb->exec_time); // Para devolver su tiempo de ejecución a 0
+        }
     }
     if (NOW != EXIT)
     {
@@ -231,22 +236,7 @@ void metrics_update(t_PCB *pcb, estado_proceso_t THEN, estado_proceso_t NOW)
 
 int estimate(t_PCB *pcb)
 {
-    double estimacion = ESTIMACION_INICIAL;
-    // Falta la primera estimación en el enunciado
-    int cant_exec = pcb->ME[EXEC];
-    if (cant_exec > 0)
-    {
-        estimacion = ALFA * pcb->last_exec_time + (1.0 - ALFA) * pcb->prior_estimation;
-        // return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation) - temporal_gettime(pcb->exec_time);
-        return (int)estimacion;
-    }
-
-    if (cant_exec == 0)
-    {
-        return (int)estimacion;
-    }
-    // Nunca tendría que llegar acá, pero para que saque el warning...
-    return 0;
+    return (ALFA * pcb->last_exec_time + (1 - ALFA) * pcb->prior_estimation);
 }
 
 /*

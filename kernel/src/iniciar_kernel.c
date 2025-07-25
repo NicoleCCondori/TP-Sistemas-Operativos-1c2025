@@ -201,8 +201,8 @@ int remaining_time(t_PCB *pcb)
           estimacion_total = pcb->prior_estimation;
       }
   */
-    double ejecutado = temporal_gettime(pcb->exec_time);
-    double restante = pcb->prior_estimation - ejecutado;
+    //double ejecutado = temporal_gettime(pcb->exec_time);
+    double restante = pcb->prior_estimation - temporal_gettime(pcb->exec_time);
 
     return (int)fmax(0, restante);
 }
@@ -278,10 +278,10 @@ void exec_pcb(void)
                 log_debug(kernel_logger, "PCB EN CPU: %d", pcb_max_time_exec->PID);
 
                 // log_info(kernel_logger,"proc1: %d - proc2: %d", pcb->PID, pcb_max_time_exec->PID);
-                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), pcb->prior_estimation);
-                if (remaining_time(pcb_max_time_exec) > pcb->prior_estimation)
+                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), remaining_time(pcb));
+                if (remaining_time(pcb_max_time_exec) > remaining_time(pcb))
                 {
-                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), pcb->prior_estimation);
+                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), remaining_time(pcb));
 
                     interrupt_process(pcb, pcb_max_time_exec);
                     list_add(ready_list, pcb);
@@ -351,7 +351,7 @@ bool _shortest_job(void *a, void *b)
     t_PCB *pcb_b = (t_PCB *)b;
 
     // return estimate(pcb_a) < estimate(pcb_b);
-    return pcb_a->prior_estimation < pcb_b->prior_estimation;
+    return remaining_time(pcb_a) < remaining_time(pcb_b);
 }
 
 t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list)
