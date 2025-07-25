@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
   
     iniciar_cpu(identificador, nombre_config_cpu, nombre_config_memo);
     
-    log_info(cpu_logger, "Es la CPU con id: %d", identificador);
+    log_debug(cpu_logger, "Es la CPU con id: %d", identificador);
 
     conectar_kernel_dispatch(identificador);
     conectar_kernel_interrupt(identificador);

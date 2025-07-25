@@ -44,7 +44,9 @@ void *counting_blocked_time(void *args)
 
     usleep(TIEMPO_SUSPENSION*1000);
 
-    pthread_testcancel();
+    int old_state;
+    //pthread_testcancel();
+    pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old_state);
     pthread_mutex_lock(&pcb->process_mutex);
     
     if (pcb->status == BLOCKED)
@@ -59,6 +61,7 @@ void *counting_blocked_time(void *args)
     }
     pthread_mutex_unlock(&pcb->process_mutex);
 
+    pthread_setcancelstate(old_state, NULL);
     return NULL;
 }
 
@@ -93,7 +96,7 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     pthread_t blocked_counting;
     pthread_create(&blocked_counting, NULL, counting_blocked_time, pcb);
     pcb->IO_counting_thread = blocked_counting;
-    log_info(kernel_logger, "CREO HILO CONTADOR");
+    log_debug(kernel_logger, "CREO HILO CONTADOR");
     pthread_mutex_unlock(&pcb->process_mutex);
 
     pthread_mutex_lock(&io_module->mutex_cola);
@@ -101,7 +104,7 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     pthread_mutex_unlock(&io_module->mutex_cola);
 
     sem_post(&io_module->signal_in_queue);
-    pthread_detach(blocked_counting);
+    //pthread_detach(blocked_counting);
     
 }
 
@@ -127,12 +130,12 @@ void finalizar_proceso(t_PCB *pcb)
     send(socket_memoria, &(paquete->buffer->size), sizeof(uint32_t), 0);
     send(socket_memoria, paquete->buffer->stream, paquete->buffer->size, 0);
     eliminar_paquete(paquete);
-    log_info(kernel_logger,"se envia a memoria finalizar proceso PID: %d", pcb->PID);
+    log_debug(kernel_logger,"se envia a memoria finalizar proceso PID: %d", pcb->PID);
 
     uint8_t res; 
     recv(socket_memoria, &res, SIZEOF_UINT8, MSG_WAITALL);
 
-    log_info(kernel_logger,"se recibe repsuesta: %d", res);
+    log_debug(kernel_logger,"se recibe repsuesta: %d", res);
     
    
     if (res != SUCCESS)
@@ -148,6 +151,9 @@ void finalizar_proceso(t_PCB *pcb)
     metrics_update(pcb, pcb->status, EXIT); // cambio estado
     pthread_mutex_unlock(&pcb->process_mutex);
     //sem_post(&signal_ready_suspend);        // esto ya soluciona si no hay suspendidos pasa a la cola de new
+
+    log_info(kernel_logger, "## (<%d>) - Finaliza el proceso", pcb->PID);
+
 
     loggear_metricas_proceso(pcb);
 
@@ -179,7 +185,7 @@ void dump_memory(t_PCB* pcb){
     buffer_add_uint32(buffer, pcb->PID);
     buffer->offset = 0;
     paquete->buffer = buffer;
-    log_info(kernel_logger, "PID A ENVIAR : %d", pcb->PID);
+    log_debug(kernel_logger, "PID A ENVIAR : %d", pcb->PID);
     //enviar_paquete(paquete, socket_memoria);
     send(socket_memoria,&(paquete->op_code),sizeof(uint8_t),0);
     send(socket_memoria,&(paquete->buffer->size),sizeof(uint32_t),0);

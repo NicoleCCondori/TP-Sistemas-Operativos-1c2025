@@ -21,7 +21,7 @@ void *conexiones_io()
 {
 
     fd_kernel_io = iniciar_servidor(kernel_logger, PUERTO_ESCUCHA_IO);
-    log_info(kernel_logger, "Esperando conexion de IOs...");
+    log_debug(kernel_logger, "Esperando conexion de IOs...");
 
     op_module codigo;
     while (1)
@@ -36,7 +36,7 @@ void *conexiones_io()
             continue; // vuelve al inicio del while
         }
 
-        log_info(kernel_logger, "HANDSHAKE recibido.");
+        log_debug(kernel_logger, "HANDSHAKE recibido.");
 
         char *nombre_io = recibir_mensaje_string(fd_io);
 
@@ -46,7 +46,7 @@ void *conexiones_io()
             continue;
         }
 
-        log_info(kernel_logger, "Se conectó IO: %s", nombre_io);
+        log_debug(kernel_logger, "Se conectó IO: %s", nombre_io);
 
         pthread_mutex_lock(&mutex_lista_ios);
         dispositivo_io_t *nueva_io = dictionary_get(io_dict, nombre_io);
@@ -100,7 +100,7 @@ int connect_to_memory()
 {
     // Creando conexión con memoria
     int socket_mem = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-    log_info(kernel_logger, "Conectado a memoria por FD: <%d>", socket_mem);
+    log_debug(kernel_logger, "Conectado a memoria por FD: <%d>", socket_mem);
     if (send_handshake(kernel_logger, socket_mem, "KERNEL/MEMORIA", KERNEL))
     {
         return socket_mem;
@@ -123,7 +123,7 @@ void io_response(void *args)
     t_buffer *buffer = buffer_create(SIZEOF_UINT32 * 2);
     uint32_t pid = pcb->PID;
     uint32_t time = pcb->tiempo_bloqueado;
-    log_info(kernel_logger, "pid:%d time:%d", pid, time);
+    log_debug(kernel_logger, "pid:%d time:%d", pid, time);
     buffer_add_uint32(buffer, pid);
     buffer_add_uint32(buffer, time);
     buffer->offset = 0;
@@ -146,8 +146,8 @@ void io_response(void *args)
         queue_push(io_module->cola_IO_dispositivos, io); // Vuelve a estar disponible el IO
         pthread_mutex_unlock(&io_module->mutex_cola);
         sem_post(&io_module->signal_free_IO);
-        // pthread_cancel(pcb->IO_counting_thread);
-        // pthread_join(pcb->IO_counting_thread, NULL);  // Asegura limpieza y evita carrera
+        pthread_cancel(pcb->IO_counting_thread);
+        pthread_join(pcb->IO_counting_thread, NULL);  // Asegura limpieza y evita carrera
 
         log_info(kernel_logger, "Respuesta de IO para PID <%d> con estado actual <%s>", pcb->PID, statuses[pcb->status]);
 
@@ -164,12 +164,12 @@ void io_response(void *args)
         else
         {
             metrics_update(pcb, pcb->status, READY);
-            log_info(kernel_logger, "Termina IO en estado bloqueado");
+            log_debug(kernel_logger, "Termina IO en estado bloqueado");
             //usleep(10000);
             log_info(kernel_logger, "Paso a bloquear ready list");
 
             pthread_mutex_lock(&mutex_ready_list);
-            log_info(kernel_logger, "Sumo proceso PID %d a cola ready", pcb->PID);
+            log_debug(kernel_logger, "Sumo proceso PID %d a cola ready", pcb->PID);
             
             list_add(ready_list, pcb);
             pthread_mutex_unlock(&mutex_ready_list);

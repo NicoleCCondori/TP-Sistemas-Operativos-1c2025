@@ -125,7 +125,7 @@ void init_pcb_memory(t_PCB *new_pcb)
     t_buffer *buffer_send;
     if (new_pcb->status == NEW)
     {
-        log_info(kernel_logger, "pcb a enviar a memoria -> PID:%d - size:%d - path:%s", new_pcb->PID, new_pcb->size, new_pcb->file_path);
+        log_debug(kernel_logger, "pcb a enviar a memoria -> PID:%d - size:%d - path:%s", new_pcb->PID, new_pcb->size, new_pcb->file_path);
 
         char *file_path = new_pcb->file_path;
         log_debug(kernel_logger, "EL SOCKET CON MEMORIA ES: <%d>", socket_cliente);
@@ -187,9 +187,9 @@ void init_pcb_memory(t_PCB *new_pcb)
         switch (new_pcb->status)
         {
         case NEW:
-            log_info(kernel_logger, "fallo al iniciar, incorporo a ready");
+            log_debug(kernel_logger, "fallo al iniciar, incorporo a ready");
             list_add_in_index(new_list, 0, new_pcb);
-            log_info(kernel_logger, "Elementos en ready: %d", list_size(new_list));
+            log_debug(kernel_logger, "Elementos en new: %d", list_size(new_list));
 
             break;
         case SUSP_READY:

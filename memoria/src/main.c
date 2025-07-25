@@ -36,7 +36,7 @@ int main(int argc, char *argv[])
             pthread_detach(cpu_thread);
             break;
         case -1:
-            log_info(logger, "Alguien no deseado quizo entrar");
+            log_debug(logger, "Alguien no deseado quizo entrar");
             free(client_connection);
             close(client_fd);
             break;

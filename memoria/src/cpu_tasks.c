@@ -18,7 +18,7 @@ void atenderCpu(void *void_args)
             execution_context(*socket_cpu_mem);
             break;
         case OP_GET_INSTRUCTION:
-            log_info(logger, "Recibido GET_INSTRUCTION desde CPU");
+            log_trace(logger, "Recibido GET_INSTRUCTION desde CPU");
             get_instruction(*socket_cpu_mem);
             break;
         case OP_UPDATE_CONTEXT:
@@ -26,17 +26,17 @@ void atenderCpu(void *void_args)
             update_context(*socket_cpu_mem);
             break;
         case OP_READ_MEM:
-            log_info(logger, "Recibido READ_MEM desde CPU");
+            log_trace(logger, "Recibido READ_MEM desde CPU");
             // recibir dirección + tamaño, devolver contenido
             read_mem(*socket_cpu_mem);
             break;
         case OP_WRITE_MEM:
-            log_info(logger, "Recibido WRITE_MEM desde CPU");
+            log_trace(logger, "Recibido WRITE_MEM desde CPU");
             // recibir dirección + tamaño + buffer, escribir y responder OK
             write_mem(*socket_cpu_mem);
             break;
         case OP_MARCO:
-            log_info(logger, "Recibido OP_MARCO de CPU");
+            log_trace(logger, "Recibido OP_MARCO de CPU");
             // recibir pid y numero de pagina para dsp enviarle el marco correspondiente
             get_entradas_nivel(*socket_cpu_mem); //--> aca recibo la cantidad de entradas a los niveles, los calculos los hizo el mmu
             // Buscar el marco 1ro en la memoria -> si no esta entonces en 2)SWAP
@@ -46,13 +46,13 @@ void atenderCpu(void *void_args)
 
             break;
         case OP_PEDIR_PAGINA_COMPLETA:
-            log_info(logger, "Recibido OP_PEDIR_PAGINA_COMPLETA de CPU");
+            log_trace(logger, "Recibido OP_PEDIR_PAGINA_COMPLETA de CPU");
             // Lo uso para la cache, esto aparece en el write y read
             // Me debe pasar la pagina completa asi lo puedo poner en la cache de paginas e ir modificandp de ahi
             pedir_pagina_completa(*socket_cpu_mem);
             break;
         case OP_WRITE_MEM_PAGE:
-            log_info(logger, "Recibido OP_WRITE_MEM_PAGE de CPU");
+            log_trace(logger, "Recibido OP_WRITE_MEM_PAGE de CPU");
             escribir_pagina_completa(*socket_cpu_mem);
         default:
             // log_warning(logger, "Código de operación desconocido desde CPU: %d", cod_op);
@@ -148,12 +148,12 @@ void get_entradas_nivel(int socket_cpu_mem)
     recv(socket_cpu_mem, paquete_recv->buffer->stream, paquete_recv->buffer->size, MSG_WAITALL);
 
     uint32_t PID = buffer_read_uint32(paquete_recv->buffer);
-    log_info(logger, "PID recibido: %d", PID);
+    log_debug(logger, "PID recibido: %d", PID);
     uint32_t entradas_nivel[cantidad_niveles];
     for (uint32_t nivel = 0; nivel < cantidad_niveles; nivel++)
     {
         entradas_nivel[nivel] = buffer_read_uint32(paquete_recv->buffer);
-        log_info(logger, "Entrada nivel %d: %d", nivel, entradas_nivel[nivel]);
+        log_debug(logger, "Entrada nivel %d: %d", nivel, entradas_nivel[nivel]);
     }
     eliminar_paquete(paquete_recv);
 
@@ -201,7 +201,7 @@ void write_mem(int socket_cpu_mem)
         retardo_respuesta();
         memcpy(memoria_usuario + direccion_fisica, valor, longitud); // escribir
         pthread_mutex_unlock(&mutex_memoria_usuario);
-        log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
+        log_info(logger, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, longitud);
         send(socket_cpu_mem, "OK", 2, 0); // OK O SUCCES
     }
 
@@ -234,7 +234,7 @@ void read_mem(int socket_cpu_mem)
     valor[tamanio] = '\0';
 
     // Log exacto solicitado
-    log_info(logger, "## PID: <%d> - Lectura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio);
+    log_info(logger, "## PID: <%d> - <Lectura> - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio);
 
     send(socket_cpu_mem, valor, tamanio, 0);
 
@@ -288,11 +288,11 @@ void pedir_pagina_completa(int socket_cpu_mem)
     // ver el contenido que le manda memoria a cpu
     // log_info(logger, "El contenido de la pagina a enviar es %s ", pagina_con_terminador);
     //  Loguear lectura en espacio de usuario con el formato pedido
-    log_info(logger, "## PID: <%u> - Lectura - Dir. Física: <%u> - Tamaño: <%u>", pid, dir_fisica_base, tamanio_pagina);
+    log_info(logger, "## PID: <%u> - <Lectura> - Dir. Física: <%u> - Tamaño: <%u>", pid, dir_fisica_base, tamanio_pagina);
 
     // Enviar página completa al CPU
     send(socket_cpu_mem, pagina_completa, tamanio_pagina, 0);
-    log_info(logger, "Se envio el pedido de pagina completa a cpu");
+    log_debug(logger, "Se envio el pedido de pagina completa a cpu");
     // Liberar recursos
     free(pagina_completa);
     eliminar_paquete(paquete);
@@ -320,8 +320,8 @@ void escribir_pagina_completa(int socket_cpu_mem)
     retardo_respuesta();
     memcpy(memoria_usuario + direccion_fisica, valor, tamanio_pagina); // escribir
     pthread_mutex_unlock(&mutex_memoria_usuario);
-    log_info(logger, "## PID: <%d> - Escritura - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio_pagina);
-    send(socket_cpu_mem, "OK", 2, 0); // OK O SUCCES
+    log_info(logger, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio_pagina);
+    send(socket_cpu_mem, "OK", 2, 0); // OK O SUCCESS
 
     free(valor);
     eliminar_paquete(paquete);

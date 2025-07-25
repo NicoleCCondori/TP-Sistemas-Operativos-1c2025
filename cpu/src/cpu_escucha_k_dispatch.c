@@ -160,7 +160,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
                 // Aca tengo la pagina completa de Memoria
                 recv(memoria_fd, pagina_completa_desde_memoria, tamanio_pagina, MSG_WAITALL);
-                log_info(cpu_logger, "con marco: %d y tamanio de pagina: %d - Me llego la PAGINA COMPLETA... %s", marco_obtenido, tamanio_pagina, pagina_completa_desde_memoria);
+                log_debug(cpu_logger, "con marco: %d y tamanio de pagina: %d - Me llego la PAGINA COMPLETA... %s", marco_obtenido, tamanio_pagina, pagina_completa_desde_memoria);
                 // Lo agrego en la cache
                 agregar_o_reemplazar_en_cache(PID, nro_pagina_write, marco_obtenido, pagina_completa_desde_memoria);
 
@@ -495,9 +495,9 @@ void send_init_proc_syscall(int client_dispatch_fd, char *archivo, uint32_t tama
     recv(client_dispatch_fd, &respuesta, sizeof(uint8_t), MSG_WAITALL);
 
     if (respuesta == SUCCESS)
-        log_info(cpu_logger, "INIT_PROC enviado exitosamente");
+        log_debug(cpu_logger, "INIT_PROC enviado exitosamente");
     else
-        log_error(cpu_logger, "Kernel falló al crear el proceso");
+        log_debug(cpu_logger, "Kernel falló al crear el proceso");
 }
 
 void send_io_syscall(int client_dispatch_fd, uint32_t pid, uint32_t pc, const char *io_name, uint32_t time)

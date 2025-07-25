@@ -58,7 +58,7 @@ int esperar_cliente(t_log *logger, int server_fd)
         log_error(logger, "Error al conectar un cliente!");
         return socket_cliente;
     }
-    log_info(logger, "Se conectó un cliente");
+    log_debug(logger, "Se conectó un cliente");
 
     return socket_cliente;
 }

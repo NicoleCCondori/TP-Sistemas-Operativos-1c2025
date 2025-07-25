@@ -78,7 +78,7 @@ void process_create(int socket_kernel_mem)
     uint32_t str_size;
     char *file_name = buffer_read_string(paquete->buffer, &str_size);
     eliminar_paquete(paquete);
-    log_info(logger, "recibido: PID-%d, size-%d, path-%s", pid, size, file_name);
+    log_debug(logger, "recibido: PID-%d, size-%d, path-%s", pid, size, file_name);
 
     // cargar PCB recibido.
     t_PCB *pcb = process_initiate(pid, size, file_name);
@@ -140,27 +140,22 @@ void finalizar_proceso(int socket_kernel_mem)
     recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
-    log_info(logger, "REcibido proceso a eliminar de PID: %d", pid);
+    log_debug(logger, "REcibido proceso a eliminar de PID: %d", pid);
     eliminar_paquete(paquete);
     t_PCB *pcb_to_remove = safe_pcb_remove(process_list, pid, &mutex_process_list);
     pcb_to_remove->instrucciones_solicitadas++;
-    log_info(logger, "Sumo: %d", pcb_to_remove->instrucciones_solicitadas);
+    log_debug(logger, "Sumo: %d", pcb_to_remove->instrucciones_solicitadas);
 
     // libero contenido de cada pagina
     if (pcb_to_remove->valido)
     {
-        log_info(logger, "Libero marcos memoria");
-
+        //log_info(logger, "Libero marcos memoria");
         pthread_mutex_lock(&mutex_bitmap_marcos);
-        log_info(logger, "Accedo a liiberar marcos memoria");
-
+        //log_info(logger, "Accedo a liiberar marcos memoria");
         liberar_marcos_memoria(pcb_to_remove->tabla_raiz);
-
-        log_info(logger, "Salfo de liiberar marcos memoria");
-
+        //log_info(logger, "Salfo de liiberar marcos memoria");
         pthread_mutex_unlock(&mutex_bitmap_marcos);
-
-        log_info(logger, "Libero marcos memoria exitoso");
+        //log_info(logger, "Libero marcos memoria exitoso");
     }
     else
     {
@@ -168,7 +163,7 @@ void finalizar_proceso(int socket_kernel_mem)
         liberar_marcos_swap(pcb_to_remove->tabla_raiz);
         pthread_mutex_unlock(&mutex_swapfile);
     }
-    log_info(logger, "Liberando tablas");
+    log_debug(logger, "Liberando tablas");
 
     // 3. Liberar estructura de tabla multinivel
     liberar_tabla_recursiva(pcb_to_remove->tabla_raiz);
@@ -186,7 +181,7 @@ void finalizar_proceso(int socket_kernel_mem)
 
 void loguear_metricas_proceso(t_PCB *pcb)
 {
-    log_info(logger, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+    log_info(logger, "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: <%d>; Inst.Sol.: <%d>; SWAP: <%d>; Mem.Prin.: <%d>; Lec.Mem.: <%d>; Esc.Mem.: <%d>",
              pcb->PID,
              pcb->acceso_tabla,
              pcb->instrucciones_solicitadas,
@@ -273,7 +268,7 @@ void desuspender_proc(int socket_kernel_mem)
             pthread_mutex_unlock(&mutex_bitmap_marcos);
 
             pcb->valido = true;
-            log_info(logger, "PID <%u>: Proceso desuspendido correctamente", pid);
+            log_debug(logger, "PID <%u>: Proceso desuspendido correctamente", pid);
             res = SUCCESS;
             send(socket_kernel_mem, &res, sizeof(int), 0);
         }
@@ -300,7 +295,7 @@ void dump_memory(int socket_kernel_mem)
     recv(socket_kernel_mem, paquete->buffer->stream, paquete->buffer->size, 0);
 
     uint32_t pid = buffer_read_uint32(paquete->buffer);
-    log_info(logger, "PID:%d", pid);
+    log_debug(logger, "PID:%d", pid);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: <%u> - Memory Dump solicitado", pid);

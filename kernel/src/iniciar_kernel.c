@@ -229,13 +229,13 @@ void exec_pcb(void)
         switch (short_algorythm)
         {
         case SRT:
-            log_info(kernel_logger, "Hubo replanif.");
+            log_debug(kernel_logger, "Hubo replanif.");
 
             pthread_mutex_lock(&mutex_ready_list);
             if (list_is_empty(ready_list))
             {
                 pthread_mutex_unlock(&mutex_ready_list);
-                log_info(kernel_logger, "No hay procesos en READY. Se salta ciclo de planificación.");
+                log_debug(kernel_logger, "No hay procesos en READY. Se salta ciclo de planificación.");
                 break;
             }
             ready_list = list_sorted(ready_list, _shortest_job);
@@ -244,13 +244,13 @@ void exec_pcb(void)
 
             pthread_mutex_lock(&mutex_lista_cpu);
             t_CPU *cpu_libre = get_free_cpu();
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            //pthread_mutex_unlock(&mutex_lista_cpu);
 
             if (cpu_libre != NULL) // Si hay una CPU libre lo asigno de una
             {
                 log_info(kernel_logger, "Hubo replanif.");
 
-                pthread_mutex_lock(&mutex_lista_cpu);
+                //pthread_mutex_lock(&mutex_lista_cpu);
                 pcb->exec_info.dispatch_fd = cpu_libre->dispatch_fd;
                 pcb->exec_info.interrupt_fd = cpu_libre->interrupt_fd;
                 pcb->exec_info.ID = cpu_libre->ID;
@@ -266,29 +266,39 @@ void exec_pcb(void)
             // Si hay un proceso con menor tiempo de exec.
             else
             {
-                t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
+
+                t_PCB* pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
+
+                //t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
                 if (pcb_max_time_exec == NULL)
                 {
-                    log_info(kernel_logger, "pcb nulo");
+                    log_debug(kernel_logger, "pcb nulo");
                 }
 
-                log_info(kernel_logger, "PCB EN CPU: %d", pcb_max_time_exec->PID);
+                log_debug(kernel_logger, "PCB EN CPU: %d", pcb_max_time_exec->PID);
 
                 // log_info(kernel_logger,"proc1: %d - proc2: %d", pcb->PID, pcb_max_time_exec->PID);
-                log_info(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), pcb->prior_estimation);
+                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), pcb->prior_estimation);
                 if (remaining_time(pcb_max_time_exec) > pcb->prior_estimation)
                 {
+                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), pcb->prior_estimation);
 
                     interrupt_process(pcb, pcb_max_time_exec);
+                    list_add(ready_list, pcb);
+
                     /* list_remove_element(exec_list, pcb_max_time_exec);
                     assign_cpu(pcb);
                     exec(pcb);
                     list_add(exec_list, pcb);
                     list_add(ready_list, pcb_max_time_exec); */
+                    pthread_mutex_unlock(&mutex_lista_cpu);
+
                 }
                 else
                 {
+                    
                     list_add(ready_list, pcb);
+                    pthread_mutex_unlock(&mutex_lista_cpu);            
                 }
             }
             pthread_mutex_unlock(&mutex_exec_list);
@@ -394,4 +404,28 @@ t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
     }
 
     return pcb;
+}
+
+
+
+t_list *exec_list_sin_interrupcion(){
+    t_list* pcbs_filtrados = list_create();
+
+    for (int i = 0; i < list_size(cpu_list); i++) {
+        t_CPU* cpu = list_get(cpu_list, i);
+
+        if (cpu->pid_siguiente == -1) {
+            int pid_exec = cpu->pid_actual;
+            if (pid_exec != -1) {
+                t_PCB* pcb_exec = get_pcb_pid(pid_exec);
+                if (pcb_exec != NULL) {
+                    list_add(pcbs_filtrados, pcb_exec);
+                }
+                
+            }
+        }
+    }
+
+    return pcbs_filtrados;
+
 }
