@@ -95,6 +95,7 @@ void agregar_a_tlb(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
     nuevo->pid = pid;
     nuevo->pagina = nro_pagina;
     nuevo->marco = marco;
+    nuevo->contadorLRU = LRU_counter++;
     list_add(tlb_list, nuevo);
     //log_info(cpu_logger, "Se agregó una nueva entrada en la tlb con pid: %d, nro pag:%d y marco: %d\n", pid,nro_pagina,marco);
 }
@@ -107,6 +108,7 @@ void algoritmo_de_sustitucion(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
             t_TLB* entrada_antigua = list_get(tlb_list, 0);
             if (entrada_antigua != NULL) {
                 //log_info(cpu_logger, "FIFO - Saco la entrada: pid <%d>, pag <%d>, marco <%d>",entrada_antigua->pid, entrada_antigua->pagina, entrada_antigua->marco);
+                log_info(cpu_logger, "Victima en FIFO Pag %d",entrada_antigua->pagina);
             }
             list_remove_and_destroy_element(tlb_list, 0, free);
             agregar_a_tlb(pid, nro_pagina, marco);
@@ -125,6 +127,7 @@ void algoritmo_de_sustitucion(uint32_t pid, uint32_t nro_pagina, uint32_t marco)
             if (entrada_menos_usada != NULL)
             { 
                 //log_info(cpu_logger, "LRU - Saco la entrada: pid <%d>, pag <%d>, marco <%d> - contadorLRU <%d>", entrada_menos_usada->pid, entrada_menos_usada->pagina, entrada_menos_usada->marco, entrada_menos_usada->contadorLRU);
+                log_info(cpu_logger, "Victima en LRU Pag %d",entrada_menos_usada->pagina);            
                 // Ahra si reemplazo
                 entrada_menos_usada->pid = pid;
                 entrada_menos_usada->pagina = nro_pagina;
@@ -161,6 +164,7 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
         if(retorno_tlb != NULL)
         {
             log_info(cpu_logger, "PID: <%d> - TLB HIT - Pagina: <%d>", PID, nro_pagina);
+            log_info(cpu_logger, "Hit Pag %d", nro_pagina);
             if (strcmp(REEMPLAZO_TLB, "LRU") == 0) 
             {
                 retorno_tlb->contadorLRU = LRU_counter++; 
@@ -169,6 +173,7 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
             return dir_fisica;
         } else{
             log_info(cpu_logger, "PID: <%d> - TLB MISS - Pagina: <%d>", PID, nro_pagina);
+            log_info(cpu_logger, "Miss Pag %d", nro_pagina);
             //consulto a memoria primero y dsp sigo con esto...
         }
     }//aca empieza si esta deshabilitada
