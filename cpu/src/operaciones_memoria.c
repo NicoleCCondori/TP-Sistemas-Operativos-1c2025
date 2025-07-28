@@ -264,7 +264,7 @@ t_CACHE_PAG *encontrar_victima_cache()
                 do{
                     t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
                     if (candidato->bit_uso == false && candidato->bit_modificado == true) {
-                        log_info(cpu_logger, "2da Vuelta - victima con la pag:%d", candidato->nro_pagina);
+                       log_info(cpu_logger, "2da Vuelta - victima con la pag:%d", candidato->nro_pagina);
                         return candidato;
                     }
                     candidato->bit_uso = false; 

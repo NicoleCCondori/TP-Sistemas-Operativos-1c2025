@@ -288,11 +288,11 @@ void pedir_pagina_completa(int socket_cpu_mem)
     // ver el contenido que le manda memoria a cpu
     // log_info(logger, "El contenido de la pagina a enviar es %s ", pagina_con_terminador);
     //  Loguear lectura en espacio de usuario con el formato pedido
-    log_info(logger, "## PID: <%u> - <Lectura> - Dir. Física: <%u> - Tamaño: <%u>", pid, dir_fisica_base, tamanio_pagina);
+    log_info(logger, "## PID: <%u> - Dir. Física: <%u> - Tamaño: <%u>  - Contenido de la pag Completa: %s", pid, dir_fisica_base, tamanio_pagina, pagina_completa);
 
     // Enviar página completa al CPU
     send(socket_cpu_mem, pagina_completa, tamanio_pagina, 0);
-    log_debug(logger, "Se envio el pedido de pagina completa a cpu");
+    log_info(logger, "Se envio el pedido de pagina completa a cpu");
     // Liberar recursos
     free(pagina_completa);
     eliminar_paquete(paquete);
@@ -320,7 +320,7 @@ void escribir_pagina_completa(int socket_cpu_mem)
     retardo_respuesta();
     memcpy(memoria_usuario + direccion_fisica, valor, tamanio_pagina); // escribir
     pthread_mutex_unlock(&mutex_memoria_usuario);
-    log_info(logger, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Tamaño: <%u>", pid, direccion_fisica, tamanio_pagina);
+    log_info(logger, "## PID: <%d> - <Escritura> - Dir. Física: <%u> - Tamaño: <%u> - Pagina Completa: %s", pid, direccion_fisica, tamanio_pagina, valor);
     send(socket_cpu_mem, "OK", 2, 0); // OK O SUCCESS
 
     free(valor);
