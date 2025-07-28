@@ -237,9 +237,10 @@ void exec_pcb(void)
                 log_debug(kernel_logger, "No hay procesos en READY. Se salta ciclo de planificación.");
                 break;
             }
-           /*  ready_list = list_sorted(ready_list, _shortest_job);
-            pcb = list_remove(ready_list, 0); */
+            /*  ready_list = list_sorted(ready_list, _shortest_job);
+             pcb = list_remove(ready_list, 0); */
             pcb = list_get_minimum(ready_list, _min_job);
+            list_remove_element(ready_list, pcb);
             pthread_mutex_lock(&mutex_exec_list);
 
             pthread_mutex_lock(&mutex_lista_cpu);
@@ -400,8 +401,8 @@ t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
         pcb = list_remove(ready_list, 0);
         break;
     case SJF:
-        ready_list = list_sorted(ready_list, _shortest_job);
-        pcb = list_remove(ready_list, 0);
+        pcb = list_get_minimum(ready_list, _min_job);
+        list_remove_element(ready_list, pcb);
         break;
     default:
         log_error(kernel_logger, "Cargó mal el algoritmo de corto plazo");
