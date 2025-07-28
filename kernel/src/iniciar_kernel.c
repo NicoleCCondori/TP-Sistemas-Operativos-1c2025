@@ -144,7 +144,6 @@ void susp_ready(void)
             init_pcb_memory(pcb);
             pthread_mutex_unlock(&mutex_new_list);
             pthread_mutex_unlock(&mutex_suspended_list);
-
         }
     }
 }
@@ -201,7 +200,7 @@ int remaining_time(t_PCB *pcb)
           estimacion_total = pcb->prior_estimation;
       }
   */
-    //double ejecutado = temporal_gettime(pcb->exec_time);
+    // double ejecutado = temporal_gettime(pcb->exec_time);
     double restante = pcb->prior_estimation - temporal_gettime(pcb->exec_time);
 
     return (int)fmax(0, restante);
@@ -238,38 +237,38 @@ void exec_pcb(void)
                 log_debug(kernel_logger, "No hay procesos en READY. Se salta ciclo de planificación.");
                 break;
             }
-            ready_list = list_sorted(ready_list, _shortest_job);
-            pcb = list_remove(ready_list, 0);
+           /*  ready_list = list_sorted(ready_list, _shortest_job);
+            pcb = list_remove(ready_list, 0); */
+            pcb = list_get_minimum(ready_list, _min_job);
             pthread_mutex_lock(&mutex_exec_list);
 
             pthread_mutex_lock(&mutex_lista_cpu);
             t_CPU *cpu_libre = get_free_cpu();
-            //pthread_mutex_unlock(&mutex_lista_cpu);
+            // pthread_mutex_unlock(&mutex_lista_cpu);
 
             if (cpu_libre != NULL) // Si hay una CPU libre lo asigno de una
             {
                 log_info(kernel_logger, "Hubo replanif.");
 
-                //pthread_mutex_lock(&mutex_lista_cpu);
+                // pthread_mutex_lock(&mutex_lista_cpu);
                 pcb->exec_info.dispatch_fd = cpu_libre->dispatch_fd;
                 pcb->exec_info.interrupt_fd = cpu_libre->interrupt_fd;
                 pcb->exec_info.ID = cpu_libre->ID;
                 cpu_libre->pid_actual = pcb->PID;
                 pthread_mutex_unlock(&mutex_lista_cpu);
-                
+
                 list_add(exec_list, pcb);
-                //pthread_mutex_unlock(&mutex_exec_list);
+                // pthread_mutex_unlock(&mutex_exec_list);
 
                 exec(pcb);
-                
             }
             // Si hay un proceso con menor tiempo de exec.
             else
             {
 
-                t_PCB* pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
+                t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
 
-                //t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
+                // t_PCB *pcb_max_time_exec = list_get_maximum(exec_list, max_time_in_exec);
                 if (pcb_max_time_exec == NULL)
                 {
                     log_debug(kernel_logger, "pcb nulo");
@@ -281,7 +280,7 @@ void exec_pcb(void)
                 log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), remaining_time(pcb));
                 if (remaining_time(pcb_max_time_exec) > remaining_time(pcb))
                 {
-                log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), remaining_time(pcb));
+                    log_debug(kernel_logger, "estimacion max:%d - estimacion nuevo: %d", remaining_time(pcb_max_time_exec), remaining_time(pcb));
 
                     interrupt_process(pcb, pcb_max_time_exec);
                     list_add(ready_list, pcb);
@@ -292,13 +291,12 @@ void exec_pcb(void)
                     list_add(exec_list, pcb);
                     list_add(ready_list, pcb_max_time_exec); */
                     pthread_mutex_unlock(&mutex_lista_cpu);
-
                 }
                 else
                 {
-                    
+
                     list_add(ready_list, pcb);
-                    pthread_mutex_unlock(&mutex_lista_cpu);            
+                    pthread_mutex_unlock(&mutex_lista_cpu);
                 }
             }
             pthread_mutex_unlock(&mutex_exec_list);
@@ -343,6 +341,14 @@ bool _lesser_size(void *a, void *b)
     t_PCB *pcb_b = (t_PCB *)b;
 
     return pcb_a->size < pcb_b->size;
+}
+
+void *_min_job(void *a, void *b)
+{
+    t_PCB *pcb_a = (t_PCB *)a;
+    t_PCB *pcb_b = (t_PCB *)b;
+
+    return remaining_time(pcb_a) <= remaining_time(pcb_b) ? pcb_a : pcb_b;
 }
 
 bool _shortest_job(void *a, void *b)
@@ -406,26 +412,27 @@ t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo()
     return pcb;
 }
 
+t_list *exec_list_sin_interrupcion()
+{
+    t_list *pcbs_filtrados = list_create();
 
+    for (int i = 0; i < list_size(cpu_list); i++)
+    {
+        t_CPU *cpu = list_get(cpu_list, i);
 
-t_list *exec_list_sin_interrupcion(){
-    t_list* pcbs_filtrados = list_create();
-
-    for (int i = 0; i < list_size(cpu_list); i++) {
-        t_CPU* cpu = list_get(cpu_list, i);
-
-        if (cpu->pid_siguiente == -1) {
+        if (cpu->pid_siguiente == -1)
+        {
             int pid_exec = cpu->pid_actual;
-            if (pid_exec != -1) {
-                t_PCB* pcb_exec = get_pcb_pid(pid_exec);
-                if (pcb_exec != NULL) {
+            if (pid_exec != -1)
+            {
+                t_PCB *pcb_exec = get_pcb_pid(pid_exec);
+                if (pcb_exec != NULL)
+                {
                     list_add(pcbs_filtrados, pcb_exec);
                 }
-                
             }
         }
     }
 
     return pcbs_filtrados;
-
 }

@@ -25,6 +25,7 @@ bool _shortest_job(void *a, void *b);
 t_PCB *elegir_new_pcb_segun_algoritmo(t_list **state_list);
 t_PCB *elegir_ready_pcb_segun_algoritmo_sin_desalojo();
 bool _shortest_job(void *a, void *b);
+void *_min_job(void *a, void *b);
 t_list *exec_list_sin_interrupcion();
 
 
