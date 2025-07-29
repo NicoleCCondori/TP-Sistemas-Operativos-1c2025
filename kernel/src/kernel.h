@@ -11,6 +11,7 @@
 
 // VAR GLOBALES
 int cant_io;
+int cant_proc;
 int cant_cpu;
 t_list *dispositivos_ios_conectados = NULL;
 t_list *cpu_libres;

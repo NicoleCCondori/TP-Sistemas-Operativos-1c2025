@@ -1,5 +1,5 @@
 #include "kernel_cpu.h"
-t_PCB* pcb_objetivo = NULL;
+t_PCB *pcb_objetivo = NULL;
 
 t_CPU *get_free_cpu()
 {
@@ -24,27 +24,27 @@ void assign_cpu(t_PCB *PCB, t_CPU *CPU)
     exec(PCB);
 }
 
-bool _misma_pid(void* elem) {
-    t_PCB* pcb_lista = (t_PCB*) elem;
-    return pcb_lista->PID == pcb_objetivo->PID;  // `pcb` es el que querés sacar
+bool _misma_pid(void *elem)
+{
+    t_PCB *pcb_lista = (t_PCB *)elem;
+    return pcb_lista->PID == pcb_objetivo->PID; // `pcb` es el que querés sacar
 }
 
 void interrupt_process(t_PCB *pcb, t_PCB *pcb_max_time_exec)
 {
     int *fd_ = pcb_max_time_exec->exec_info.interrupt_fd;
     uint8_t flag = 0;
-    //uint32_t latest_pc = 0;
+    // uint32_t latest_pc = 0;
 
-    //pthread_mutex_lock(&mutex_lista_cpu);
-    //t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
-    //CPU->pid_siguiente= pcb->PID;
-    //pcb_objetivo = pcb;
-    //t_PCB *eliminado = list_remove_by_condition(ready_list, _misma_pid);
-    //pthread_mutex_unlock(&mutex_lista_cpu);
+    // pthread_mutex_lock(&mutex_lista_cpu);
+    // t_CPU *CPU = get_cpu(pcb_max_time_exec->exec_info.ID);
+    // CPU->pid_siguiente= pcb->PID;
+    // pcb_objetivo = pcb;
+    // t_PCB *eliminado = list_remove_by_condition(ready_list, _misma_pid);
+    // pthread_mutex_unlock(&mutex_lista_cpu);
 
-    send(*fd_, &flag, SIZEOF_UINT8, 0);                                    // Mando la interrupción.
+    send(*fd_, &flag, SIZEOF_UINT8, 0); // Mando la interrupción.
     log_trace(kernel_logger, "EL PROCESO <%d> MANDA INTERRUPCION", pcb->PID);
-    
 }
 
 void assign_free_cpu(t_PCB *pcb)
@@ -123,13 +123,14 @@ void *atender_cpu(void *arg)
             pc = buffer_read_uint32(paquete->buffer);
             char *io_name = buffer_read_string(paquete->buffer, &size);
             uint32_t io_time = buffer_read_uint32(paquete->buffer);
-            
-            log_info(kernel_logger,"## (<%d>) - Solicitó syscall: <IO>", pid);
+
+            log_info(kernel_logger, "## (<%d>) - Solicitó syscall: <IO>", pid);
 
             // log_info(kernel_logger,"Recibido: PID:%d - PC:%d - IO:%s - time:%d", pid, pc, io_name, io_time);
             pcb = get_pcb_pid(pid);
-            if(pcb == NULL){
-                log_error(kernel_logger,"El PCB <%d> DE OP_IO dio null", pid);
+            if (pcb == NULL)
+            {
+                log_error(kernel_logger, "El PCB <%d> DE OP_IO dio null", pid);
                 abort();
             }
             pcb->PC = pc;
@@ -152,7 +153,7 @@ void *atender_cpu(void *arg)
 
             pthread_mutex_lock(&mutex_ready_list);
             pthread_mutex_lock(&mutex_lista_cpu);
-            cpu->pid_actual = -1;     
+            cpu->pid_actual = -1;
 
             if (short_algorythm == SRT)
             {
@@ -183,11 +184,10 @@ void *atender_cpu(void *arg)
             cpu = get_cpu_fd(*socket_connection);
             pid = cpu->pid_actual;
 
-            log_info(kernel_logger,"## (<%d>) - Solicitó syscall: <INIT_PROC>", pid);
-
+            log_info(kernel_logger, "## (<%d>) - Solicitó syscall: <INIT_PROC>", pid);
 
             pcb = init_process(file_name, size);
-            
+
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
             if (strcmp(ALGORITMO_LARGO_PLAZO, "FIFO") == 0)
@@ -205,7 +205,7 @@ void *atender_cpu(void *arg)
 
             uint8_t res = SUCCESS;
             send(*socket_connection, &res, sizeof(uint8_t), 0);
-            
+
             free(file_name);
             // sem_post(&signal_new);
             //  no me queda claro como sigue por que recibir el proceso? (en init process despues de agregar a new; sem_post(&signal_new))
@@ -218,7 +218,7 @@ void *atender_cpu(void *arg)
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
 
-            log_info(kernel_logger,"## (<%d>) - Solicitó syscall: <DUMP_MEMORY>", pid);
+            log_info(kernel_logger, "## (<%d>) - Solicitó syscall: <DUMP_MEMORY>", pid);
 
             pthread_mutex_lock(&pcb->process_mutex);
             metrics_update(pcb, EXEC, BLOCKED);
@@ -226,20 +226,19 @@ void *atender_cpu(void *arg)
 
             log_info(kernel_logger, "## (<%d>) - Bloqueado por DUMP", pid);
 
-
             // 2. Lo sacás de exec_list
             pthread_mutex_lock(&mutex_exec_list);
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
-            
+
             pthread_mutex_lock(&mutex_ready_list);
             pthread_mutex_lock(&mutex_lista_cpu);
-            
+
             cpu = get_cpu_fd(*socket_connection);
             cpu->pid_actual = -1;
 
             if (short_algorythm == SRT)
-            {    
+            {
                 sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
@@ -259,8 +258,7 @@ void *atender_cpu(void *arg)
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
 
-            log_info(kernel_logger,"## (<%d>) - Solicitó syscall: <EXIT>", pid);
-
+            log_info(kernel_logger, "## (<%d>) - Solicitó syscall: <EXIT>", pid);
 
             log_debug(kernel_logger, "pcb a exit -> PID:%d - size:%d - path:%s", pcb->PID, pcb->size, pcb->file_path);
 
@@ -275,7 +273,7 @@ void *atender_cpu(void *arg)
             cpu->pid_actual = -1;
 
             if (short_algorythm == SRT)
-            {          
+            {
                 sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
@@ -285,25 +283,24 @@ void *atender_cpu(void *arg)
             pthread_mutex_unlock(&mutex_ready_list);
             pthread_mutex_unlock(&mutex_lista_cpu);
 
-
             finalizar_proceso(pcb);
 
             sem_post(&signal_ready_suspend); // hay mas espacio en memoria
-            //log_info(kernel_logger, "## (<%d>) - Finaliza el proceso", pid);  LO UBICO DENTRO DE FINALIZAR PROCESO
+            // log_info(kernel_logger, "## (<%d>) - Finaliza el proceso", pid);  LO UBICO DENTRO DE FINALIZAR PROCESO
 
             // liberar_recursos(pcb);   agregar esta funcion si no esta en utils
             break;
         case OP_RESPUESTA_INTERRUPCION:
-            log_debug(kernel_logger,"ingreso a atender opcode");
+            log_debug(kernel_logger, "ingreso a atender opcode");
             pid = buffer_read_uint32(paquete->buffer);
             pc = buffer_read_uint32(paquete->buffer);
-            log_debug(kernel_logger,"leo pid: %d- pc:%d",pid,pc);
+            log_debug(kernel_logger, "leo pid: %d- pc:%d", pid, pc);
 
             log_info(kernel_logger, "## (<%d>) - Desalojado por algoritmo SJF/SRT", pid);
 
             pcb = get_pcb_pid(pid);
             pcb->PC = pc;
-            
+
             pthread_mutex_lock(&pcb->process_mutex);
             metrics_update(pcb, EXEC, READY);
             pthread_mutex_unlock(&pcb->process_mutex);
@@ -321,7 +318,7 @@ void *atender_cpu(void *arg)
             cpu->pid_actual = -1;
 
             if (short_algorythm == SRT)
-            {          
+            {
                 sem_post(&signal_ready); // Despierta al planificador para analizar si se debe interrumpir
             }
             else
@@ -377,17 +374,17 @@ void *recibir_conexiones_cpu_interrupt()
 
 t_CPU *get_cpu_fd(int fd)
 {
-    //pthread_mutex_lock(&mutex_lista_cpu);
+    // pthread_mutex_lock(&mutex_lista_cpu);
 
     bool cpu_contains_fd(void *ptr)
     {
         t_CPU *aux_cpu = (t_CPU *)ptr;
         return (*(aux_cpu->dispatch_fd) == fd);
     }
-    //pthread_mutex_lock(&mutex_cpu_list);
+    // pthread_mutex_lock(&mutex_cpu_list);
     t_CPU *aux_cpu = list_find(cpu_list, cpu_contains_fd);
     // pthread_mutex_unlock(&mutex_cpu_list);
-    //pthread_mutex_unlock(&mutex_lista_cpu);
+    // pthread_mutex_unlock(&mutex_lista_cpu);
 
     return aux_cpu;
 }
@@ -397,6 +394,10 @@ t_PCB *get_pcb_pid(int pid)
     bool pcb_has_pid(void *ptr)
     {
         t_PCB *pcb = (t_PCB *)ptr;
+        if (pcb == NULL)
+        {
+            return false;
+        }
         return (pcb->PID == pid);
     }
     pthread_mutex_lock(&mutex_procesos_cargados);

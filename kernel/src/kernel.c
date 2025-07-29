@@ -15,6 +15,7 @@ int main(int argc, char *argv[])
     char *nombre_archivo_pseudocodigo = argv[1];
     int tamanio_proceso = atoi(argv[2]);
     char *nombre_config = argv[3];
+    cant_proc = -1;
 
     // Armar ruta del pseudocódigo
     // char *ruta_pseudocodigo = armar_ruta_pseudocodigo(nombre_archivo_pseudocodigo);

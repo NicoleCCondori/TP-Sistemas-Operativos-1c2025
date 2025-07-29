@@ -282,4 +282,5 @@ void destruir_pcb(t_PCB *pcb)
     pthread_mutex_destroy(&(pcb->process_mutex));
     //list_remove_element(procesos_cargados, pcb);
     free(pcb);
+    pcb = NULL;
 }

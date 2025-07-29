@@ -72,6 +72,7 @@ typedef struct
 
 extern int cant_io;
 extern int cant_cpu;
+extern int cant_proc;
 
 extern int cant_io;
 extern int cant_cpu;
