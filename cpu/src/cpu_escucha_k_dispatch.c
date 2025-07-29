@@ -145,6 +145,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 t_paquete *paquete_pedir_pagina = malloc(sizeof(t_paquete)); // crear_paquete(OP_PEDIR_PAGINA_COMPLETA);
                 paquete_pedir_pagina->op_code = OP_PEDIR_PAGINA_COMPLETA;
                 crear_buffer(paquete_pedir_pagina);
+                free(paquete_pedir_pagina->buffer);
                 t_buffer *buffer_pedir_pagina = buffer_create(SIZEOF_UINT32 * 2);
                 buffer_add_uint32(buffer_pedir_pagina, (uint32_t)PID);
                 log_info(cpu_logger,"La direccion fisica Inicial es %d de la pag %d",dir_fisica_base,nro_pagina_write);
@@ -194,6 +195,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 log_info(cpu_logger, "LA CACHE ESTA DESHABILITADA ");
                 //  Solo enviar la escritura a Memoria directamente / cache deshabilitada
                 t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
+                free(paquete_write->buffer);
                 t_buffer *buffer_write = buffer_create(sizeof(uint32_t) * 3 + strlen(dato) + 1);
 
                 buffer_add_uint32(buffer_write, PID);
@@ -277,6 +279,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 // le pido a memoria la pagina completa --> cache miss para read
 
                 t_paquete *paquete_pedir_pagina = crear_paquete(OP_PEDIR_PAGINA_COMPLETA);
+                free(paquete_pedir_pagina->buffer);
                 t_buffer *buffer_pedir_pagina = buffer_create(sizeof(uint32_t) * 2);
                 buffer_add_uint32(buffer_pedir_pagina, PID);
                 buffer_add_uint32(buffer_pedir_pagina, marco_obtenido * tamanio_pagina);
@@ -321,6 +324,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
             {
                 // Cache deshabilitada
                 t_paquete *paquete_read_memoria = crear_paquete(OP_READ_MEM);
+                free(paquete_read_memoria->buffer);
                 t_buffer *buffer_read_memoria = buffer_create(sizeof(uint32_t) * 3);
                 buffer_add_uint32(buffer_read_memoria, PID);
                 buffer_add_uint32(buffer_read_memoria, dir_fisica_read);

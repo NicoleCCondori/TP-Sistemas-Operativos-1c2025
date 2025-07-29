@@ -3,6 +3,7 @@
 void get_context(uint32_t PID, uint32_t *PC, int socket_connection)
 {
     t_paquete *paquete_send = crear_paquete(OP_GET_EXECUTION_CONTEXT);
+    free(paquete_send->buffer);
     t_buffer *buffer = buffer_create(SIZEOF_UINT32);
     buffer_add_uint32(buffer, PID);
     buffer->offset = 0;
@@ -65,6 +66,7 @@ char *fetch(int fd_, int PID, uint32_t PC)
 
 void update_context(int fd_, uint32_t PID, uint32_t PC){
     t_paquete *paquete_send_inst = crear_paquete(OP_UPDATE_CONTEXT);
+    free(paquete_send_inst->buffer);
     t_buffer *buffer_send_inst = buffer_create(SIZEOF_UINT32 * 2);
     buffer_add_uint32(buffer_send_inst, PID);
     buffer_add_uint32(buffer_send_inst, PC);
@@ -183,6 +185,7 @@ uint32_t mmu(uint32_t PID, uint32_t dir_logica)
     t_paquete *paq_send = malloc(sizeof(t_paquete));// = crear_paquete(OP_MARCO);
     paq_send->op_code = OP_MARCO;
     crear_buffer(paq_send);
+    free(paq_send->buffer);
     t_buffer *buffer_send = buffer_create(SIZEOF_UINT32 * (cant_niveles + 1));
     buffer_add_uint32(buffer_send, (uint32_t)PID);
     for(uint32_t nivel = 0; nivel < cant_niveles; nivel++)
@@ -316,6 +319,7 @@ void desalojar_pagina_cache(t_CACHE_PAG* entrada)
         
         // Enviar a Memoria para que escriba los cambios
         t_paquete *paquete_write_back = crear_paquete(OP_WRITE_MEM_PAGE);
+        free(paquete_write_back->buffer);
         t_buffer *buffer_write_back = buffer_create(sizeof(uint32_t) * 2 + tamanio_pagina);
         buffer_add_uint32(buffer_write_back, entrada->pid);
         buffer_add_uint32(buffer_write_back, entrada->marco_asociado * tamanio_pagina); 

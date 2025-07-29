@@ -9,6 +9,7 @@ void suspend_process(uint32_t PID)
         abort();
     }
     t_paquete *paquete_send = crear_paquete(OP_SUSPENDER_PROC);
+    free(paquete_send->buffer);
     t_buffer *buffer_send = buffer_create(SIZEOF_UINT32);
     buffer_add_uint32(buffer_send, PID);
     buffer_send->offset = 0;
@@ -181,6 +182,7 @@ void dump_memory(t_PCB* pcb){
     }
 
     t_paquete *paquete = crear_paquete(OP_DUMP_MEMORY);
+    free(paquete->buffer);
     t_buffer *buffer = buffer_create(SIZEOF_UINT32);
     buffer_add_uint32(buffer, pcb->PID);
     buffer->offset = 0;
@@ -280,7 +282,7 @@ void destruir_pcb(t_PCB *pcb)
     }
     temporal_destroy(pcb->exec_time);
     pthread_mutex_destroy(&(pcb->process_mutex));
-    //list_remove_element(procesos_cargados, pcb);
+    list_remove_element(procesos_cargados, pcb);
     free(pcb);
     pcb = NULL;
 }
