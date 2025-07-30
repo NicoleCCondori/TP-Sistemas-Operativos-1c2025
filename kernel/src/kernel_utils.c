@@ -58,6 +58,9 @@ void *recibir_conexiones_cpu_dispatch()
             pthread_t hilo_cpu;
             pthread_create(&hilo_cpu, NULL, atender_cpu, client_connection);
             pthread_detach(hilo_cpu);
+
+            uint8_t flag = 0;
+            send(client_fd, &flag, SIZEOF_UINT8, 0);
         }
     }
 
