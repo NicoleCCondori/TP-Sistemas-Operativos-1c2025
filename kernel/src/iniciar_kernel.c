@@ -228,8 +228,6 @@ void exec_pcb(void)
         switch (short_algorythm)
         {
         case SRT:
-            log_debug(kernel_logger, "Hubo replanif.");
-
             pthread_mutex_lock(&mutex_ready_list);
             if (list_is_empty(ready_list))
             {
@@ -237,19 +235,16 @@ void exec_pcb(void)
                 log_debug(kernel_logger, "No hay procesos en READY. Se salta ciclo de planificación.");
                 break;
             }
-            /*  ready_list = list_sorted(ready_list, _shortest_job);
-             pcb = list_remove(ready_list, 0); */
             pcb = list_get_minimum(ready_list, _min_job);
             list_remove_element(ready_list, pcb);
             pthread_mutex_lock(&mutex_exec_list);
 
             pthread_mutex_lock(&mutex_lista_cpu);
             t_CPU *cpu_libre = get_free_cpu();
-            // pthread_mutex_unlock(&mutex_lista_cpu);
 
             if (cpu_libre != NULL) // Si hay una CPU libre lo asigno de una
             {
-                log_info(kernel_logger, "Hubo replanif.");
+                log_trace(kernel_logger, "Hay una CPU libre, asigno SRT");
 
                 // pthread_mutex_lock(&mutex_lista_cpu);
                 pcb->exec_info.dispatch_fd = cpu_libre->dispatch_fd;

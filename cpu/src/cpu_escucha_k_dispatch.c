@@ -5,6 +5,10 @@ void cpu_escucha_kernel_dispatch(void *args)
 {
     log_info(cpu_logger, "Ingresamos a cpu escucha kernel dispatch");
     int *fd_ = (int *)args;
+
+    // Conectarse a memoria
+    memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+    send_handshake(cpu_logger, memoria_fd, "CPU/MEMORIA", CPU_DISPATCH);
     while (1)
     {
         log_trace(cpu_logger, "CPU ESPERA EL PID");
@@ -28,37 +32,24 @@ void cpu_escucha_kernel_dispatch(void *args)
 
         log_trace(cpu_logger, "<%d> RECIBIDO", PID);
 
-        // Conectarse a memoria
-        memoria_fd = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-        send_handshake(cpu_logger, memoria_fd, "CPU/MEMORIA", CPU_DISPATCH);
-
         char *instruccion;
         pthread_mutex_lock(&mutex_cpu);
         interrupt = false;
-        //interrupt_signal = false;
-        contexto_enviado= false;
+        // interrupt_signal = false;
+        contexto_enviado = false;
         pthread_mutex_unlock(&mutex_cpu);
         // QUEDA PENDIENTE LA MMU
         while (!check_interrupt())
         {
             instruccion = fetch(memoria_fd, PID, PC); //
             decode_execute(instruccion, PID, &PC, fd_kernel_dispatch);
-            // free(instruccion);
-            //  update_context(memoria_fd, PID, PC);
-            //  log_info(cpu_logger, "Llegó la instrucción <%s>", instruccion);
         }
-        // if (!contexto_enviado)
-        if(!contexto_enviado){
+        if (!contexto_enviado)
+        {
             limpiar_tlb_y_cache(PID);
 
             send_interrupcion_syscall(fd_kernel_dispatch, PID, PC);
         }
-        // Mando por dispatch el último PCB:
-        // ultimo_pcb();
-
-        //limpiar_tlb_y_cache(PID);
-        // si se ejecuto una syscall el contexto ya fue enviado, no interesa la interrupcion de todas formas se pasa a kernel
-        // close(memoria_fd);
     }
     close(*fd_);
     free(args);
@@ -148,7 +139,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                 free(paquete_pedir_pagina->buffer);
                 t_buffer *buffer_pedir_pagina = buffer_create(SIZEOF_UINT32 * 2);
                 buffer_add_uint32(buffer_pedir_pagina, (uint32_t)PID);
-                log_info(cpu_logger,"La direccion fisica Inicial es %d de la pag %d",dir_fisica_base,nro_pagina_write);
+                log_info(cpu_logger, "La direccion fisica Inicial es %d de la pag %d", dir_fisica_base, nro_pagina_write);
                 buffer_add_uint32(buffer_pedir_pagina, (uint32_t)dir_fisica_base); // Dirección física del inicio del marco
                 buffer_pedir_pagina->offset = 0;
 
@@ -174,7 +165,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     if (desplazamiento_write + strlen(dato) + 1 <= tamanio_pagina)
                     {
                         memcpy(entrada_actualizada->contenido + desplazamiento_write, dato, strlen(dato));
-                        log_info(cpu_logger, "WRITE en cache, el contenido ahora es: %s ",entrada_actualizada->contenido);
+                        log_info(cpu_logger, "WRITE en cache, el contenido ahora es: %s ", entrada_actualizada->contenido);
                         entrada_actualizada->bit_modificado = true;
                         actualizar_uso_cache(entrada_actualizada);
                         retardo_cache();
