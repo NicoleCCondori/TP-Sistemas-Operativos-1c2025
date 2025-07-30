@@ -155,6 +155,9 @@ void conectar_kernel_dispatch(uint8_t id)
     pthread_t hilo_kernel_dispatch;
     pthread_create(&hilo_kernel_dispatch, NULL, (void *)cpu_escucha_kernel_dispatch, &fd_kernel_dispatch);
     pthread_detach(hilo_kernel_dispatch);
+
+    uint8_t flag;
+    recv(fd_kernel_dispatch, &flag, SIZEOF_UINT8, 0);
 }
 
 void conectar_kernel_interrupt(uint8_t id)
