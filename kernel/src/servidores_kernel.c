@@ -190,6 +190,7 @@ void io_response(void *args)
         pthread_mutex_unlock(&pcb->process_mutex);
         log_error(kernel_logger, "Perdida de conexion");
         finalizar_proceso(pcb);
+        sem_post(&signal_ready_suspend);
         // cerrar el socket del IO y eliminar IO
         manejar_desconexion_io(io_module, io);
     }

@@ -86,6 +86,7 @@ void syscall_io(t_PCB *pcb, char *io_name, uint32_t time)
     if (io_module == NULL)
     {
         finalizar_proceso(pcb);
+        sem_post(&signal_ready_suspend);
         return;
     }
 
@@ -143,6 +144,7 @@ void finalizar_proceso(t_PCB *pcb)
     { // no estoy seguro que se hace en este caso (por ahora reintento)
         log_warning(kernel_logger, "Reintentando finalizacion del proceso PID <%d>", pcb->PID);
         finalizar_proceso(pcb);
+        sem_post(&signal_ready_suspend);
         return;
     }else
     {
@@ -203,6 +205,7 @@ void dump_memory(t_PCB* pcb){
         pthread_mutex_unlock(&pcb->process_mutex);
         log_error(kernel_logger, "Fallo en la respuesta de Dump del PID <%d>. Finalizando proceso.", pcb->PID);
         finalizar_proceso(pcb);
+        sem_post(&signal_ready_suspend);
         return;
     }
 
@@ -246,6 +249,7 @@ void dump_memory(t_PCB* pcb){
     {
         log_error(kernel_logger, "Dump fallido para PID <%d>. Finalizando proceso.", pcb->PID);
         finalizar_proceso(pcb);
+        sem_post(&signal_ready_suspend);
     }
 
     close(socket_memoria);

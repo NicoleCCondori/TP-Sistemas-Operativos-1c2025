@@ -128,8 +128,10 @@ void susp_ready(void)
             pthread_mutex_lock(&mutex_new_list);
             if (!list_is_empty(new_list))
             {
+                t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&new_list);
+                init_pcb_memory(pcb);
                 pthread_mutex_unlock(&mutex_new_list);
-                sem_post(&signal_new);
+                //sem_post(&signal_new);
             }
             else
             {
