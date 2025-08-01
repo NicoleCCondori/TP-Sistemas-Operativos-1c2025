@@ -96,6 +96,7 @@ void process_create(int socket_kernel_mem)
             log_error(logger, "Fallo al crear el proceso PID %d: sin memoria suficiente o fuera de límites.", pid);
 
             uint8_t res = FAILURE;
+            retardo_respuesta();
             send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
             pthread_mutex_unlock(&mutex_bitmap_marcos);
 
@@ -116,7 +117,7 @@ void process_create(int socket_kernel_mem)
         safe_pcb_add(process_list, pcb, &mutex_process_list);
     }
     // Demorar tiempo y responder : el retardo se ubica cada vez que se accede a una tabla de paginas(en este caso en asignar_marcos_a_pagina())
-    // retardo_respuesta();
+    retardo_respuesta(); // Lo vuelvo a poner porque la instrucción en sí también tiene retraso.
     // log obligatorio
     log_info(logger, "## PID: <%d> - Proceso Creado - Tamaño: <%d>", pid, size);
 
@@ -176,6 +177,7 @@ void finalizar_proceso(int socket_kernel_mem)
     free(pcb_to_remove);
 
     uint8_t res = SUCCESS;
+    retardo_respuesta();
     send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
 }
 
@@ -220,7 +222,7 @@ void suspender_proceso(int socket_kernel_mem)
             res = FAILURE;
         }
     }
-
+    retardo_respuesta();
     send(socket_kernel_mem, &res, SIZEOF_UINT8, 0);
 }
 
@@ -270,6 +272,7 @@ void desuspender_proc(int socket_kernel_mem)
             pcb->valido = true;
             log_debug(logger, "PID <%u>: Proceso desuspendido correctamente", pid);
             res = SUCCESS;
+            retardo_respuesta();
             send(socket_kernel_mem, &res, sizeof(int), 0);
         }
         else
@@ -281,6 +284,7 @@ void desuspender_proc(int socket_kernel_mem)
     else
     {
         res = SUCCESS;
+        retardo_respuesta();
         send(socket_kernel_mem, &res, sizeof(int), 0);
     }
 }
@@ -352,5 +356,6 @@ void dump_memory(int socket_kernel_mem)
     free(buffer);
 
     res = SUCCESS;
+    retardo_respuesta();
     send(socket_kernel_mem, &res, sizeof(int), 0);
 }

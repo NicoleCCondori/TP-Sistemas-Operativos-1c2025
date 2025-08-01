@@ -9,11 +9,9 @@ void atenderCpu(void *void_args)
     while (1)
     {
         recv(*socket_cpu_mem, &cod_op, SIZEOF_UINT8, MSG_WAITALL);
-        // usleep?? para retardo
-        retardo_respuesta();
         switch (cod_op)
         {
-        case OP_GET_EXECUTION_CONTEXT:
+        case OP_GET_EXECUTION_CONTEXT: // No se usa
             log_trace(logger, "Recibido GET_EXEC_CONTEXT de CPU");
             execution_context(*socket_cpu_mem);
             break;
@@ -21,7 +19,7 @@ void atenderCpu(void *void_args)
             log_trace(logger, "Recibido GET_INSTRUCTION desde CPU");
             get_instruction(*socket_cpu_mem);
             break;
-        case OP_UPDATE_CONTEXT:
+        case OP_UPDATE_CONTEXT: // No se usa
             log_trace(logger, "Recibido UPDATE_CONTEXT de CPU");
             update_context(*socket_cpu_mem);
             break;
@@ -110,7 +108,7 @@ void get_instruction(int socket)
     buffer_add_string(buffer_send, instruction);
     buffer_send->offset = 0;
 
-    // retardo_respuesta(); //no se accede a mmemoria de usuario se obtiene del pcb
+    retardo_respuesta();
 
     enviar_buffer(buffer_send, socket);
 
@@ -192,6 +190,7 @@ void write_mem(int socket_cpu_mem)
     if (direccion_fisica + longitud > tamanio_memoria)
     {
         log_error(logger, "Escritura fuera de rango: dirección %u, tamaño %u", direccion_fisica, longitud);
+        retardo_respuesta();
         send(socket_cpu_mem, "ER", 2, 0); // Error
     }
     else
