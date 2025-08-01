@@ -187,7 +187,7 @@ void suspender_tabla(tabla_nivel_t* tabla, t_PCB* pcb) {
                 bitarray_clean_bit(bitmap_marcos, marco_memoria);
 
                 // Métricas
-                pcb->bajadas_swap++;
+                //pcb->bajadas_swap++;
 
                 log_debug(logger , "Página %d suspendida al marco swap %d.", entrada->nro_pagina, marco_swap);
             }
@@ -211,7 +211,7 @@ void desuspender_proceso(t_PCB* pcb) {
 
     
     //metrica
-    pcb->subidas_memoria += pcb->cant_pag;
+    //pcb->subidas_memoria += pcb->cant_pag;
 
     //pcb->status = LISTO;  idem anterior
 }
