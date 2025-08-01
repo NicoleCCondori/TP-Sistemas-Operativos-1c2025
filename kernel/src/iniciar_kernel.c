@@ -142,9 +142,7 @@ void susp_ready(void)
         {
             // Hay procesos en suspended_list que pueden ser traídos a memoria
             t_PCB *pcb = elegir_new_pcb_segun_algoritmo(&suspended_list);
-            pthread_mutex_lock(&mutex_new_list);
             init_pcb_memory(pcb);
-            pthread_mutex_unlock(&mutex_new_list);
             pthread_mutex_unlock(&mutex_suspended_list);
         }
     }
@@ -241,7 +239,7 @@ void exec_pcb(void)
             list_remove_element(ready_list, pcb);
             pthread_mutex_lock(&mutex_exec_list);
 
-            pthread_mutex_lock(&mutex_lista_cpu);
+            //pthread_mutex_lock(&mutex_lista_cpu);
             t_CPU *cpu_libre = get_free_cpu();
 
             if (cpu_libre != NULL) // Si hay una CPU libre lo asigno de una
@@ -253,7 +251,7 @@ void exec_pcb(void)
                 pcb->exec_info.interrupt_fd = cpu_libre->interrupt_fd;
                 pcb->exec_info.ID = cpu_libre->ID;
                 cpu_libre->pid_actual = pcb->PID;
-                pthread_mutex_unlock(&mutex_lista_cpu);
+                //pthread_mutex_unlock(&mutex_lista_cpu);
 
                 list_add(exec_list, pcb);
                 // pthread_mutex_unlock(&mutex_exec_list);
@@ -288,13 +286,13 @@ void exec_pcb(void)
                     exec(pcb);
                     list_add(exec_list, pcb);
                     list_add(ready_list, pcb_max_time_exec); */
-                    pthread_mutex_unlock(&mutex_lista_cpu);
+                    //pthread_mutex_unlock(&mutex_lista_cpu);
                 }
                 else
                 {
 
                     list_add(ready_list, pcb);
-                    pthread_mutex_unlock(&mutex_lista_cpu);
+                    //pthread_mutex_unlock(&mutex_lista_cpu);
                 }
             }
             pthread_mutex_unlock(&mutex_exec_list);

@@ -151,8 +151,8 @@ void *atender_cpu(void *arg)
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            pthread_mutex_lock(&mutex_ready_list);
-            pthread_mutex_lock(&mutex_lista_cpu);
+            //pthread_mutex_lock(&mutex_ready_list);
+            //pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
 
             if (short_algorythm == SRT)
@@ -163,8 +163,8 @@ void *atender_cpu(void *arg)
             {
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_ready_list);
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            //pthread_mutex_unlock(&mutex_ready_list);
+            //pthread_mutex_unlock(&mutex_lista_cpu);
 
             // sem_post(&signal_ready);
 
@@ -188,6 +188,9 @@ void *atender_cpu(void *arg)
 
             pcb = init_process(file_name, size);
 
+            //uint8_t res = SUCCESS;
+            //send(*socket_connection, &res, sizeof(uint8_t), 0);
+
             pthread_mutex_lock(&mutex_new_list);
             list_add(new_list, pcb);
             if (strcmp(ALGORITMO_LARGO_PLAZO, "FIFO") == 0)
@@ -203,8 +206,7 @@ void *atender_cpu(void *arg)
             }
             pthread_mutex_unlock(&mutex_new_list);
 
-            uint8_t res = SUCCESS;
-            send(*socket_connection, &res, sizeof(uint8_t), 0);
+            
 
             free(file_name);
             // sem_post(&signal_new);
@@ -231,8 +233,8 @@ void *atender_cpu(void *arg)
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            pthread_mutex_lock(&mutex_ready_list);
-            pthread_mutex_lock(&mutex_lista_cpu);
+            //pthread_mutex_lock(&mutex_ready_list);
+            //pthread_mutex_lock(&mutex_lista_cpu);
 
             cpu = get_cpu_fd(*socket_connection);
             cpu->pid_actual = -1;
@@ -245,8 +247,8 @@ void *atender_cpu(void *arg)
             {
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_ready_list);
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            //pthread_mutex_unlock(&mutex_ready_list);
+            //pthread_mutex_unlock(&mutex_lista_cpu);
 
             // funcion que solicite a memoria dump(pendiente)
             dump_memory(pcb);
@@ -268,8 +270,8 @@ void *atender_cpu(void *arg)
             list_remove_element(exec_list, pcb);
             pthread_mutex_unlock(&mutex_exec_list);
 
-            pthread_mutex_lock(&mutex_ready_list);
-            pthread_mutex_lock(&mutex_lista_cpu);
+            //pthread_mutex_lock(&mutex_ready_list);
+            //pthread_mutex_lock(&mutex_lista_cpu);
             cpu->pid_actual = -1;
 
             if (short_algorythm == SRT)
@@ -280,8 +282,8 @@ void *atender_cpu(void *arg)
             {
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_ready_list);
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            //pthread_mutex_unlock(&mutex_ready_list);
+            //pthread_mutex_unlock(&mutex_lista_cpu);
 
             finalizar_proceso(pcb);
 
@@ -311,8 +313,9 @@ void *atender_cpu(void *arg)
 
             pthread_mutex_lock(&mutex_ready_list);
             list_add(ready_list, pcb);
+            pthread_mutex_unlock(&mutex_ready_list);
 
-            pthread_mutex_lock(&mutex_lista_cpu);
+            //pthread_mutex_lock(&mutex_lista_cpu);
             cpu = get_cpu_fd(*socket_connection);
 
             cpu->pid_actual = -1;
@@ -325,8 +328,8 @@ void *atender_cpu(void *arg)
             {
                 sem_post(&signal_cpu_available); // Solo interesa si hay CPU libre
             }
-            pthread_mutex_unlock(&mutex_ready_list);
-            pthread_mutex_unlock(&mutex_lista_cpu);
+            
+            //pthread_mutex_unlock(&mutex_lista_cpu);
 
             break;
         default:
