@@ -69,7 +69,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
     case OP_NOOP:
         log_info(cpu_logger, "## PID: <%d> - Ejecutando: <%s>", PID, array[0]);
         // No se hace nada
-        sleep(1);
+        //sleep(1);
         *PC = *PC + 1;
         break;
 
@@ -488,13 +488,14 @@ void send_init_proc_syscall(int client_dispatch_fd, char *archivo, uint32_t tama
     eliminar_paquete(paquete);
 
     // Esperar respuesta del kernel
-    uint8_t respuesta;
+    /*uint8_t respuesta;
     recv(client_dispatch_fd, &respuesta, sizeof(uint8_t), MSG_WAITALL);
 
     if (respuesta == SUCCESS)
         log_debug(cpu_logger, "INIT_PROC enviado exitosamente");
     else
         log_debug(cpu_logger, "Kernel falló al crear el proceso");
+*/
 }
 
 void send_io_syscall(int client_dispatch_fd, uint32_t pid, uint32_t pc, const char *io_name, uint32_t time)

@@ -289,6 +289,7 @@ void manejar_desconexion_io(dispositivo_io_t *io_module, IO_t *io)
 
                 // metrics_update(pcb_en_cola, pcb_en_cola->status, EXIT);
                 finalizar_proceso(pcb_en_cola);
+                sem_post(&signal_ready_suspend);
             }
         }
         pthread_mutex_unlock(&io_module->mutex_cola);

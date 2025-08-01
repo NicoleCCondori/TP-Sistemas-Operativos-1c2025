@@ -62,7 +62,12 @@ void iniciar_cpu(uint32_t id, char* nombre_config_cpu, char* nombre_config_memo)
 void iniciar_logger(uint32_t id)
 {
     char* ruta = getcwd(NULL, 0);
-    cpu_logger = levantar_log(ruta, "cpu", LOG_LEVEL);
+
+    //nombre del archivo: "cpu_<ID>.log"
+    char log_filename[64];  // Suficiente espacio
+    snprintf(log_filename, sizeof(log_filename), "cpu_%u.log", id);
+
+    cpu_logger = levantar_log(ruta, log_filename, LOG_LEVEL);
     if (cpu_logger == NULL)
     {
         perror("Algo raro paso con el log, nose pudo crear o encontrar el archivo");
