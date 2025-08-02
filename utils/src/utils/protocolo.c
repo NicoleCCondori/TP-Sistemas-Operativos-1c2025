@@ -5,9 +5,9 @@ bool send_handshake(t_log *logger, int fd_connection, const char *connection_nam
     size_t bytes;
     int32_t result = 0;
     bytes = send(fd_connection, &module, sizeof(int32_t), 0);
-    log_info(logger, "modulo enviado: %d", module);
+    log_trace(logger, "modulo enviado: %d", module);
     bytes = recv(fd_connection, &result, sizeof(int32_t), MSG_WAITALL);
-    log_info(logger, "resultado recibido: %d", result);
+    log_trace(logger, "resultado recibido: %d", result);
 
     if (result == 1)
     {
@@ -32,7 +32,7 @@ int recv_handshake(t_log *log, int server_fd)
     int32_t resultError = -1;
 
     recv(server_fd, &module, sizeof(int32_t), MSG_WAITALL);
-    log_info(log, "modulo recibido: %d", module);
+    log_trace(log, "modulo recibido: %d", module);
 
     response = send(server_fd, &resultOk, sizeof(int32_t), 0);
     return module;

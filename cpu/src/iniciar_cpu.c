@@ -63,9 +63,9 @@ void iniciar_logger(uint32_t id)
 {
     char* ruta = getcwd(NULL, 0);
 
-    //nombre del archivo: "cpu_<ID>.log"
+    //nombre del archivo: "cpu_<ID>"
     char log_filename[64];  // Suficiente espacio
-    snprintf(log_filename, sizeof(log_filename), "cpu_%u.log", id);
+    snprintf(log_filename, sizeof(log_filename), "cpu_%u", id);
 
     cpu_logger = levantar_log(ruta, log_filename, LOG_LEVEL);
     if (cpu_logger == NULL)

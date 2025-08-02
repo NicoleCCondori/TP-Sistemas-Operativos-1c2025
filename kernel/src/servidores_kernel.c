@@ -166,7 +166,7 @@ void io_response(void *args)
             metrics_update(pcb, pcb->status, READY);
             log_debug(kernel_logger, "Termina IO en estado bloqueado");
             //usleep(10000);
-            log_info(kernel_logger, "Paso a bloquear ready list");
+            log_debug(kernel_logger, "Paso a bloquear ready list");
 
             pthread_mutex_lock(&mutex_ready_list);
             log_debug(kernel_logger, "Sumo proceso PID %d a cola ready", pcb->PID);
