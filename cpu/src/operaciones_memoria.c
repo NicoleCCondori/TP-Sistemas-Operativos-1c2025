@@ -236,13 +236,13 @@ t_CACHE_PAG *encontrar_victima_cache()
                 t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
                 if (candidato->bit_uso == false)
                 {
-                    log_info(cpu_logger, "1ra Vuelta - El candidato a ser victima tiene pid:%d , nroPag:%d y Uso:%d",candidato->pid,candidato->nro_pagina,candidato->bit_uso);
+                    //log_info(cpu_logger, "1ra Vuelta - El candidato a ser victima tiene pid:%d , nroPag:%d y Uso:%d",candidato->pid,candidato->nro_pagina,candidato->bit_uso);
                     return candidato;
                 } else {
                     candidato->bit_uso = false; 
-                    log_info(cpu_logger, "El bit de uso pasa 0");
-                    log_info(cpu_logger, "Quedando pid:%d , nroPag:%d y Uso:%d",candidato->pid,candidato->nro_pagina,candidato->bit_uso);
-                    log_info(cpu_logger, "Ahora 2da VUELTA");
+                    //log_info(cpu_logger, "El bit de uso pasa 0");
+                    //log_info(cpu_logger, "Quedando pid:%d , nroPag:%d y Uso:%d",candidato->pid,candidato->nro_pagina,candidato->bit_uso);
+                    //log_info(cpu_logger, "Ahora 2da VUELTA");
                     //2do intento
                     clock_puntero = (clock_puntero + 1) % list_size(cache_list);
                 }
@@ -256,7 +256,7 @@ t_CACHE_PAG *encontrar_victima_cache()
                 do{
                     t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
                     if (candidato->bit_uso == false && candidato->bit_modificado == false) {
-                        log_info(cpu_logger, "1ra Vuelta - victima con la pag:%d", candidato->nro_pagina);
+                        //log_info(cpu_logger, "1ra Vuelta - victima con la pag:%d", candidato->nro_pagina);
                         return candidato;
                     }
                     clock_puntero = (clock_puntero + 1) % list_size(cache_list);
@@ -267,12 +267,12 @@ t_CACHE_PAG *encontrar_victima_cache()
                 do{
                     t_CACHE_PAG* candidato = list_get(cache_list, clock_puntero);
                     if (candidato->bit_uso == false && candidato->bit_modificado == true) {
-                       log_info(cpu_logger, "2da Vuelta - victima con la pag:%d", candidato->nro_pagina);
+                       //log_info(cpu_logger, "2da Vuelta - victima con la pag:%d", candidato->nro_pagina);
                         return candidato;
                     }
                     candidato->bit_uso = false; 
-                    log_info(cpu_logger, "El bit de uso pasa 0");
-                    log_info(cpu_logger, "Quedando pid:%d , nroPag:%d y Uso:%d | Modificado:%d",candidato->pid,candidato->nro_pagina,candidato->bit_uso,candidato->bit_modificado);
+                    //log_info(cpu_logger, "El bit de uso pasa 0");
+                    //log_info(cpu_logger, "Quedando pid:%d , nroPag:%d y Uso:%d | Modificado:%d",candidato->pid,candidato->nro_pagina,candidato->bit_uso,candidato->bit_modificado);
                     clock_puntero = (clock_puntero + 1) % list_size(cache_list);
                 } while (clock_puntero != inicio);
 
@@ -314,8 +314,8 @@ void desalojar_pagina_cache(t_CACHE_PAG* entrada)
 {
     if (entrada->bit_modificado) 
     {
-        log_info(cpu_logger, "PID: <%d> - Memory Update - Página: <%d> - Marco: <%d>", entrada->pid, entrada->nro_pagina, entrada->marco_asociado);
-        log_info(cpu_logger, "LA pagina COMPLETA a enviar a memoria es: %s ",entrada->contenido);
+        log_info(cpu_logger, "PID: <%d> - Memory Update - Página: <%d> - Frame: <%d>", entrada->pid, entrada->nro_pagina, entrada->marco_asociado);
+        //log_info(cpu_logger, "LA pagina COMPLETA a enviar a memoria es: %s ",entrada->contenido);
         
         // Enviar a Memoria para que escriba los cambios
         t_paquete *paquete_write_back = crear_paquete(OP_WRITE_MEM_PAGE);
@@ -436,7 +436,7 @@ void limpiar_tlb_y_cache(uint32_t pid)
 {
     limpiar_cache_por_pid(pid);
     limpiar_tlb_por_pid(pid);
-    log_info(cpu_logger, "Se realizo la limpieza de la tlb y de la cache ");
+    log_info(cpu_logger, "Se realizo la limpieza de la tlb y de la caché ");
 }
 
 void limpiar_tlb_por_pid(uint32_t pid)

@@ -132,14 +132,14 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     log_error(cpu_logger, "Error al asignar memoria para la pagina completa para write.");
                     return;
                 }
-                log_info(cpu_logger, "VOY A PEDIR LA PAGINA COMPLETAA=========");
+                //log_info(cpu_logger, "VOY A PEDIR LA PAGINA COMPLETAA=========");
                 t_paquete *paquete_pedir_pagina = malloc(sizeof(t_paquete)); // crear_paquete(OP_PEDIR_PAGINA_COMPLETA);
                 paquete_pedir_pagina->op_code = OP_PEDIR_PAGINA_COMPLETA;
                 crear_buffer(paquete_pedir_pagina);
                 free(paquete_pedir_pagina->buffer);
                 t_buffer *buffer_pedir_pagina = buffer_create(SIZEOF_UINT32 * 2);
                 buffer_add_uint32(buffer_pedir_pagina, (uint32_t)PID);
-                log_info(cpu_logger, "La direccion fisica Inicial es %d de la pag %d", dir_fisica_base, nro_pagina_write);
+                //log_info(cpu_logger, "La direccion fisica Inicial es %d de la pag %d", dir_fisica_base, nro_pagina_write);
                 buffer_add_uint32(buffer_pedir_pagina, (uint32_t)dir_fisica_base); // Dirección física del inicio del marco
                 buffer_pedir_pagina->offset = 0;
 
@@ -154,7 +154,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
 
                 // Aca tengo la pagina completa de Memoria
                 recv(memoria_fd, pagina_completa_desde_memoria, tamanio_pagina, MSG_WAITALL);
-                log_info(cpu_logger, "con marco: %d y tamanio de pagina: %d - Me llego la PAGINA COMPLETA de memoria: %s", marco_obtenido, tamanio_pagina, pagina_completa_desde_memoria);
+                //log_info(cpu_logger, "con marco: %d y tamanio de pagina: %d - Me llego la PAGINA COMPLETA de memoria: %s", marco_obtenido, tamanio_pagina, pagina_completa_desde_memoria);
                 // Lo agrego en la cache
                 agregar_o_reemplazar_en_cache(PID, nro_pagina_write, marco_obtenido, pagina_completa_desde_memoria);
 
@@ -165,7 +165,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
                     if (desplazamiento_write + strlen(dato) + 1 <= tamanio_pagina)
                     {
                         memcpy(entrada_actualizada->contenido + desplazamiento_write, dato, strlen(dato));
-                        log_info(cpu_logger, "WRITE en cache, el contenido ahora es: %s ", entrada_actualizada->contenido);
+                        //log_info(cpu_logger, "WRITE en cache, el contenido ahora es: %s ", entrada_actualizada->contenido);
                         entrada_actualizada->bit_modificado = true;
                         actualizar_uso_cache(entrada_actualizada);
                         retardo_cache();
@@ -183,7 +183,7 @@ void decode_execute(char *instruccion, uint32_t PID, uint32_t *PC, int fd_kernel
             }
             else
             {
-                log_info(cpu_logger, "LA CACHE ESTA DESHABILITADA ");
+                //log_info(cpu_logger, "LA CACHE ESTA DESHABILITADA ");
                 //  Solo enviar la escritura a Memoria directamente / cache deshabilitada
                 t_paquete *paquete_write = crear_paquete(OP_WRITE_MEM);
                 free(paquete_write->buffer);

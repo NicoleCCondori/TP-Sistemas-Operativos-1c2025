@@ -130,11 +130,11 @@ void iniciar_configs_memoria(char* nombre_config_memo) // me sirve para traducir
         exit(EXIT_FAILURE);
     }
     tamanio_pagina = config_get_int_value(memoria_config, "TAM_PAGINA");
-    log_info(cpu_logger, "DEBUG: tamanio pagina = %u", tamanio_pagina);
+    //log_info(cpu_logger, "DEBUG: tamanio pagina = %u", tamanio_pagina);
     cant_entradas_tabla = config_get_int_value(memoria_config, "ENTRADAS_POR_TABLA");
-    log_info(cpu_logger, "DEBUG: cant_entradas = %u", cant_entradas_tabla);
+    //log_info(cpu_logger, "DEBUG: cant_entradas = %u", cant_entradas_tabla);
     cant_niveles = config_get_int_value(memoria_config, "CANTIDAD_NIVELES");
-    log_info(cpu_logger, "DEBUG: cant_niveles = %u", cant_niveles);
+    //log_info(cpu_logger, "DEBUG: cant_niveles = %u", cant_niveles);
 
     free(cwd);
     free(ruta_config);
